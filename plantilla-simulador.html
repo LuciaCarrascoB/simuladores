@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ✏️ 1. CAMBIA EL TÍTULO -->
+<title>Necesidades de riego · Campo Abierto</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<!--
+  ==========================================================================
+  PLANTILLA DE SIMULADOR · Campo Abierto
+  Cómo usarla:
+   1. Copia este archivo dentro de la carpeta del módulo
+      (por ejemplo simuladores/medio-natural/0836-incendios-forestales/).
+   2. Cambia lo marcado con ✏️ (título, ciclo, módulo, enlace de "Volver").
+   3. Sustituye la zona "CONTENIDO DEL SIMULADOR" por tu simulador.
+   4. Añade el simulador a la lista de datos.js.
+  Si ya tienes un simulador completo en HTML no hace falta usar la plantilla:
+  basta con subir tu archivo tal cual a la carpeta del módulo.
+  ==========================================================================
+-->
+<style>
+  :root{--verde:#2f5d3a;--teja:#c8693a;--crema:#f7f2e6;--papel:#fffdf7;--tinta:#1d2b22;--suave:#5d6b61;--borde:#e6dfcc}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Nunito Sans",system-ui,sans-serif;background:var(--crema);color:var(--tinta)}
+  header.barra{background:linear-gradient(135deg,#6e9d3e,#2f5d3a);color:#fff;padding:18px 22px}
+  header.barra .fila{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header.barra a{color:#fff;text-decoration:none;font-weight:800;background:rgba(255,255,255,.2);padding:8px 14px;border-radius:999px}
+  header.barra small{display:block;opacity:.85;font-weight:700}
+  header.barra h1{font-family:Fraunces,serif;margin:0;font-size:clamp(1.4rem,4vw,2rem)}
+  main{max-width:900px;margin:24px auto;padding:0 18px}
+  .tarjeta{background:var(--papel);border:2px solid var(--borde);border-radius:22px;padding:22px;margin-bottom:18px}
+  footer{text-align:center;color:var(--suave);font-size:.85rem;padding:20px 10px 40px}
+  footer a{color:inherit;font-weight:700}
+
+  /* --- estilos del ejemplo (puedes borrarlos) --- */
+  .control{margin:16px 0}
+  .control label{display:flex;justify-content:space-between;font-weight:800}
+  .control output{color:var(--teja)}
+  input[type=range]{width:100%;accent-color:var(--verde);height:28px}
+  .resultado{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  .dato{background:#eef5e6;border-radius:18px;padding:16px;text-align:center}
+  .dato b{display:block;font-family:Fraunces,serif;font-size:2rem;color:var(--verde)}
+  .gotas{font-size:1.6rem;letter-spacing:2px;min-height:2.2rem;text-align:center;word-break:break-all}
+  .pista{color:var(--suave);font-size:.92rem}
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <div class="fila">
+    <!-- ✏️ 2. ENLACE DE VOLVER: cambia "agroecologica/0404" por tu ciclo/módulo -->
+    <a href="../../../index.html#agroecologica/0404">← Volver</a>
+    <div>
+      <!-- ✏️ 3. CICLO Y MÓDULO -->
+      <small>🌾 Módulo 0404 · Fundamentos agronómicos</small>
+      <h1>💧 Necesidades de riego de un cultivo</h1>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ===================== CONTENIDO DEL SIMULADOR (empieza) ===================== -->
+  <div class="tarjeta">
+    <p class="pista">La evapotranspiración del cultivo se calcula como <b>ETc = ET₀ × Kc</b>. Cada milímetro de agua equivale a <b>10 m³ por hectárea</b>.</p>
+    <div class="control">
+      <label>ET₀ de referencia <output id="o-et0"></output></label>
+      <input id="et0" type="range" min="1" max="9" step="0.1" value="5">
+    </div>
+    <div class="control">
+      <label>Coeficiente de cultivo Kc <output id="o-kc"></output></label>
+      <input id="kc" type="range" min="0.2" max="1.3" step="0.05" value="0.8">
+    </div>
+    <div class="control">
+      <label>Superficie de la parcela <output id="o-sup"></output></label>
+      <input id="sup" type="range" min="0.1" max="10" step="0.1" value="1">
+    </div>
+  </div>
+  <div class="tarjeta">
+    <div class="resultado">
+      <div class="dato"><b id="r-etc">–</b>mm/día (ETc)</div>
+      <div class="dato"><b id="r-m3">–</b>m³/día en la parcela</div>
+      <div class="dato"><b id="r-l">–</b>litros/m² y día</div>
+    </div>
+    <p class="gotas" id="gotas" aria-hidden="true"></p>
+  </div>
+  <script>
+    const $ = id => document.getElementById(id);
+    function calcular(){
+      const et0 = +$("et0").value, kc = +$("kc").value, sup = +$("sup").value;
+      const etc = et0 * kc;
+      $("o-et0").textContent = et0.toFixed(1) + " mm/día";
+      $("o-kc").textContent = kc.toFixed(2);
+      $("o-sup").textContent = sup.toFixed(1) + " ha";
+      $("r-etc").textContent = etc.toFixed(2);
+      $("r-m3").textContent = (etc * 10 * sup).toFixed(1);
+      $("r-l").textContent = etc.toFixed(2);
+      $("gotas").textContent = "💧".repeat(Math.max(1, Math.round(etc)));
+    }
+    ["et0","kc","sup"].forEach(id => $(id).addEventListener("input", calcular));
+    calcular();
+  </script>
+  <!-- ===================== CONTENIDO DEL SIMULADOR (termina) ===================== -->
+</main>
+
+<footer>
+  <!-- ✏️ 4. AUTORÍA -->
+  Simulador de <b>Lucía · CIFEA Jumilla</b> · Licencia
+  <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">CC BY-SA 4.0</a>
+</footer>
+</body>
+</html>

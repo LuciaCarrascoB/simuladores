@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campo Abierto · Simuladores de FP Agraria</title>
+<meta name="claude:search" content="Web de simuladores interactivos para Formación Profesional agraria, organizada por ciclo y módulo formativo. Se elige un ciclo, se abre un módulo y se lanzan sus simuladores. Paisaje ilustrado de campo, tarjetas por módulo y buscador. Repositorio de recursos educativos abiertos.">
+<meta name="description" content="Simuladores interactivos y libres para los ciclos de FP de Producción Agroecológica y Aprovechamiento y Conservación del Medio Natural.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --crema:#f7f2e6; --papel:#fffdf7; --tinta:#1d2b22; --suave:#5d6b61;
+  --verde:#2f5d3a; --oliva:#7a9a3a; --teja:#c8693a; --ocre:#e3a93b; --cielo:#bfe0dc;
+  --borde:#e6dfcc; --sombra:0 10px 30px -12px rgba(40,50,30,.35);
+  --radio:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Nunito Sans",system-ui,sans-serif;color:var(--tinta);background:var(--crema);line-height:1.5}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.1;margin:0}
+a{color:inherit}
+.contenedor{max-width:1180px;margin:0 auto;padding:0 22px}
+
+/* ---------- Cabecera / paisaje ---------- */
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#fbe3b8 0%,#f8d9a6 35%,#cfe6d8 100%);padding:28px 0 0}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative;z-index:3}
+.marca{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.1rem;text-decoration:none}
+.marca span.logo{width:40px;height:40px;border-radius:12px;background:var(--verde);display:grid;place-items:center;font-size:1.3rem;box-shadow:var(--sombra)}
+.nav a.btn-nav{white-space:nowrap;font-weight:700;text-decoration:none;background:rgba(255,255,255,.7);padding:9px 16px;border-radius:999px;backdrop-filter:blur(4px)}
+.hero-texto{position:relative;z-index:3;text-align:center;padding:56px 22px 230px;max-width:820px;margin:0 auto}
+.etiqueta{display:inline-block;background:rgba(255,255,255,.75);border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem;color:var(--verde);margin-bottom:18px}
+.hero h1{font-size:clamp(2.6rem,7vw,5rem);font-weight:800;color:var(--verde);letter-spacing:-.02em}
+.hero h1 em{font-style:normal;color:var(--teja);white-space:nowrap}
+.hero p.lead{font-size:clamp(1.05rem,2.2vw,1.3rem);color:#3d4a3f;margin:18px auto 28px;max-width:640px}
+.buscador{display:flex;max-width:560px;margin:0 auto;background:var(--papel);border-radius:999px;box-shadow:var(--sombra);padding:6px 6px 6px 22px;align-items:center}
+.buscador input{flex:1;border:0;outline:0;font:inherit;font-size:1.05rem;background:transparent;min-width:0}
+.buscador button{border:0;background:var(--teja);color:#fff;font:inherit;font-weight:800;padding:12px 22px;border-radius:999px;cursor:pointer}
+.paisaje{position:absolute;left:0;right:0;bottom:-2px;z-index:1;width:100%;height:auto}
+.sol{animation:latir 6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes latir{50%{transform:scale(1.06)}}
+.nube{animation:flotar 40s linear infinite}
+@keyframes flotar{from{transform:translateX(-200px)}to{transform:translateX(1700px)}}
+
+/* ---------- Cifras ---------- */
+.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:-36px auto 0;max-width:720px;position:relative;z-index:4}
+.cifra{background:var(--papel);border-radius:18px;padding:16px;text-align:center;box-shadow:var(--sombra)}
+.cifra b{display:block;font-family:Fraunces,serif;font-size:2rem;color:var(--verde)}
+.cifra small{color:var(--suave);font-weight:700}
+
+/* ---------- Ciclos ---------- */
+section{padding:70px 0 10px}
+.titulo-sec{text-align:center;margin-bottom:30px}
+.titulo-sec h2{font-size:clamp(1.8rem,4vw,2.6rem);color:var(--verde)}
+.titulo-sec p{color:var(--suave);margin:.5rem 0 0}
+.ciclos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.ciclo{position:relative;overflow:hidden;border:0;text-align:left;cursor:pointer;border-radius:28px;padding:30px;color:#fff;min-height:250px;font:inherit;box-shadow:var(--sombra);transition:transform .25s, box-shadow .25s;display:flex;flex-direction:column;justify-content:flex-end}
+.ciclo:hover{transform:translateY(-6px)}
+.ciclo.activo{outline:5px solid var(--ocre);outline-offset:4px}
+.ciclo .grande{position:absolute;right:-10px;top:-18px;font-size:9rem;opacity:.9;filter:drop-shadow(0 10px 18px rgba(0,0,0,.25));transition:transform .4s}
+.ciclo:hover .grande{transform:rotate(-8deg) scale(1.05)}
+.ciclo small{font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.ciclo h3{font-size:1.75rem;margin:.3rem 0 .6rem;max-width:80%}
+.ciclo .pie{display:flex;gap:10px;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.22);border-radius:999px;padding:5px 12px;font-weight:700;font-size:.85rem}
+.ciclo.agro{background:radial-gradient(circle at 85% 15%,#a9cf6a 0,transparent 45%),linear-gradient(135deg,#6e9d3e,#2f5d3a)}
+.ciclo.medio{background:radial-gradient(circle at 85% 15%,#6fb3a0 0,transparent 45%),linear-gradient(135deg,#2f7a68,#1c3d36)}
+
+/* ---------- Módulos ---------- */
+.pestanas{display:flex;justify-content:center;gap:8px;margin-bottom:26px;flex-wrap:wrap}
+.pestana{border:2px solid var(--borde);background:var(--papel);font:inherit;font-weight:800;padding:10px 18px;border-radius:999px;cursor:pointer;color:var(--suave)}
+.pestana.activa{background:var(--verde);border-color:var(--verde);color:#fff}
+.modulos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.modulo{background:var(--papel);border:2px solid var(--borde);border-radius:var(--radio);padding:20px;cursor:pointer;text-align:left;font:inherit;color:inherit;position:relative;transition:transform .2s,border-color .2s,box-shadow .2s;display:flex;flex-direction:column;gap:10px;min-height:170px}
+.modulo:hover{transform:translateY(-4px);border-color:var(--c);box-shadow:var(--sombra)}
+.modulo .ico{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:1.9rem;background:color-mix(in srgb,var(--c) 16%,white)}
+.modulo .cod{font-weight:800;font-size:.8rem;color:var(--c);letter-spacing:.05em}
+.modulo h3{font-family:"Nunito Sans",sans-serif;font-weight:800;font-size:1.05rem}
+.modulo .num{margin-top:auto;font-weight:700;font-size:.85rem;color:var(--suave)}
+.modulo .num.hay{color:var(--teja)}
+.modulo .badge{position:absolute;top:16px;right:16px;background:var(--teja);color:#fff;border-radius:999px;min-width:30px;height:30px;display:grid;place-items:center;font-weight:800;font-size:.9rem;padding:0 8px}
+.sub{margin:36px 0 14px;font-weight:800;color:var(--suave);text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;display:flex;align-items:center;gap:12px}
+.sub::after{content:"";flex:1;height:2px;background:var(--borde)}
+
+/* ---------- Panel de simuladores ---------- */
+.velo{position:fixed;inset:0;background:rgba(20,30,22,.55);backdrop-filter:blur(3px);display:none;z-index:50;padding:20px;overflow:auto}
+.velo.abierto{display:grid;place-items:start center}
+.panel{background:var(--crema);width:min(980px,100%);border-radius:28px;margin:4vh 0;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.5);animation:subir .3s ease}
+@keyframes subir{from{transform:translateY(30px);opacity:0}}
+.panel-cab{padding:28px 30px;color:#fff;position:relative}
+.panel-cab .cerrar{position:absolute;top:18px;right:18px;border:0;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.25);color:#fff;font-size:1.4rem;cursor:pointer}
+.panel-cab small{font-weight:800;opacity:.85;letter-spacing:.05em}
+.panel-cab h2{font-size:clamp(1.5rem,3.5vw,2.2rem);margin-top:6px;padding-right:50px}
+.panel-cuerpo{padding:26px 30px 34px}
+.sims{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.sim{background:var(--papel);border-radius:20px;overflow:hidden;border:2px solid var(--borde);display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+.sim:hover{transform:translateY(-4px);box-shadow:var(--sombra)}
+.sim .portada{height:120px;display:grid;place-items:center;font-size:3.6rem;position:relative}
+.sim .portada .tipo{position:absolute;left:12px;bottom:10px;background:rgba(255,255,255,.9);border-radius:999px;padding:3px 10px;font-size:.75rem;font-weight:800}
+.sim .portada .ej{position:absolute;right:12px;top:10px;background:var(--ocre);color:#3a2a00;border-radius:999px;padding:3px 10px;font-size:.72rem;font-weight:800}
+.sim .info{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.sim h3{font-family:"Nunito Sans",sans-serif;font-size:1.05rem;font-weight:800}
+.sim p{margin:0;color:var(--suave);font-size:.93rem}
+.sim .meta{font-size:.8rem;font-weight:700;color:var(--suave)}
+.sim a.abrir{margin-top:auto;display:block;text-align:center;background:var(--verde);color:#fff;text-decoration:none;font-weight:800;padding:11px;border-radius:14px}
+.sim a.abrir:hover{background:var(--teja)}
+.vacio{text-align:center;padding:30px 10px;color:var(--suave)}
+.vacio .semilla{font-size:3.5rem;display:block;animation:latir 3s ease-in-out infinite}
+
+/* ---------- Comparte / licencia ---------- */
+.comparte{margin:80px 0 0;background:var(--verde);color:#f1efe3;border-radius:32px;padding:44px;display:grid;grid-template-columns:1.4fr 1fr;gap:30px;align-items:center;position:relative;overflow:hidden}
+.comparte h2{font-size:2rem;color:#fff}
+.comparte p{opacity:.9}
+.comparte .iconos{display:flex;gap:14px;font-size:2.4rem;justify-content:center;flex-wrap:wrap}
+.comparte .iconos span{width:76px;height:76px;border-radius:22px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.cc{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--tinta);border-radius:999px;padding:8px 16px;font-weight:800;text-decoration:none;margin-top:8px}
+footer{padding:40px 0 50px;text-align:center;color:var(--suave);font-size:.9rem}
+footer a{font-weight:700}
+@media (max-width:720px){
+  .comparte{grid-template-columns:1fr;padding:30px}
+  .hero-texto{padding-bottom:170px}
+  .buscador button{padding:12px 16px}
+  .marca{font-size:1rem}
+  .cifras{grid-template-columns:repeat(3,1fr);gap:8px}
+  .cifra b{font-size:1.5rem}
+  .ciclo .grande{font-size:6.5rem}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="contenedor nav">
+    <a class="marca" href="#"><span class="logo">🌱</span><span id="marca-titulo">Campo Abierto</span></a>
+    <a class="btn-nav" href="#ciclos">Ver simuladores ↓</a>
+  </div>
+  <div class="contenedor hero-texto">
+    <span class="etiqueta">Familia profesional Agraria · Recursos educativos abiertos</span>
+    <h1 id="titulo">Simuladores para <em>FP Agraria</em></h1>
+    <p class="lead" id="subtitulo">Simuladores interactivos para FP de la familia Agraria</p>
+    <form class="buscador" id="form-buscar" role="search">
+      <input id="buscar" type="search" placeholder="Buscar por tema o módulo: riego, incendios, vivero…" aria-label="Buscar simuladores">
+      <button type="submit">Buscar</button>
+    </form>
+  </div>
+  <svg class="paisaje" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+    <circle class="sol" cx="1120" cy="70" r="46" fill="#f6b84b"/>
+    <g class="nube" opacity=".85" fill="#fff"><ellipse cx="200" cy="60" rx="60" ry="18"/><ellipse cx="235" cy="48" rx="34" ry="20"/></g>
+    <path d="M0 170 C 200 110 380 150 560 135 C 760 118 900 70 1100 105 C 1260 132 1360 120 1440 110 V320 H0Z" fill="#9cc58a"/>
+    <!-- pinos -->
+    <g fill="#2f6b5e">
+      <path d="M1180 120 l18 44 h-36z M1180 104 l14 34 h-28z"/><rect x="1177" y="164" width="6" height="10"/>
+      <path d="M1225 128 l15 38 h-30z M1225 114 l12 30 h-24z"/><rect x="1222" y="166" width="6" height="9"/>
+      <path d="M1270 118 l20 48 h-40z M1270 100 l15 36 h-30z"/><rect x="1267" y="166" width="6" height="10"/>
+      <path d="M1320 130 l14 36 h-28z"/>
+    </g>
+    <path d="M0 215 C 260 170 420 220 700 195 C 960 172 1150 210 1440 180 V320 H0Z" fill="#6f9f4c"/>
+    <!-- surcos -->
+    <g stroke="#5a8a3c" stroke-width="5" fill="none" opacity=".7">
+      <path d="M80 300 Q 300 240 560 232"/><path d="M60 320 Q 320 255 600 248"/><path d="M140 320 Q 380 268 640 264"/>
+    </g>
+    <!-- brotes -->
+    <g fill="#3f7a35">
+      <path d="M300 262 q-12 -14 0 -26 q12 12 0 26z"/><path d="M380 252 q-12 -14 0 -26 q12 12 0 26z"/><path d="M460 246 q-12 -14 0 -26 q12 12 0 26z"/>
+    </g>
+    <path d="M0 270 C 300 245 560 290 860 268 C 1100 250 1300 280 1440 262 V320 H0Z" fill="#f7f2e6"/>
+  </svg>
+</header>
+
+<div class="contenedor">
+  <div class="cifras">
+    <div class="cifra"><b id="n-ciclos">2</b><small>ciclos</small></div>
+    <div class="cifra"><b id="n-modulos">0</b><small>módulos</small></div>
+    <div class="cifra"><b id="n-sims">0</b><small>simuladores</small></div>
+  </div>
+</div>
+
+<main class="contenedor">
+  <section id="ciclos">
+    <div class="titulo-sec">
+      <h2>Ciclos formativos</h2>
+      <p>Seleccione un ciclo formativo para consultar sus módulos y simuladores.</p>
+    </div>
+    <div class="ciclos" id="lista-ciclos"></div>
+  </section>
+
+  <section id="modulos">
+    <div class="titulo-sec">
+      <h2 id="titulo-modulos">Módulos formativos</h2>
+      <p id="desc-modulos"></p>
+    </div>
+    <div class="pestanas" id="pestanas"></div>
+    <div id="lista-modulos"></div>
+  </section>
+
+  <div class="comparte">
+    <div>
+      <h2>Recursos con licencia libre</h2>
+      <p>Los simuladores pueden utilizarse en el aula, copiarse y adaptarse, citando la autoría y compartiendo las obras derivadas con la misma licencia.</p>
+      <a class="cc" id="enlace-licencia" href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" target="_blank" rel="license noopener">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="16" text-anchor="middle" font-size="10" font-weight="800" font-family="Arial">cc</text></svg>
+        <span id="txt-licencia">CC BY-SA 4.0</span>
+      </a>
+    </div>
+    <div class="iconos"><span>📲</span><span>🧑‍🏫</span><span>🔁</span></div>
+  </div>
+</main>
+
+<footer>
+  <div id="pie"></div>
+</footer>
+
+<div class="velo" id="velo" role="dialog" aria-modal="true" aria-labelledby="panel-titulo">
+  <div class="panel">
+    <div class="panel-cab" id="panel-cab">
+      <button class="cerrar" id="cerrar" aria-label="Cerrar">✕</button>
+      <small id="panel-sub"></small>
+      <h2 id="panel-titulo"></h2>
+    </div>
+    <div class="panel-cuerpo" id="panel-cuerpo"></div>
+  </div>
+</div>
+
+<script src="datos.js"></script>
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let cicloActivo = CICLOS[0].id;
+
+  // Textos generales
+  $("#marca-titulo").textContent = WEB.titulo;
+  $("#subtitulo").textContent = WEB.subtitulo;
+  $("#txt-licencia").textContent = WEB.licencia;
+  document.title = WEB.titulo + " · Simuladores de FP Agraria";
+  $("#pie").innerHTML = `${esc(WEB.titulo)} · Autoría: <b>${esc(WEB.autoria)}</b>` +
+    (WEB.contacto ? ` · <a href="${WEB.contacto.includes("@") ? "mailto:" : ""}${esc(WEB.contacto)}">Contacto</a>` : "") +
+    `<br>Licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">${esc(WEB.licencia)}</a>`;
+
+  const cicloDe = id => CICLOS.find(c => c.id === id);
+  const simsDe = (ciclo, codigo) => SIMULADORES.filter(s => s.modulo === codigo && (s.ciclos || []).includes(ciclo));
+
+  // Cifras
+  const codigos = new Set(); CICLOS.forEach(c => c.modulos.filter(m => !m.oculto).forEach(m => codigos.add(m.codigo))); COMUNES.filter(m => !m.oculto).forEach(m => codigos.add(m.codigo));
+  contar($("#n-modulos"), codigos.size); contar($("#n-sims"), SIMULADORES.length); contar($("#n-ciclos"), CICLOS.length);
+  function contar(el, fin){ let n = 0; const paso = Math.max(1, Math.ceil(fin/30)); const t = setInterval(() => { n = Math.min(fin, n + paso); el.textContent = n; if (n >= fin) clearInterval(t); }, 30); }
+
+  // Tarjetas de ciclo
+  function pintarCiclos(){
+    $("#lista-ciclos").innerHTML = CICLOS.map(c => {
+      const total = SIMULADORES.filter(s => (s.ciclos||[]).includes(c.id)).length;
+      return `<button class="ciclo ${c.id === "agroecologica" ? "agro" : "medio"} ${c.id === cicloActivo ? "activo" : ""}" data-ciclo="${c.id}">
+        <span class="grande">${c.icono}</span>
+        <small>${esc(c.grado)}</small>
+        <h3>${esc(c.nombre)}</h3>
+        <div class="pie"><span class="chip">${c.modulos.filter(m => !m.oculto).length + COMUNES.filter(m => !m.oculto).length} módulos</span><span class="chip">${total} simulador${total === 1 ? "" : "es"}</span></div>
+      </button>`;
+    }).join("");
+    document.querySelectorAll(".ciclo").forEach(b => b.onclick = () => { elegirCiclo(b.dataset.ciclo); $("#modulos").scrollIntoView({behavior:"smooth"}); });
+  }
+
+  function tarjetaModulo(m, c){
+    const n = simsDe(c.id, m.codigo).length;
+    return `<button class="modulo" style="--c:${c.color}" data-cod="${m.codigo}">
+      ${n ? `<span class="badge">${n}</span>` : ""}
+      <span class="ico">${m.icono}</span>
+      <span class="cod">MÓDULO ${m.codigo}</span>
+      <h3>${esc(m.nombre)}</h3>
+      <span class="num ${n ? "hay" : ""}">${n ? `Ver ${n} simulador${n === 1 ? "" : "es"} →` : "En preparación"}</span>
+    </button>`;
+  }
+
+  function elegirCiclo(id){
+    cicloActivo = id; const c = cicloDe(id);
+    pintarCiclos();
+    $("#pestanas").innerHTML = CICLOS.map(x => `<button class="pestana ${x.id === id ? "activa" : ""}" data-ciclo="${x.id}">${x.icono} ${esc(x.corto)}</button>`).join("");
+    document.querySelectorAll(".pestana").forEach(b => b.onclick = () => elegirCiclo(b.dataset.ciclo));
+    $("#titulo-modulos").textContent = c.nombre;
+    $("#desc-modulos").textContent = "Seleccione un módulo para consultar sus simuladores.";
+    $("#lista-modulos").innerHTML =
+      `<div class="sub">Módulos del ciclo</div><div class="modulos">${c.modulos.filter(m => !m.oculto).map(m => tarjetaModulo(m, c)).join("")}</div>` +
+      (COMUNES.some(m => !m.oculto) ? `<div class="sub">Módulos comunes</div><div class="modulos">${COMUNES.filter(m => !m.oculto).map(m => tarjetaModulo(m, c)).join("")}</div>` : "");
+    document.querySelectorAll(".modulo").forEach(b => b.onclick = () => abrirModulo(id, b.dataset.cod));
+    if (location.hash.split("/")[0] !== "#" + id) history.replaceState(null, "", "#" + id);
+  }
+
+  function tarjetaSim(s, color){
+    const externo = /^https?:/.test(s.enlace);
+    return `<article class="sim">
+      <div class="portada" style="background:linear-gradient(135deg, color-mix(in srgb, ${color} 22%, white), color-mix(in srgb, ${color} 45%, white))">
+        ${esc(s.icono || "🧪")}
+        ${s.tipo ? `<span class="tipo">${esc(s.tipo)}</span>` : ""}
+        ${s.ejemplo ? `<span class="ej">EJEMPLO</span>` : ""}
+      </div>
+      <div class="info">
+        <h3>${esc(s.titulo)}</h3>
+        <p>${esc(s.descripcion)}</p>
+        ${s.para ? `<span class="meta">📱 ${esc(s.para)}</span>` : ""}
+        <a class="abrir" href="${esc(s.enlace)}" ${externo ? 'target="_blank" rel="noopener"' : ""}>Abrir simulador ▶</a>
+      </div>
+    </article>`;
+  }
+
+  function abrirPanel(sub, titulo, color, html){
+    $("#panel-sub").textContent = sub; $("#panel-titulo").textContent = titulo;
+    $("#panel-cab").style.background = `linear-gradient(135deg, ${color}, color-mix(in srgb, ${color} 60%, black))`;
+    $("#panel-cuerpo").innerHTML = html;
+    $("#velo").classList.add("abierto"); document.body.style.overflow = "hidden";
+  }
+
+  function abrirModulo(cicloId, codigo){
+    const c = cicloDe(cicloId);
+    const m = c.modulos.find(x => x.codigo === codigo) || COMUNES.find(x => x.codigo === codigo);
+    if (!m) return;
+    const lista = simsDe(cicloId, codigo);
+    const html = lista.length
+      ? `<div class="sims">${lista.map(s => tarjetaSim(s, c.color)).join("")}</div>`
+      : `<div class="vacio"><span class="semilla">🌱</span><h3>Simuladores en preparación</h3><p>Este módulo todavía no tiene simuladores publicados.</p></div>`;
+    abrirPanel(`${m.icono}  MÓDULO ${m.codigo} · ${c.corto.toUpperCase()}`, m.nombre, c.color, html);
+    history.replaceState(null, "", `#${cicloId}/${codigo}`);
+  }
+
+  function cerrar(){ $("#velo").classList.remove("abierto"); document.body.style.overflow = ""; history.replaceState(null, "", "#" + cicloActivo); }
+  $("#cerrar").onclick = cerrar;
+  $("#velo").onclick = e => { if (e.target.id === "velo") cerrar(); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
+
+  // Buscador
+  const norm = t => String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  $("#form-buscar").onsubmit = e => {
+    e.preventDefault();
+    const q = norm($("#buscar").value.trim()); if (!q) return;
+    const todos = CICLOS.flatMap(c => c.modulos).concat(COMUNES);
+    const res = SIMULADORES.filter(s => {
+      const m = todos.find(x => x.codigo === s.modulo);
+      return norm([s.titulo, s.descripcion, s.tipo, m && m.nombre, s.modulo].join(" ")).includes(q);
+    });
+    const html = res.length ? `<div class="sims">${res.map(s => tarjetaSim(s, cicloDe(s.ciclos[0]).color)).join("")}</div>`
+      : `<div class="vacio"><span class="semilla">🔍</span><h3>No hay resultados</h3><p>Pruebe con otro término o consulte los módulos.</p></div>`;
+    abrirPanel("🔍  BÚSQUEDA", `“${$("#buscar").value.trim()}”`, "#c8693a", html);
+  };
+
+  // Arranque (admite enlaces directos tipo #medio-natural/0836)
+  const [h, cod] = location.hash.slice(1).split("/");
+  elegirCiclo(cicloDe(h) ? h : CICLOS[0].id);
+  if (cicloDe(h) && cod) abrirModulo(h, cod);
+})();
+</script>
+</body>
+</html>
