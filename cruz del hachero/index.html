@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Simulador: La Cruz del Hachero</title>
+    <!-- Tailwind CSS para diseño responsivo y limpio -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente legible y amigable -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Estilo personalizado para deslizadores cómodos en móvil */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 10px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #059669;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.15);
+            background: #047857;
+        }
+        input[type="range"].slider-amber::-webkit-slider-thumb {
+            background: #d97706;
+        }
+        input[type="range"].slider-blue::-webkit-slider-thumb {
+            background: #2563eb;
+        }
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
+            50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+        }
+        .fit-glow {
+            animation: pulse-green 1.5s infinite;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        #rot{touch-action:none;cursor:grab}#rot svg{display:block;width:100%;max-width:420px;margin:0 auto;background:#e0f2fe;border-radius:12px}
+        #reto .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;margin-bottom:10px}
+        #reto h2{font-weight:800;font-size:18px;margin-bottom:6px}#reto label{display:block;font-weight:700;margin-top:8px}
+        #reto input,#reto textarea{width:100%;padding:10px;border:2px solid #cbd5e1;border-radius:10px;font-size:16px}
+        #reto .col{display:grid;gap:6px;margin:6px 0}
+        #reto button{width:100%;padding:11px;border-radius:12px;border:2px solid #c7d2fe;background:#eef2ff;color:#312e81;font-weight:800}
+        #reto button.on,#reto button.main{background:#4f46e5;border-color:#4338ca;color:#fff}#reto button.main{margin-top:10px}#reto button:disabled{opacity:.45}
+        #reto .msg{border-radius:12px;padding:10px;font-weight:700;margin-top:8px;text-align:center}#reto .ok{background:#d1fae5}#reto .bad{background:#ffe4e6}
+        #reto .big{font-size:28px;font-weight:800;text-align:center}
+        #reto table{width:100%;border-collapse:collapse;font-size:14px}#reto td,#reto th{border:1px solid #e2e8f0;padding:5px;text-align:center}
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- BARRA SUPERIOR COMPACTA -->
+    <header class="bg-emerald-900 text-white px-3 py-2.5 shadow-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl" aria-hidden="true">🪓</span>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg leading-tight">La Cruz del Hachero</h1>
+                    <p class="text-[11px] text-emerald-200 leading-none">2 varillas iguales</p>
+                </div>
+            </div>
+
+            <!-- Botones de Modo y Ayuda -->
+            <div class="flex items-center gap-1.5">
+                <div class="bg-emerald-950/60 p-1 rounded-xl flex text-xs font-bold">
+                    <button id="btnModeExplore" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white shadow transition">
+                        🔬 Explorar
+                    </button>
+                    <button id="btnModeChallenge" class="px-2.5 py-1.5 rounded-lg text-emerald-200 hover:text-white transition">
+                        🎯 Reto
+                    </button>
+                </div>
+                <button id="btnHelp" aria-label="Cómo se usa" class="w-9 h-9 rounded-xl bg-emerald-800 hover:bg-emerald-700 flex items-center justify-center text-base font-bold border border-emerald-600 transition">
+                    ❓
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 w-full max-w-5xl mx-auto p-2.5 sm:p-4 flex flex-col gap-3">
+
+        <section id="reto" class="hidden w-full max-w-xl mx-auto"></section>
+
+        <!-- PANTALLA DIVIDIDA: VISTA 1ª PERSONA + VISTA LATERAL -->
+        <section id="panels" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            
+            <!-- PANEL 1: VISTA EN PRIMERA PERSONA (LO QUE VE EL OJO) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div class="px-3 py-1.5 bg-slate-800 text-white flex items-center justify-between text-xs font-bold">
+                    <span>👁️ Lo que ves (1ª persona)</span>
+                    <span id="fitBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500 text-white">
+                        ➡️ Acércate
+                    </span>
+                </div>
+                <div class="relative w-full h-52 sm:h-64 bg-sky-100">
+                    <canvas id="canvasFPV"></canvas>
+                </div>
+            </div>
+
+            <!-- PANEL 2: VISTA LATERAL (PERFIL Y TRIÁNGULOS) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div class="px-3 py-1.5 bg-slate-800 text-white flex items-center justify-between text-xs font-bold">
+                    <span>📐 Vista lateral</span>
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-semibold text-emerald-300">
+                        <input type="checkbox" id="toggleTriangles" checked class="w-4 h-4 accent-emerald-500 rounded">
+                        Ver triángulos
+                    </label>
+                </div>
+                <div class="relative w-full h-52 sm:h-64 bg-sky-50">
+                    <canvas id="canvasSide"></canvas>
+                </div>
+            </div>
+
+        </section>
+
+        <section id="turnBox" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+            <p class="font-extrabold text-sm sm:text-base mb-2 text-center">👆 Gira la varilla del ojo con el dedo</p>
+            <div id="rot"></div>
+            <div class="grid grid-cols-2 gap-2 mt-2 max-w-md mx-auto">
+                <button id="tdown" class="py-2 rounded-xl bg-slate-100 border border-slate-300 font-bold">↻ Bajar</button>
+                <button id="tup" class="py-2 rounded-xl bg-slate-100 border border-slate-300 font-bold">↺ Subir</button>
+            </div>
+        </section>
+
+        <!-- CONTROL PRINCIPAL: MOVER AL OPERARIO (DISTANCIA) -->
+        <section id="distBox" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+                <label for="sliderDistance" class="font-extrabold text-sm sm:text-base text-slate-800 flex items-center gap-1.5">
+                    <span>🚶‍♂️</span> Tu distancia (por el suelo)
+                </label>
+                <span id="valDistance" class="text-lg font-extrabold text-emerald-700 bg-emerald-50 px-3 py-0.5 rounded-xl border border-emerald-200">
+                    18.0 m
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btnDistMinus" aria-label="Acercarse" class="w-11 h-11 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-extrabold text-xl text-slate-700 flex items-center justify-center border border-slate-300">
+                    −
+                </button>
+                <input type="range" id="sliderDistance" min="3" max="32" step="0.1" value="18" class="w-full">
+                <button id="btnDistPlus" aria-label="Alejarse" class="w-11 h-11 shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 font-extrabold text-xl text-slate-700 flex items-center justify-center border border-slate-300">
+                    +
+                </button>
+            </div>
+            <div class="flex justify-between text-[11px] font-semibold text-slate-400 mt-1 px-12">
+                <span>Más cerca</span>
+                <span>Más lejos</span>
+            </div>
+        </section>
+
+        <section id="answerBox" class="hidden bg-white rounded-2xl p-3.5 border-2 border-indigo-200"></section>
+
+        <!-- CONTROLES DE EXPERIMENTACIÓN Y DATOS (Solo en modo Explorar) -->
+        <section id="exploreControls" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            
+            <!-- TARJETA: PENDIENTE, POSICIÓN VARILLAS Y ALTURA -->
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex flex-col gap-4">
+                
+                <!-- Control de Pendiente -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="sliderSlope" class="font-bold text-sm text-slate-700 flex items-center gap-1.5">
+                            <span>⛰️</span> Pendiente del terreno
+                        </label>
+                        <span id="valSlope" class="text-sm font-extrabold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-200">
+                            0° (Llano)
+                        </span>
+                    </div>
+                    <input type="range" id="sliderSlope" min="-20" max="20" step="1" value="0" class="w-full slider-amber">
+                    <!-- Botones rápidos de pendiente -->
+                    <div class="grid grid-cols-3 gap-1.5 mt-2">
+                        <button data-slope="-20" class="btn-slope-preset py-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold text-slate-700 border border-slate-200">
+                            ↘️ Cuesta abajo
+                        </button>
+                        <button data-slope="0" class="btn-slope-preset py-1.5 rounded-lg bg-emerald-100 text-xs font-bold text-emerald-800 border border-emerald-300">
+                            ➖ Llano (0°)
+                        </button>
+                        <button data-slope="20" class="btn-slope-preset py-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-xs font-bold text-slate-700 border border-slate-200">
+                            ↗️ Cuesta arriba
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <!-- Control de Altura del Árbol -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="sliderHeight" class="font-bold text-sm text-slate-700 flex items-center gap-1.5">
+                            <span>🌲</span> Altura real del árbol
+                        </label>
+                        <span id="valHeight" class="text-sm font-extrabold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200">
+                            14.0 m
+                        </span>
+                    </div>
+                    <input type="range" id="sliderHeight" min="8" max="20" step="0.5" value="14" class="w-full slider-blue">
+                </div>
+
+            </div>
+
+            <!-- TARJETA: RESULTADOS Y EFECTO DE LA PENDIENTE -->
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 flex flex-col justify-between gap-2.5">
+                <h2 class="font-extrabold text-sm text-slate-700 flex items-center gap-1.5">
+                    <span>📊</span> Resultado de la medición
+                </h2>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-center">
+                        <p class="text-[11px] font-bold text-slate-500 uppercase">Suelo + ojo (1,6 m)</p>
+                        <p id="resSlopeDist" class="text-xl font-extrabold text-slate-800 mt-0.5">19.6 m</p>
+                    </div>
+                    <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200 text-center">
+                        <p class="text-[11px] font-bold text-emerald-700 uppercase">Altura real árbol</p>
+                        <p id="resRealHeight" class="text-xl font-extrabold text-emerald-800 mt-0.5">14.0 m</p>
+                    </div>
+                </div>
+
+                <!-- Caja de conclusión pedagógica visual -->
+                <div id="slopeAlertBox" class="rounded-xl p-3 border text-xs sm:text-sm font-semibold flex items-start gap-2.5 transition-colors bg-emerald-50 border-emerald-200 text-emerald-900">
+                    <span id="slopeAlertIcon" class="text-xl leading-none">✅</span>
+                    <div id="slopeAlertText" class="leading-snug">
+                        <strong>Terreno llano:</strong> Cuando el árbol encaja en la cruz, tu distancia al árbol es igual a su altura.
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- MODAL DE AYUDA ULTRA-VISUAL (3 PASOS SIN PARRAFADAS) -->
+    <div id="helpModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="font-extrabold text-lg text-emerald-900 flex items-center gap-2">
+                    <span>🪓</span> ¿Cómo se usa?
+                </h2>
+                <button id="btnCloseHelp" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm">
+                <div class="flex items-center gap-3 bg-emerald-50 p-3 rounded-2xl border border-emerald-100">
+                    <span class="text-2xl shrink-0">1️⃣</span>
+                    <p class="font-semibold text-slate-800">Dos varillas <strong>iguales</strong>: la del ojo <strong>girada, paralela al suelo</strong>, y la otra <strong>vertical</strong> (paralela al árbol).</p>
+                </div>
+                <div class="flex items-center gap-3 bg-sky-50 p-3 rounded-2xl border border-sky-100">
+                    <span class="text-2xl shrink-0">2️⃣</span>
+                    <p class="font-semibold text-slate-800">Camina adelante o atrás hasta que la <strong>copa</strong> coincida con la punta de la varilla vertical.</p>
+                </div>
+                <div class="flex items-center gap-3 bg-amber-50 p-3 rounded-2xl border border-amber-100">
+                    <span class="text-2xl shrink-0">3️⃣</span>
+                    <p class="font-semibold text-slate-800"><strong>Altura = distancia por el suelo + altura de tu ojo.</strong><br><span class="text-emerald-700">En pendiente, gira la varilla del ojo y no tienes que corregir.</span></p>
+                </div>
+            </div>
+
+            <button id="btnOkHelp" class="w-full mt-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow">
+                ¡Entendido!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SIMULADOR PEDAGÓGICO: LA CRUZ DEL HACHERO (2 VARILLAS IGUALES)
+         * Diseñado para FP de Aprovechamiento y Conservación del Medio Natural.
+         */
+
+        // ==========================================
+        // 1. ESTADO GLOBAL Y REFERENCIAS DOM
+        // ==========================================
+        /* ====== PEGA AQUÍ LA URL DE TU APPS SCRIPT (termina en /exec) ====== */
+        const ENDPOINT = "";
+        const FIT_TOLERANCE = 0.25; // metros
+        const TOL = 0.5, RAD = Math.PI / 180;
+        const $ = q => document.querySelector(q);
+        const fmt = n => n.toFixed(1).replace('.', ',');
+        const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+        const state = {
+            mode: 'explore',        // 'explore' | 'challenge'
+            armDeg: 0,              // Giro de la varilla del ojo (grados)
+            treeHeight: 14.0,       // Altura real del árbol (m)
+            slopeDistance: 18.0,    // Distancia medida por el suelo (m)
+            slopeDeg: 0,            // Pendiente del terreno en grados (-30 a +30)
+            eyeHeight: 1.6,         // Altura del ojo del operario (m)
+            showTriangles: true,    // Mostrar triángulos de Tales
+        };
+
+        const dom = {
+            canvasFPV: document.getElementById('canvasFPV'),
+            canvasSide: document.getElementById('canvasSide'),
+            fitBadge: document.getElementById('fitBadge'),
+            toggleTriangles: document.getElementById('toggleTriangles'),
+            // Controles distancia
+            sliderDistance: document.getElementById('sliderDistance'),
+            valDistance: document.getElementById('valDistance'),
+            btnDistMinus: document.getElementById('btnDistMinus'),
+            btnDistPlus: document.getElementById('btnDistPlus'),
+            // Controles explorar
+            exploreControls: document.getElementById('exploreControls'),
+            sliderSlope: document.getElementById('sliderSlope'),
+            valSlope: document.getElementById('valSlope'),
+            sliderHeight: document.getElementById('sliderHeight'),
+            valHeight: document.getElementById('valHeight'),
+            resSlopeDist: document.getElementById('resSlopeDist'),
+            resRealHeight: document.getElementById('resRealHeight'),
+            slopeAlertBox: document.getElementById('slopeAlertBox'),
+            slopeAlertIcon: document.getElementById('slopeAlertIcon'),
+            slopeAlertText: document.getElementById('slopeAlertText'),
+            slopePresets: document.querySelectorAll('.btn-slope-preset'),
+            // Modos y Reto
+            btnModeExplore: document.getElementById('btnModeExplore'),
+            btnModeChallenge: document.getElementById('btnModeChallenge'),
+            // Ayuda
+            btnHelp: document.getElementById('btnHelp'),
+            helpModal: document.getElementById('helpModal'),
+            btnCloseHelp: document.getElementById('btnCloseHelp'),
+            btnOkHelp: document.getElementById('btnOkHelp')
+        };
+
+        const ctxFPV = dom.canvasFPV.getContext('2d');
+        const ctxSide = dom.canvasSide.getContext('2d');
+
+        // ==========================================
+        // 2. CÁLCULOS GEOMÉTRICOS (TEOREMA DE TALES)
+        // ==========================================
+        // mk = altura del tronco donde apunta la varilla del ojo; c = trozo que tapa la varilla vertical
+        function getGeometry() {
+            const rad = state.slopeDeg * RAD, g = state.armDeg * RAD;
+            const horizontalDist = state.slopeDistance * Math.cos(rad);
+            const elevationDiff = state.slopeDistance * Math.sin(rad);
+            const mk = state.eyeHeight + horizontalDist * Math.tan(g) - elevationDiff;
+            const c = horizontalDist / Math.cos(g);
+            const diff = mk + c - state.treeHeight;
+            const fitStatus = Math.abs(diff) <= FIT_TOLERANCE ? 'fit' : (diff < 0 ? 'too_close' : 'too_far');
+            const turned = Math.abs(state.armDeg - state.slopeDeg) <= 2;
+            return { rad, g, horizontalDist, elevationDiff, mk, c, fitStatus, turned };
+        }
+
+        // ==========================================
+        // 3. FUNCIONES AUXILIARES DE DIBUJO
+        // ==========================================
+        function resizeCanvases() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            [dom.canvasFPV, dom.canvasSide].forEach((canvas) => {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+                canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+                const ctx = canvas.getContext('2d');
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            });
+            updateUI();
+        }
+
+        function drawPillLabel(ctx, x, y, text, bgColor, textColor = '#ffffff') {
+            ctx.save();
+            ctx.font = '700 11px Inter, sans-serif';
+            const padX = 7;
+            const w = ctx.measureText(text).width + padX * 2;
+            const h = 20;
+            const rx = x - w / 2;
+            const ry = y - h / 2;
+
+            ctx.fillStyle = bgColor;
+            ctx.beginPath();
+            ctx.roundRect(rx, ry, w, h, 999);
+            ctx.fill();
+
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, x, y + 0.5);
+            ctx.restore();
+        }
+
+        function drawPineTree(ctx, baseX, baseY, heightPx) {
+            if (heightPx <= 4) return;
+            ctx.save();
+            const trunkH = heightPx * 0.22;
+            const trunkW = Math.max(4, heightPx * 0.085);
+            const crownW = Math.max(14, heightPx * 0.36);
+
+            // Tronco
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(baseX - trunkW / 2, baseY - trunkH, trunkW, trunkH);
+
+            // Copa en 3 niveles de pino estilizado
+            const layers = [
+                { yBot: baseY - trunkH * 0.7, yTop: baseY - heightPx * 0.58, w: crownW, color: '#15803d' },
+                { yBot: baseY - heightPx * 0.38, yTop: baseY - heightPx * 0.80, w: crownW * 0.82, color: '#16a34a' },
+                { yBot: baseY - heightPx * 0.62, yTop: baseY - heightPx, w: crownW * 0.58, color: '#22c55e' }
+            ];
+
+            layers.forEach((l) => {
+                ctx.fillStyle = l.color;
+                ctx.beginPath();
+                ctx.moveTo(baseX, l.yTop);
+                ctx.lineTo(baseX - l.w / 2, l.yBot);
+                ctx.lineTo(baseX + l.w / 2, l.yBot);
+                ctx.closePath();
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+
+const PIV={x:70,y:140}, ARM=95;
+function rotView(o,hint){
+  const m=Math.tan(o.a);
+  const sx=PIV.x+ARM*Math.cos(o.g), sy=PIV.y-ARM*Math.sin(o.g), ok=hint&&Math.abs(o.g-o.a)<=2*RAD;
+  const col=ok?'#2e8b3d':'#c98a3d';
+  /* el suelo se dibuja con su inclinación real */
+  const g0=PIV.y+45+PIV.x*m, g1=PIV.y+45-(360-PIV.x)*m;
+  return `<svg viewBox="0 0 360 215" role="img" aria-label="Gira la varilla del ojo">
+  <polygon points="0,${g0} 360,${g1} 360,360 0,360" fill="#a16207"/><line x1="0" y1="${g0+4}" x2="360" y2="${g1+4}" stroke="#22c55e" stroke-width="9"/>
+  <line x1="${PIV.x}" y1="${PIV.y}" x2="${sx}" y2="${sy}" stroke="${col}" stroke-width="11" stroke-linecap="round"/>
+  <line x1="${sx}" y1="${sy}" x2="${sx}" y2="${sy-ARM}" stroke="#8a5a22" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="${PIV.x}" cy="${PIV.y}" r="17" fill="#f0b48a" stroke="#1d2b1f" stroke-width="2"/><text x="${PIV.x}" y="${PIV.y+6}" text-anchor="middle" font-size="18">👁️</text>
+  <circle cx="${sx}" cy="${sy}" r="19" fill="#fff" stroke="#1d2b1f" stroke-width="3"/><text x="${sx}" y="${sy+7}" text-anchor="middle" font-size="20">👆</text>
+  ${ok?`<text x="350" y="24" text-anchor="end" font-size="16" font-weight="800" fill="#1e7a34">✅ Sigue el suelo</text>`:''}
+  </svg>`;
+}
+
+        // ==========================================
+        // 4. DIBUJO PANEL 1: PRIMERA PERSONA (OJO)
+        // ==========================================
+        function drawFPV(geo) {
+            const w = dom.canvasFPV.parentElement.clientWidth;
+            const h = dom.canvasFPV.parentElement.clientHeight;
+            ctxFPV.clearRect(0, 0, w, h);
+
+            // Cielo
+            const skyGrad = ctxFPV.createLinearGradient(0, 0, 0, h);
+            skyGrad.addColorStop(0, '#bae6fd');
+            skyGrad.addColorStop(0.7, '#e0f2fe');
+            skyGrad.addColorStop(1, '#dcfce7');
+            ctxFPV.fillStyle = skyGrad;
+            ctxFPV.fillRect(0, 0, w, h);
+
+            // Referencia de la varilla vertical en pantalla
+            const rodHeightPx = h * 0.52;
+            const rodBotY = h * 0.78;
+            const rodTopY = rodBotY - rodHeightPx;
+            const centerX = w * 0.5;
+
+            const ppm = rodHeightPx / geo.c;
+            const groundY = rodBotY + geo.mk * ppm;
+            if (groundY < h) {
+                ctxFPV.fillStyle = '#86efac';
+                ctxFPV.fillRect(0, groundY, w, h - groundY);
+                ctxFPV.fillStyle = '#16a34a';
+                ctxFPV.fillRect(0, groundY, w, 2);
+            }
+            drawPineTree(ctxFPV, centerX - 14, groundY, state.treeHeight * ppm);
+
+            // Líneas de puntería (base y copa)
+            const isFit = state.mode === 'explore' && geo.fitStatus === 'fit';
+            const lineColor = isFit ? '#10b981' : '#f59e0b';
+
+            ctxFPV.save();
+            ctxFPV.setLineDash([5, 4]);
+            ctxFPV.lineWidth = 2;
+            ctxFPV.strokeStyle = '#10b981';
+            // Línea inferior (siempre alineada a la base)
+            ctxFPV.beginPath();
+            ctxFPV.moveTo(centerX - 65, rodBotY);
+            ctxFPV.lineTo(centerX + 55, rodBotY);
+            ctxFPV.stroke();
+
+            // Línea superior de la varilla
+            ctxFPV.strokeStyle = lineColor;
+            ctxFPV.beginPath();
+            ctxFPV.moveTo(centerX - 65, rodTopY);
+            ctxFPV.lineTo(centerX + 55, rodTopY);
+            ctxFPV.stroke();
+            ctxFPV.restore();
+
+            // Dibujo de la cruz en 1ª persona (varilla vertical + varilla del ojo en perspectiva)
+            const rodX = centerX + 24;
+
+            // Varilla del ojo en perspectiva (sale desde abajo hacia la vertical)
+            ctxFPV.save();
+            ctxFPV.strokeStyle = '#78350f';
+            ctxFPV.lineWidth = 8;
+            ctxFPV.lineCap = 'round';
+            ctxFPV.beginPath();
+            ctxFPV.moveTo(rodX, h + 10);
+            ctxFPV.lineTo(rodX, rodBotY - rodHeightPx * 0.16);
+            ctxFPV.stroke();
+
+            // Varilla vertical principal (madera clara con borde)
+            ctxFPV.strokeStyle = '#92400e';
+            ctxFPV.lineWidth = 10;
+            ctxFPV.lineCap = 'round';
+            ctxFPV.beginPath();
+            ctxFPV.moveTo(rodX, rodBotY);
+            ctxFPV.lineTo(rodX, rodTopY);
+            ctxFPV.stroke();
+
+            ctxFPV.strokeStyle = '#d97706';
+            ctxFPV.lineWidth = 5;
+            ctxFPV.beginPath();
+            ctxFPV.moveTo(rodX, rodBotY);
+            ctxFPV.lineTo(rodX, rodTopY);
+            ctxFPV.stroke();
+
+            // Marcas en los extremos de la varilla vertical
+            ctxFPV.fillStyle = isFit ? '#10b981' : '#ef4444';
+            ctxFPV.beginPath();
+            ctxFPV.arc(rodX, rodTopY, 5, 0, Math.PI * 2);
+            ctxFPV.fill();
+
+            ctxFPV.fillStyle = '#10b981';
+            ctxFPV.beginPath();
+            ctxFPV.arc(rodX, rodBotY, 5, 0, Math.PI * 2);
+            ctxFPV.fill();
+            ctxFPV.restore();
+
+            // Etiquetas rápidas visuales en la vista 1ª persona
+            ctxFPV.save();
+            ctxFPV.font = '700 11px Inter, sans-serif';
+            ctxFPV.fillStyle = '#065f46';
+            ctxFPV.textAlign = 'left';
+            ctxFPV.fillText('Pie varilla', rodX + 12, rodBotY + 4);
+
+            if (state.mode !== 'explore') {
+                ctxFPV.fillText('Punta varilla', rodX + 12, rodTopY + 4);
+            } else if (isFit) {
+                ctxFPV.fillStyle = '#047857';
+                ctxFPV.fillText('Copa ✓', rodX + 12, rodTopY + 4);
+            } else {
+                ctxFPV.fillStyle = '#b45309';
+                ctxFPV.fillText(geo.fitStatus === 'too_close' ? 'Sobresale ▲' : 'Sobra ▼', rodX + 12, rodTopY + 4);
+            }
+            ctxFPV.restore();
+        }
+
+        // ==========================================
+        // 5. DIBUJO PANEL 2: VISTA LATERAL (PERFIL)
+        // ==========================================
+        function drawSideView(geo) {
+            const w = dom.canvasSide.parentElement.clientWidth;
+            const h = dom.canvasSide.parentElement.clientHeight;
+            ctxSide.clearRect(0, 0, w, h);
+
+            // Fondo cielo suave
+            ctxSide.fillStyle = '#f0f9ff';
+            ctxSide.fillRect(0, 0, w, h);
+
+            // Escala automática para que operario y árbol siempre quepan bien en pantalla
+            const padX = 42;
+            const padTop = 26;
+            const padBot = 36;
+
+            const maxHorizMeters = Math.max(24, geo.horizontalDist + 4);
+            const minY_m = Math.min(0, geo.elevationDiff, geo.elevationDiff + geo.mk);
+            const maxY_m = Math.max(state.eyeHeight + 2, geo.elevationDiff + state.treeHeight + 2, geo.elevationDiff + geo.mk + geo.c + 1);
+            const totalVertMeters = Math.max(20, maxY_m - minY_m);
+
+            const scaleX = (w - padX * 2) / maxHorizMeters;
+            const scaleY = (h - padTop - padBot) / totalVertMeters;
+            const scale = Math.min(scaleX, scaleY);
+
+            // Coordenadas base
+            const sceneWidthPx = geo.horizontalDist * scale;
+            const personFeetX = Math.max(30, (w - sceneWidthPx) * 0.42);
+            const treeBaseX = personFeetX + sceneWidthPx;
+
+            // Centrar verticalmente
+            const sceneBotY = h - padBot + minY_m * scale;
+            const personFeetY = sceneBotY;
+            const treeBaseY = personFeetY - geo.elevationDiff * scale;
+            const treeTopY = treeBaseY - state.treeHeight * scale;
+
+            const eyeX = personFeetX;
+            const eyeY = personFeetY - state.eyeHeight * scale;
+
+            // 1. Terreno con pendiente (extendido a los bordes del canvas)
+            const slopeTan = Math.tan(geo.rad);
+            const leftGroundY = personFeetY + (personFeetX - 0) * slopeTan;
+            const rightGroundY = treeBaseY - (w - treeBaseX) * slopeTan;
+
+            ctxSide.fillStyle = '#bbf7d0';
+            ctxSide.beginPath();
+            ctxSide.moveTo(0, leftGroundY);
+            ctxSide.lineTo(w, rightGroundY);
+            ctxSide.lineTo(w, h);
+            ctxSide.lineTo(0, h);
+            ctxSide.closePath();
+            ctxSide.fill();
+
+            ctxSide.strokeStyle = '#15803d';
+            ctxSide.lineWidth = 2.5;
+            ctxSide.beginPath();
+            ctxSide.moveTo(0, leftGroundY);
+            ctxSide.lineTo(w, rightGroundY);
+            ctxSide.stroke();
+
+            // 2. Árbol en vista lateral
+            drawPineTree(ctxSide, treeBaseX, treeBaseY, state.treeHeight * scale);
+
+            // 3. Geometría de la Cruz del Hachero en la mano (ampliada para claridad pedagógica)
+            const crossLenPx = Math.max(22, Math.min(34, geo.horizontalDist * scale * 0.24));
+            const rodX = eyeX + crossLenPx * Math.cos(geo.g);
+            const rodBotY = eyeY - crossLenPx * Math.sin(geo.g);
+            const rodTopY = rodBotY - crossLenPx;
+            const markY = treeBaseY - geo.mk * scale;
+            const rayHitY = treeBaseY - (geo.mk + geo.c) * scale;
+
+            // 4. Triángulos de Tales (opcional)
+            if (state.showTriangles) {
+                const isFit = state.mode === 'explore' && geo.fitStatus === 'fit';
+                // Triángulo grande (visual del ojo al árbol)
+                ctxSide.fillStyle = isFit ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.14)';
+                ctxSide.beginPath();
+                ctxSide.moveTo(eyeX, eyeY);
+                ctxSide.lineTo(treeBaseX, markY);
+                ctxSide.lineTo(treeBaseX, rayHitY);
+                ctxSide.closePath();
+                ctxSide.fill();
+
+                // Triángulo pequeño (en la cruz)
+                ctxSide.fillStyle = isFit ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.35)';
+                ctxSide.beginPath();
+                ctxSide.moveTo(eyeX, eyeY);
+                ctxSide.lineTo(rodX, rodBotY);
+                ctxSide.lineTo(rodX, rodTopY);
+                ctxSide.closePath();
+                ctxSide.fill();
+
+                // Líneas visuales (rayos de mirada)
+                ctxSide.save();
+                ctxSide.strokeStyle = isFit ? '#059669' : '#d97706';
+                ctxSide.lineWidth = 1.6;
+                ctxSide.setLineDash([4, 3]);
+                ctxSide.beginPath();
+                ctxSide.moveTo(eyeX, eyeY);
+                ctxSide.lineTo(treeBaseX, markY);
+                ctxSide.moveTo(eyeX, eyeY);
+                ctxSide.lineTo(treeBaseX, rayHitY);
+                ctxSide.stroke();
+                ctxSide.restore();
+            }
+
+            // 5. Operario simplificado (figura humana clara)
+            ctxSide.save();
+            ctxSide.strokeStyle = '#1e293b';
+            ctxSide.fillStyle = '#1e293b';
+            ctxSide.lineWidth = 2.5;
+            ctxSide.lineCap = 'round';
+            const bodyH = state.eyeHeight * scale;
+            const headR = Math.max(3.5, Math.min(5.5, bodyH * 0.22));
+            // Piernas y cuerpo
+            ctxSide.beginPath();
+            ctxSide.moveTo(personFeetX, personFeetY);
+            ctxSide.lineTo(personFeetX, eyeY + headR);
+            ctxSide.stroke();
+            // Cabeza
+            ctxSide.beginPath();
+            ctxSide.arc(personFeetX, eyeY, headR, 0, Math.PI * 2);
+            ctxSide.fill();
+            ctxSide.restore();
+
+            // 6. Cruz en la mano: varilla del ojo girada y varilla de medir siempre vertical
+            ctxSide.save();
+            ctxSide.strokeStyle = '#92400e';
+            ctxSide.lineWidth = 3;
+            ctxSide.lineCap = 'round';
+            ctxSide.beginPath();
+            ctxSide.moveTo(eyeX, eyeY);
+            ctxSide.lineTo(rodX, rodBotY);
+            ctxSide.lineTo(rodX, rodTopY);
+            ctxSide.stroke();
+            ctxSide.restore();
+
+            // 7. Cotas de distancia
+            const midGroundX = (personFeetX + treeBaseX) / 2;
+            const midGroundY = (personFeetY + treeBaseY) / 2;
+            drawPillLabel(
+                ctxSide,
+                midGroundX,
+                Math.min(h - 12, midGroundY + 30),
+                `📏 Suelo: ${state.slopeDistance.toFixed(1)} m`,
+                '#047857'
+            );
+
+            // Etiqueta de altura del árbol (oculta en modo reto hasta responder)
+            const showRealHeight = state.mode === 'explore';
+            const heightText = showRealHeight ? `🌲 ${state.treeHeight.toFixed(1)} m` : '🌲 ¿? m';
+            drawPillLabel(
+                ctxSide,
+                Math.min(w - 34, treeBaseX + 2),
+                Math.max(14, treeTopY - 12),
+                heightText,
+                showRealHeight ? '#1e40af' : '#4338ca'
+            );
+        }
+
+        // ==========================================
+        // 6. ACTUALIZACIÓN DE LA INTERFAZ (UI)
+        // ==========================================
+        function updateUI() {
+            const geo = getGeometry();
+
+            // Etiquetas numéricas
+            dom.valDistance.textContent = `${state.slopeDistance.toFixed(1)} m`;
+            dom.valHeight.textContent = `${state.treeHeight.toFixed(1)} m`;
+            dom.resSlopeDist.textContent = `${fmt(state.slopeDistance + state.eyeHeight)} m`;
+            dom.resRealHeight.textContent = `${state.treeHeight.toFixed(1)} m`;
+
+            if (state.slopeDeg === 0) {
+                dom.valSlope.textContent = '0° (Llano)';
+            } else if (state.slopeDeg > 0) {
+                dom.valSlope.textContent = `+${state.slopeDeg}° (Subida)`;
+            } else {
+                dom.valSlope.textContent = `${state.slopeDeg}° (Bajada)`;
+            }
+
+            dom.fitBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold text-white ' +
+                (state.mode !== 'explore' ? 'hidden' : geo.fitStatus === 'fit' ? 'bg-emerald-500 fit-glow' : 'bg-amber-500');
+            dom.fitBadge.textContent = geo.fitStatus === 'fit' ? '✅ ¡ENCAJA!' : geo.fitStatus === 'too_close' ? '➡️ Aléjate' : '⬅️ Acércate';
+
+            const calc = state.slopeDistance + state.eyeHeight;
+            const good = Math.abs(calc - state.treeHeight) <= TOL;
+            let icon = '👣', text = 'Gira la varilla y muévete hasta que ponga <em>¡ENCAJA!</em>', ok = true;
+            if (geo.fitStatus === 'fit') {
+                ok = good; icon = good ? '✅' : '⚠️';
+                text = `<strong>${fmt(state.slopeDistance)} + ${fmt(state.eyeHeight)} = ${fmt(calc)} m.</strong> ` +
+                    (good ? '¡Bien medido!' : 'El árbol no mide eso: <strong>gira la varilla</strong> hasta seguir el suelo.');
+            }
+            dom.slopeAlertBox.className = 'rounded-xl p-3 border text-sm font-semibold flex items-start gap-2.5 ' +
+                (ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-300 text-amber-950');
+            dom.slopeAlertIcon.textContent = icon;
+            dom.slopeAlertText.innerHTML = text;
+
+            $('#rot').innerHTML = rotView({ a: geo.rad, g: geo.g }, state.mode === 'explore');
+            drawFPV(geo);
+            drawSideView(geo);
+        }
+
+        // ==========================================
+        // 7. RETOS CON NOTA Y ENVÍO
+        // ==========================================
+        const S = {name:'',group:'',num:'',started:false,step:0,res:[],cur:null,sent:false};
+const TERRAIN = {llano:{a:0},arriba:{a:Math.atan(0.2)},abajo:{a:-Math.atan(0.2)}};
+function rng(seed){let x=seed*2654435761>>>0||1;return()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function trees(){const r=rng(+S.num+7);return ['llano','arriba','abajo'].map((t,i)=>({a:TERRAIN[t].a,H:Math.round((10+r()*7)*10)/10,eye:[1.6,1.5,1.7][i]}))}
+const NAMES=['Montaje','Árbol en llano','Árbol arriba','Árbol abajo','Encuentra el error'];
+const TIPS=['Repasa la ayuda ❓: varillas iguales y la de medir vertical.','En llano: encaja bien la copa y suma la altura del ojo.','En cuesta arriba: gira la varilla del ojo y mide por el suelo.','En cuesta abajo: gira la varilla del ojo y mide por el suelo.','En cuesta hay que girar la varilla del ojo. Pruébalo en Explorar.'];
+const turned = () => Math.abs(state.armDeg - state.slopeDeg) <= 2;
+function quiz(title,qs,intro){
+  $('#reto').innerHTML=`<div class="card"><h2>${title}</h2>${intro||''}${qs.map((q,i)=>`<label>${q.q}</label><div class="col" data-q="${i}">${q.o.map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div>`).join('')}<button class="main" id="ok" disabled>Confirmar (solo 1 intento)</button></div>`;
+  const ans=[];
+  document.querySelectorAll('[data-q] button').forEach(b=>b.onclick=()=>{const p=b.parentNode;ans[+p.dataset.q]=+b.dataset.j;p.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#ok').disabled=ans.filter(x=>x!==undefined).length<qs.length});
+  $('#ok').onclick=()=>{const n=qs.filter((q,i)=>ans[i]===q.c).length;
+    done({stars:[1,2,4][n],detail:qs.map((q,i)=>`${ans[i]===q.c?'bien':'mal'}: ${q.o[ans[i]]}`).join(' / '),text:`${n} de ${qs.length} correctas`,fail:qs.filter((q,i)=>ans[i]!==q.c).map(q=>q.q).join(' / ')})};
+}
+function done(r){S.res.push(r);S.step++;S.cur=null;
+  $('#reto').innerHTML=`<div class="card"><div class="big">${'★'.repeat(r.stars)}${'☆'.repeat(4-r.stars)}</div><div class="msg ${r.stars===4?'ok':'bad'}">${esc(r.text)}</div><button class="main" id="go">${S.step<5?'Siguiente reto ➡️':'Ver mi nota 🏁'}</button></div>`;
+  $('#go').onclick=()=>{render();window.scrollTo(0,0)};
+}
+function done(r){
+  S.res.push(r); S.step++; S.cur=null; showSim(false);
+  $('#reto').innerHTML=`<div class="card"><div class="big">${'★'.repeat(r.stars)}${'☆'.repeat(4-r.stars)}</div><div class="msg ${r.stars===4?'ok':'bad'}">${esc(r.text)}</div><button class="main" id="go">${S.step<5?'Siguiente reto ➡️':'Ver mi nota 🏁'}</button></div>`;
+  $('#go').onclick=()=>{render();window.scrollTo(0,0)};
+}
+// qué partes del simulador se ven
+function showSim(full, onlySide){
+  $('#panels').classList.toggle('hidden', !full && !onlySide);
+  $('#turnBox').classList.toggle('hidden', !full);
+  $('#distBox').classList.toggle('hidden', !full);
+  $('#answerBox').classList.toggle('hidden', !full || state.mode==='explore');
+  if(full || onlySide) resizeCanvases();
+}
+function syncControls(){ dom.sliderDistance.value=state.slopeDistance; dom.sliderSlope.value=state.slopeDeg; dom.sliderHeight.value=state.treeHeight; }
+function render(){
+  $('#answerBox').innerHTML='';
+  if(!S.started){
+    showSim(false);
+    $('#reto').innerHTML=`<div class="card"><h2>🎯 5 retos · 1 intento</h2><label>Nombre y apellidos</label><input id="n" value="${esc(S.name)}"><label>Grupo</label><input id="g" value="${esc(S.group)}"><label>Número de lista</label><input id="num" type="number" min="1" max="60" value="${esc(S.num)}"><div id="err"></div></div>
+    <div class="card"><h2>⭐ Cómo se puntúa</h2><table><tr><th>Reto</th><th>4 ★</th><th>3 ★</th><th>2 ★</th><th>1 ★</th></tr><tr><th>Montaje y error</th><td>2 bien</td><td>—</td><td>1 bien</td><td>0 bien</td></tr><tr><th>3 árboles</th><td>± 0,5 m</td><td>± 1 m</td><td>± 2 m</td><td>más</td></tr></table><button class="main" id="start">Empezar 🚀</button></div>`;
+    $('#start').onclick=()=>{S.name=$('#n').value.trim();S.group=$('#g').value.trim();S.num=$('#num').value.trim();
+      if(S.name.length<3||!S.group||!(+S.num>=1&&+S.num<=60)){$('#err').innerHTML='<div class="msg bad">Rellena las 3 casillas</div>';return}
+      S.started=true;render();window.scrollTo(0,0)};
+    return;
+  }
+  if(S.step===0){ showSim(false); return quiz('Reto 1 · 🔧 Montaje',[
+    {q:'Del ojo a la varilla hay 60 cm. ¿Cuánto mide la varilla vertical?',o:['30 cm','60 cm','90 cm'],c:1},
+    {q:'En cuesta, ¿cómo va la varilla de medir?',o:['Perpendicular al suelo','Vertical, como el árbol','Da igual'],c:1}]); }
+  if(S.step<4){
+    const t=trees()[S.step-1];
+    if(!S.cur) S.cur={...t,dist:6,arm:0,slope:Math.round(t.a/RAD*10)/10,val:''};
+    const o=S.cur;
+    Object.assign(state,{slopeDeg:o.slope,treeHeight:o.H,eyeHeight:o.eye,slopeDistance:o.dist,armDeg:o.arm});
+    syncControls();
+    const donde=['en llano','más arriba (cuesta)','más abajo (cuesta)'][S.step-1];
+    $('#reto').innerHTML=`<div class="card"><h2>Reto ${S.step+1} · 🌲 ${NAMES[S.step]}</h2>Árbol ${donde}. 👁️ Tu ojo: <b>${fmt(o.eye)} m</b></div>`;
+    showSim(true);
+    $('#answerBox').innerHTML=`<div id="reto-ans"><label class="font-extrabold block mb-2">🌲 ¿Cuánto mide el árbol? (metros)</label><input id="val" inputmode="decimal" placeholder="Ejemplo: 12,5" class="w-full p-3 rounded-xl border-2 border-slate-300" value="${esc(o.val)}"><div id="aerr" class="font-bold text-rose-700 mt-1"></div><button id="okAns" class="w-full mt-3 py-3 rounded-xl bg-indigo-600 text-white font-extrabold">Confirmar (solo 1 intento)</button></div>`;
+    $('#val').oninput=e=>o.val=e.target.value;
+    $('#okAns').onclick=()=>{
+      const v=parseFloat($('#val').value.replace(',','.'));
+      if(!(v>0)){$('#aerr').textContent='Escribe un número';return}
+      const e=Math.round(Math.abs(v-t.H)*100)/100, st=e<=0.5?4:e<=1?3:e<=2?2:1, geo=getGeometry();
+      const why=[]; if(!turned()) why.push('la varilla del ojo no seguía el suelo');
+      if(geo.fitStatus!=='fit' && Math.abs(geo.mk+geo.c-t.H)>TOL) why.push('la copa no estaba bien encajada');
+      else if(Math.abs(v-(state.slopeDistance+t.eye))>0.15) why.push('la suma está mal');
+      done({stars:st,text:`Real: ${fmt(t.H)} m · Tú: ${fmt(v)} m`+(st<4&&why.length?' · '+why.join(' y '):''),
+        detail:`real ${fmt(t.H)} resp ${fmt(v)} dist ${fmt(state.slopeDistance)} giro ${Math.round(state.armDeg)} grados`,fail:why.join(' y ')});
+    };
+    return;
+  }
+  if(S.step===4){
+    Object.assign(state,{slopeDeg:20,armDeg:0,treeHeight:15,eyeHeight:1.6,slopeDistance:22.4});
+    quiz('Reto 5 · 🕵️ Encuentra el error',[
+      {q:'Mira el dibujo de abajo. ¿Qué hace mal?',o:['Las varillas son iguales','No ha girado la varilla del ojo','Mira con un solo ojo'],c:1},
+      {q:'El árbol está más arriba. Con ese fallo, la altura sale…',o:['Menor que la real','Mayor que la real','Igual'],c:1}]);
+    showSim(false,true); return;
+  }
+  showSim(false); informe();
+}
+function informe(){
+  const R=S.res,total=R.reduce((a,r)=>a+r.stars,0),nota=Math.round((total-5)/15*100)/10;
+  const medal=total>=18?'🥇':total>=14?'🥈':total>=10?'🥉':'🌱';
+  const good=NAMES.filter((n,i)=>R[i].stars===4), bad=R.map((r,i)=>({r,i})).filter(x=>x.r.stars<4);
+  const bien=good.length?'Dominas: '+good.join(', ')+'.':'Has terminado todos los retos.';
+  const mejorar=bad.length?bad.map(x=>`${NAMES[x.i]}: ${x.r.fail?x.r.fail+'. ':''}${TIPS[x.i]}`).join('\n'):'¡Nada! Pruébalo en el monte con una cruz real.';
+  const datos=`[DATOS-CORRECCION] nombre=${S.name.replace(/[|=]/g,' ')}|grupo=${S.group.replace(/[|=]/g,' ')}|lista=${S.num}|${R.map((r,i)=>`d${i+1}=${r.detail.replace(/[|=]/g,' ')}|r${i+1}=${r.stars}`).join('|')}|total=${total}|nota=${nota} [FIN]`;
+  const texto=`CRUZ DEL HACHERO\n${S.name} · ${S.group} · nº ${S.num}\nNOTA: ${fmt(nota)} / 10 (${total}/20) ${medal}\n\n${R.map((r,i)=>`${NAMES[i]}: ${r.stars}/4 · ${r.stars<4?TIPS[i]:'¡Bien!'}`).join('\n')}\n\nLo que hiciste bien: ${bien}\nQué mejorar:\n${mejorar}\n\n${datos}`;
+  $('#reto').innerHTML=`<div class="card"><div class="big">${medal} ${fmt(nota)} / 10</div><div style="text-align:center">${total} de 20 estrellas · ${esc(S.name)}</div></div>
+  <div class="card">${R.map((r,i)=>`<div class="msg ${r.stars===4?'ok':'bad'}">${NAMES[i]} ${'★'.repeat(r.stars)}${'☆'.repeat(4-r.stars)}${r.stars<4?`<br><span style="font-weight:400">${TIPS[i]}</span>`:''}</div>`).join('')}</div>
+  <div class="card"><b>👍 Bien</b><p>${esc(bien)}</p><b>🔧 Mejorar</b><p style="white-space:pre-line">${esc(mejorar)}</p></div>
+  ${ENDPOINT?'<button class="main" id="send">📤 Enviar a mi profesor</button>':''}<button class="main" id="copy">📋 Copiar mi entrega</button><div id="st"></div><textarea id="txt" rows="8" readonly>${esc(texto)}</textarea>`;
+  $('#copy').onclick=()=>{const t=$('#txt');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    $('#st').innerHTML=ok?'<div class="msg ok">Copiado ✅</div>':'<div class="msg bad">Mantén pulsado el cuadro y copia</div>'};
+  if(ENDPOINT){const b=$('#send');b.disabled=S.sent;
+    b.onclick=()=>{b.disabled=true;
+      fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({nombre:S.name,grupo:S.group,lista:S.num,nota,total,medalla:medal,r:R.map(r=>r.stars),datos,informe:texto})})
+      .then(()=>{S.sent=true;$('#st').innerHTML='<div class="msg ok">Enviado ✅</div>'})
+      .catch(()=>{b.disabled=false;$('#st').innerHTML='<div class="msg bad">Sin conexión. Prueba otra vez</div>'})}}
+}
+
+        function setMode(newMode) {
+            if (newMode === state.mode) return;
+            const isChallenge = newMode === 'challenge';
+            if (isChallenge) state.saved = (({slopeDeg,treeHeight,eyeHeight,slopeDistance,armDeg}) => ({slopeDeg,treeHeight,eyeHeight,slopeDistance,armDeg}))(state);
+            else Object.assign(state, state.saved);
+            state.mode = newMode;
+            dom.exploreControls.classList.toggle('hidden', isChallenge);
+            $('#reto').classList.toggle('hidden', !isChallenge);
+            dom.btnModeChallenge.className = 'px-2.5 py-1.5 rounded-lg transition ' + (isChallenge ? 'bg-indigo-500 text-white shadow' : 'text-emerald-200');
+            dom.btnModeExplore.className = 'px-2.5 py-1.5 rounded-lg transition ' + (!isChallenge ? 'bg-emerald-500 text-white shadow' : 'text-emerald-200');
+            if (isChallenge) render();
+            else { syncControls(); showSim(true); }
+        }
+
+        // ==========================================
+        // 8. EVENTOS DE USUARIO
+        // ==========================================
+        function setDistance(val) {
+            const clamped = Math.max(3, Math.min(32, Math.round(val * 10) / 10));
+            state.slopeDistance = clamped;
+            if (S.cur && state.mode !== 'explore') S.cur.dist = clamped;
+            dom.sliderDistance.value = clamped;
+            updateUI();
+        }
+
+        dom.sliderDistance.addEventListener('input', (e) => setDistance(parseFloat(e.target.value)));
+        dom.btnDistMinus.addEventListener('click', () => setDistance(state.slopeDistance - 0.1));
+        dom.btnDistPlus.addEventListener('click', () => setDistance(state.slopeDistance + 0.1));
+
+        dom.sliderSlope.addEventListener('input', (e) => {
+            state.slopeDeg = parseInt(e.target.value, 10);
+            updateUI();
+        });
+
+        dom.slopePresets.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                state.slopeDeg = parseInt(btn.dataset.slope, 10);
+                dom.sliderSlope.value = state.slopeDeg;
+                updateUI();
+            });
+        });
+
+        dom.sliderHeight.addEventListener('input', (e) => {
+            state.treeHeight = parseFloat(e.target.value);
+            updateUI();
+        });
+
+        dom.toggleTriangles.addEventListener('change', (e) => {
+            state.showTriangles = e.target.checked;
+            updateUI();
+        });
+
+        // Girar la varilla del ojo
+        const rotBox = $('#rot');
+        function turn(deg) {
+            state.armDeg = Math.max(-30, Math.min(30, deg));
+            if (S.cur && state.mode !== 'explore') S.cur.arm = state.armDeg;
+            updateUI();
+        }
+        let dragging = false;
+        function dragTurn(e) {
+            const r = rotBox.querySelector('svg').getBoundingClientRect(), k = 360 / r.width;
+            const x = (e.clientX - r.left) * k - PIV.x, y = PIV.y - (e.clientY - r.top) * k;
+            let deg = Math.atan2(y, Math.max(x, 1)) / RAD;
+            if (Math.abs(deg - state.slopeDeg) <= 2) deg = state.slopeDeg; // imán
+            turn(deg);
+        }
+        rotBox.onpointerdown = e => { dragging = true; rotBox.setPointerCapture(e.pointerId); dragTurn(e); };
+        rotBox.onpointermove = e => { if (dragging) dragTurn(e); };
+        rotBox.onpointerup = rotBox.onpointercancel = () => { dragging = false; };
+        $('#tup').onclick = () => turn(state.armDeg + 1);
+        $('#tdown').onclick = () => turn(state.armDeg - 1);
+
+        dom.btnModeExplore.addEventListener('click', () => setMode('explore'));
+        dom.btnModeChallenge.addEventListener('click', () => setMode('challenge'));
+
+        // Modal de ayuda
+        const toggleHelp = (show) => dom.helpModal.classList.toggle('hidden', !show);
+        dom.btnHelp.addEventListener('click', () => toggleHelp(true));
+        dom.btnCloseHelp.addEventListener('click', () => toggleHelp(false));
+        dom.btnOkHelp.addEventListener('click', () => toggleHelp(false));
+        dom.helpModal.addEventListener('click', (e) => {
+            if (e.target === dom.helpModal) toggleHelp(false);
+        });
+
+        // Inicialización al cargar y al cambiar tamaño de pantalla
+        window.addEventListener('resize', resizeCanvases);
+        window.addEventListener('load', resizeCanvases);
+    </script>
+</body>
+</html>
