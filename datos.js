@@ -70,7 +70,7 @@ const COMUNES = [
 /* ---------- 3. TUS SIMULADORES ----------
    Para añadir uno: copia un bloque { ... }, pégalo debajo y cambia los datos.
    - ciclos:  "agroecologica", "medio-natural" o los dos.
-   - modulo:  el código del módulo (por ejemplo "0836").
+   - modulo:  el código del módulo ("0836") o varios entre corchetes (["0832", "0833"]).
    - enlace:  la ruta del archivo dentro de la carpeta "simuladores/"
               o una dirección web completa (https://...).
    - tipo:    "Tarea autocorregida", "Manejo de instrumento", "Calculadora", "Juego"...
@@ -78,13 +78,94 @@ const COMUNES = [
    No olvides la coma entre bloques.
 ------------------------------------------ */
 const SIMULADORES = [
-  /* Ejemplo (bórralo o cópialo para añadir el tuyo):
   {
-    titulo: "Uso del extintor",
-    descripcion: "Elige el extintor adecuado para cada tipo de fuego.",
+    titulo: "Cruz del hachero",
+    descripcion: "Mide la altura de un árbol con la cruz del hachero, teniendo en cuenta la pendiente del terreno.",
     ciclos: ["medio-natural"],
-    modulo: "0836",
-    enlace: "simuladores/medio-natural/0836-incendios-forestales/simulador-extintores.html",
+    modulo: ["0832", "0833"],
+    enlace: "simuladores/medio-natural/inventario-forestal/cruz-hachero/index.html",
+    tipo: "Manejo de instrumento",
+    para: "Móvil y ordenador",
+    icono: "🪓"
+  },
+  {
+    titulo: "Escuadra",
+    descripcion: "Estima la altura del árbol con la escuadra: un triángulo rígido con nivel.",
+    ciclos: ["medio-natural"],
+    modulo: ["0832", "0833"],
+    enlace: "simuladores/medio-natural/inventario-forestal/escuadra/index.html",
+    tipo: "Manejo de instrumento",
+    para: "Móvil y ordenador",
+    icono: "📐"
+  },
+  {
+    titulo: "Regla de Christen",
+    descripcion: "Encaja el árbol entre los topes de la regla y lee su altura directamente.",
+    ciclos: ["medio-natural"],
+    modulo: ["0832", "0833"],
+    enlace: "simuladores/medio-natural/inventario-forestal/regla-christen/index.html",
+    tipo: "Manejo de instrumento",
+    para: "Móvil y ordenador",
+    icono: "📏"
+  },
+  {
+    titulo: "Blume-Leiss",
+    descripcion: "Lee las escalas del hipsómetro Blume-Leiss para calcular la altura del árbol.",
+    ciclos: ["medio-natural"],
+    modulo: ["0832", "0833"],
+    enlace: "simuladores/medio-natural/inventario-forestal/blume-leiss/index.html",
+    tipo: "Manejo de instrumento",
+    para: "Móvil y ordenador",
+    icono: "🌲"
+  },
+  {
+    titulo: "Suunto PM-5",
+    descripcion: "Usa el clinómetro Suunto PM-5 y sus escalas para medir alturas.",
+    ciclos: ["medio-natural"],
+    modulo: ["0832", "0833"],
+    enlace: "simuladores/medio-natural/inventario-forestal/suunto-pm5/index.html",
+    tipo: "Manejo de instrumento",
+    para: "Móvil y ordenador",
+    icono: "🧭"
+  },
+  {
+    titulo: "Área de la parcela",
+    descripcion: "Calcula la superficie de parcelas de inventario circulares y rectangulares.",
+    ciclos: ["medio-natural"],
+    modulo: ["0832", "0833"],
+    enlace: "simuladores/medio-natural/inventario-forestal/area-parcela/index.html",
+    tipo: "Cálculo guiado",
+    para: "Móvil y ordenador",
+    icono: "🗺️"
+  },
+  {
+    titulo: "Densidad forestal (pies/ha)",
+    descripcion: "Cuenta los pies de la parcela y pasa de m² a hectáreas para obtener la densidad.",
+    ciclos: ["medio-natural"],
+    modulo: ["0832", "0833"],
+    enlace: "simuladores/medio-natural/inventario-forestal/densidad-pies-ha/index.html",
+    tipo: "Tarea autocorregida",
+    para: "Móvil y ordenador",
+    icono: "🌳"
+  },
+  {
+    titulo: "Fracción de cabida cubierta (FCC)",
+    descripcion: "Calcula la superficie que cubren las copas y la fracción de cabida cubierta.",
+    ciclos: ["medio-natural"],
+    modulo: ["0832", "0833"],
+    enlace: "simuladores/medio-natural/inventario-forestal/fcc/index.html",
+    tipo: "Cálculo guiado",
+    para: "Móvil y ordenador",
+    icono: "🍃"
+  },
+
+  /* Plantilla para añadir uno nuevo (cópiala encima de esta línea):
+  {
+    titulo: "Nombre del simulador",
+    descripcion: "Qué hace el alumnado.",
+    ciclos: ["medio-natural"],
+    modulo: "0836",            // o varios: ["0832", "0833"]
+    enlace: "simuladores/medio-natural/0836-incendios-forestales/mi-simulador.html",
     tipo: "Tarea autocorregida",
     para: "Móvil y ordenador",
     icono: "🧯"

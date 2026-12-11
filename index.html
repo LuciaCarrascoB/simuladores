@@ -239,7 +239,8 @@ footer a{font-weight:700}
     `<br>Licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">${esc(WEB.licencia)}</a>`;
 
   const cicloDe = id => CICLOS.find(c => c.id === id);
-  const simsDe = (ciclo, codigo) => SIMULADORES.filter(s => s.modulo === codigo && (s.ciclos || []).includes(ciclo));
+  const mods = s => [].concat(s.modulo || []);
+  const simsDe = (ciclo, codigo) => SIMULADORES.filter(s => mods(s).includes(codigo) && (s.ciclos || []).includes(ciclo));
 
   // Cifras
   const codigos = new Set(); CICLOS.forEach(c => c.modulos.filter(m => !m.oculto).forEach(m => codigos.add(m.codigo))); COMUNES.filter(m => !m.oculto).forEach(m => codigos.add(m.codigo));
@@ -333,8 +334,8 @@ footer a{font-weight:700}
     const q = norm($("#buscar").value.trim()); if (!q) return;
     const todos = CICLOS.flatMap(c => c.modulos).concat(COMUNES);
     const res = SIMULADORES.filter(s => {
-      const m = todos.find(x => x.codigo === s.modulo);
-      return norm([s.titulo, s.descripcion, s.tipo, m && m.nombre, s.modulo].join(" ")).includes(q);
+      const ms = todos.filter(x => mods(s).includes(x.codigo)).map(x => x.nombre);
+      return norm([s.titulo, s.descripcion, s.tipo, ...ms, ...mods(s)].join(" ")).includes(q);
     });
     const html = res.length ? `<div class="sims">${res.map(s => tarjetaSim(s, cicloDe(s.ciclos[0]).color)).join("")}</div>`
       : `<div class="vacio"><span class="semilla">🔍</span><h3>No hay resultados</h3><p>Pruebe con otro término o consulte los módulos.</p></div>`;
@@ -343,7 +344,8 @@ footer a{font-weight:700}
 
   // Arranque (admite enlaces directos tipo #medio-natural/0836)
   const [h, cod] = location.hash.slice(1).split("/");
-  elegirCiclo(cicloDe(h) ? h : CICLOS[0].id);
+  const porDefecto = CICLOS.slice().sort((x, y) => SIMULADORES.filter(s => (s.ciclos||[]).includes(y.id)).length - SIMULADORES.filter(s => (s.ciclos||[]).includes(x.id)).length)[0].id;
+  elegirCiclo(cicloDe(h) ? h : porDefecto);
   if (cicloDe(h) && cod) abrirModulo(h, cod);
 })();
 </script>
