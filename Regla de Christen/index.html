@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Regla de Christen</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f1f5f9;color:#1e293b;font:17px/1.35 Inter,system-ui,Arial,sans-serif;overflow-x:hidden;overflow-wrap:anywhere}
+header{position:sticky;top:0;z-index:5;background:#064e3b;color:#fff;padding:8px 10px}
+h1{font-size:19px;margin:0 0 6px}h1 small{display:block;font-size:12px;color:#a7f3d0}
+nav{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:4px;background:#022c22;border-radius:12px;padding:4px;max-width:900px}
+nav button{border:0;background:transparent;color:#a7f3d0;font-size:14px;padding:8px 2px}
+nav button.on{background:#10b981;color:#fff}
+main{max-width:900px;margin:0 auto;padding:10px}
+button{font:inherit;font-weight:800;border:2px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:12px;padding:10px 6px;cursor:pointer}
+button.on,button.main{background:#059669;border-color:#047857;color:#fff}
+button.main{width:100%;margin-top:10px;padding:13px}button:disabled{opacity:.45}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px;margin-bottom:10px}
+.panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;margin-bottom:10px;align-self:start}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#1e293b;color:#fff;padding:6px 10px;font-size:15px;font-weight:800;min-height:42px}
+.badge{border-radius:999px;padding:4px 10px;font-size:14px;background:#b45309}.badge.fit{background:#059669}
+svg{display:block;width:100%;height:auto;background:linear-gradient(#7dd3fc,#e0f2fe 75%,#f0f9ff)}
+.views{display:grid;grid-template-columns:minmax(0,1fr);gap:0 10px}
+@media(min-width:700px){.views{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:6px 0}
+.col{display:grid;gap:6px;margin:6px 0}
+.lab{font-weight:800;text-align:center;margin-top:6px}
+.dist{display:grid;grid-template-columns:56px 1fr 56px;gap:6px;align-items:center}
+input[type=range]{width:100%;height:40px;accent-color:#059669}
+input[type=text],input[type=number]{width:100%;font:inherit;padding:10px;border:2px solid #cbd5e1;border-radius:10px}
+label{display:block;font-weight:700;margin-top:8px}
+.msg{border-radius:12px;padding:10px;font-weight:700;margin-top:8px;text-align:center}
+.ok{background:#d1fae5}.bad{background:#fde0cf}.info{background:#e4eefb}.opt{background:#ede9fe}
+.steps{background:#fff4cc;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-weight:700}
+.big{font-size:28px;font-weight:800;text-align:center}
+.narrow{max-width:560px;margin-left:auto;margin-right:auto}
+</style>
+</head>
+<body>
+<header><h1>📏 Regla de Christen<small>Jalón de 2 m · regla de 30 cm</small></h1><nav id="nav"></nav></header>
+<main id="main"></main>
+<script>
+/* ====== URL del Apps Script ====== */
+const ENDPOINT = "";
+const POLE=2, FICT=12, EYE=1.6, RAD=Math.PI/180, SMIN=4, SMAX=75;
+const RULERS={15:[3,4,5,6,8,10,12,15],30:[3,4,5,6,8,10,12,15,20,25,30]};
+const DAALDER=[12,15,18,20,25,30,40];
+const $=q=>document.querySelector(q);
+const fmt=n=>n.toFixed(1).replace('.',',');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slopeA=p=>Math.atan(p/100);
+
+/* Geometría. o: H árbol, p pendiente %, s distancia por el suelo, tilt grados, ref altura de referencia
+   La regla (30 cm) se sujeta a 60 cm del ojo: encaja un árbol vertical cuando la distancia es el doble de su altura */
+function geom(o){
+  const a=slopeA(o.p), f=o.tilt*RAD, D=o.s*Math.cos(a), yb=o.s*Math.sin(a)-EYE;
+  const tb=yb/D, mt=(yb+o.H)/D, mp=(yb+o.ref)/D;
+  const t=m=>(m-tb)/(Math.cos(f)-m*Math.sin(f));
+  const ratio=2*t(mt);           /* 1 = encaja */
+  const frac=t(mp)/t(mt);        /* punto de la regla (0 abajo, 1 arriba) donde se ve la referencia */
+  return {a,D,yb,ratio,frac,read:o.ref/frac,fit:Math.abs(ratio-1)<=0.025};
+}
+const fitDist=o=>(2*o.H+(o.H-EYE)*Math.sin(o.tilt*RAD))/Math.cos(slopeA(o.p)+o.tilt*RAD);
+
+/* ---------- Dibujos ---------- */
+function tree(x,base,h){
+  const w=h*0.18;
+  const tri=(top,bot,half,c)=>`<polygon points="${x},${base-h*top} ${x-w*half},${base-h*bot} ${x+w*half},${base-h*bot}" fill="${c}"/>`;
+  return `<rect x="${x-h*0.022}" y="${base-h*0.4}" width="${h*0.044}" height="${h*0.4}" fill="#78350f"/>`+tri(.66,.28,1.15,'#166534')+tri(.83,.48,.92,'#15803d')+tri(1,.68,.68,'#22c55e');
+}
+function pole(x,base,h,w){ let s=''; for(let i=0;i<4;i++) s+=`<rect x="${x-w/2}" y="${base-h*(i+1)/4}" width="${w}" height="${h/4}" fill="${i%2?'#fff':'#dc2626'}" stroke="#7f1d1d" stroke-width=".6"/>`; return s; }
+/* Regla en forma de C: el árbol encaja entre los dos topes (bordes interiores en top y bot) */
+function cshape(x,w,top,bot,tip){
+  return `<path d="M${tip},${top-12} H${x+w} V${bot+12} H${tip} V${bot} H${x} V${top} H${tip} Z" fill="#fcd34d" stroke="#78350f" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="${tip}" y1="${top}" x2="${x}" y2="${top}" stroke="#dc2626" stroke-width="2.5"/><line x1="${tip}" y1="${bot}" x2="${x}" y2="${bot}" stroke="#1d4ed8" stroke-width="2.5"/>`;
+}
+/* Marcas de una regla: posición = referencia / altura */
+function marks(list,ref,x,bot,len,w){
+  return list.map((v,i)=>{const y=bot-len*ref/v, left=i%2===1;
+    return `<line x1="${x}" y1="${y}" x2="${x+w}" y2="${y}" stroke="#1e293b" stroke-width="1.4"/>
+    <line x1="${left?x-6:x+w}" y1="${y}" x2="${left?x:x+w+6}" y2="${y}" stroke="#1e293b"/>
+    <text x="${left?x-8:x+w+8}" y="${y+4}" text-anchor="${left?'end':'start'}" font-size="12" font-weight="800" fill="#0f172a" stroke="#fff" stroke-width="3" paint-order="stroke">${v}</text>`}).join('');
+}
+function eyeView(o){
+  const g=geom(o), W=360, Hs=420, top=30, bot=390, len=bot-top, th=len*g.ratio, rx=262, rw=30;
+  const base=bot, ref=th*(o.ref/o.H), py=bot-len*g.frac;
+  const list=o.daalder?DAALDER:RULERS[o.ruler];
+  return `<svg viewBox="0 0 ${W} ${Hs}" role="img" aria-label="Lo que ves">
+  <rect x="0" y="${base}" width="${W}" height="40" fill="#4ade80"/>
+  ${tree(105,base,th)}
+  ${o.daalder?`<line x1="85" y1="${base-ref}" x2="150" y2="${base-ref}" stroke="#7c3aed" stroke-width="4"/><text x="152" y="${base-ref-5}" font-size="14" font-weight="800" fill="#5b21b6">${FICT} m</text>`:pole(135,base,ref,9)}
+  ${cshape(rx,rw,top,bot,78)}
+  <line x1="135" y1="${py}" x2="${rx+rw}" y2="${py}" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="3 3"/>
+  ${marks(list,o.ref,rx,bot,len,rw)}
+  </svg>`;
+}
+function side(o){
+  const g=geom(o), W=360, Hs=220;
+  const dx=g.D, dy=o.s*Math.sin(g.a), lo=Math.min(0,dy)-2, hi=Math.max(dy+o.H,EYE)+3;
+  const k=Math.min((W-70)/dx,(Hs-30)/(hi-lo)), x0=(W-dx*k)/2, xt=x0+dx*k, Y=v=>Hs-18-(v-lo)*k;
+  const gy=x=>Y((x-x0)/k*Math.tan(g.a)), ey=Y(EYE);
+  /* regla ampliada para que se vea */
+  const rx=x0+34, f=o.tilt*RAD, yAt=m=>ey+(Y(m)-ey)*(34/(xt-x0));
+  const rb=yAt(dy), len=Math.max(14,rb-yAt(dy+o.H));
+  return `<svg viewBox="0 0 ${W} ${Hs}" role="img" aria-label="Vista de lado">
+  <polygon points="0,${gy(0)} ${W},${gy(W)} ${W},400 0,400" fill="#a16207"/><line x1="0" y1="${gy(0)+2}" x2="${W}" y2="${gy(W)+2}" stroke="#22c55e" stroke-width="5"/>
+  ${tree(xt,Y(dy),o.H*k)}
+  ${o.daalder?`<circle cx="${xt}" cy="${Y(dy+FICT)}" r="5" fill="#7c3aed"/>`:pole(xt-7,Y(dy),Math.max(4,POLE*k),4)}
+  <line x1="${x0}" y1="${ey}" x2="${xt}" y2="${Y(dy)}" stroke="#1d4ed8" stroke-dasharray="5 4"/>
+  <line x1="${x0}" y1="${ey}" x2="${xt}" y2="${Y(dy+o.H)}" stroke="#dc2626" stroke-dasharray="5 4"/>
+  <line x1="${x0}" y1="${Y(0)}" x2="${x0}" y2="${ey}" stroke="#0f172a" stroke-width="3"/><circle cx="${x0}" cy="${ey}" r="5" fill="#f0b48a" stroke="#0f172a"/>
+  <line x1="${rx}" y1="${rb}" x2="${rx+len*Math.sin(f)}" y2="${rb-len*Math.cos(f)}" stroke="#f59e0b" stroke-width="6"/>
+  <path d="M${rx},${rb} l${9*Math.cos(f)},${9*Math.sin(f)} M${rx+len*Math.sin(f)},${rb-len*Math.cos(f)} l${9*Math.cos(f)},${9*Math.sin(f)}" fill="none" stroke="#f59e0b" stroke-width="4"/>
+  <text x="${W/2}" y="${Hs-4}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">📏 ${fmt(o.s)} m por el suelo</text>
+  </svg>`;
+}
+/* Las dos reglas juntas */
+function compare(){
+  const bot=330, len=290;
+  return `<svg viewBox="0 0 360 350" role="img" aria-label="Regla de 15 y de 30 metros">
+  ${[[15,80],[30,250]].map(([k,x])=>`<text x="${x+15}" y="17" text-anchor="middle" font-size="15" font-weight="800">Hasta ${k} m</text>
+  ${cshape(x,30,bot-len,bot,x-42)}${marks(RULERS[k],POLE,x,bot,len,30)}`).join('')}
+  </svg>`;
+}
+
+/* ---------- Simulador ---------- */
+function sim(box,o,mode){
+  const ex=mode!=='reto';
+  box.innerHTML=`
+  ${mode==='explora'?`<div class="card"><div class="lab">1️⃣ Elige la regla</div><div class="row" id="rul"><button data-v="15">Regla 15 m</button><button data-v="30">Regla 30 m</button></div>
+    <button id="cmp"></button><div id="cmpV"></div></div>`:''}
+  ${ex?`<div class="card"><div class="lab">⛰️ Terreno</div><div class="row" id="terr"><button data-v="0">Llano</button><button data-v="20">Árbol arriba</button><button data-v="-20">Árbol abajo</button></div></div>`:''}
+  <div class="views">
+   <div class="panel"><div class="ph"><span>👁️ Lo que ves</span>${ex?'<span class="badge" id="badge"></span>':''}</div><div id="eyeV"></div></div>
+   <div>
+    <div class="card"><div class="lab" id="dlab"></div><div class="dist"><button id="minus">➖</button><input id="rng" type="range" min="${SMIN}" max="${SMAX}" step="0.2" aria-label="Distancia"><button id="plus">➕</button></div><div id="res"></div></div>
+    <div class="panel"><div class="ph">📐 Vista lateral</div><div id="sideV"></div></div>
+   </div>
+  </div>
+  ${mode==='explora'?`<div class="card"><div class="lab" id="tlab"></div><input id="tilt" type="range" min="-20" max="20" step="5"><div class="lab" id="hlab"></div><input id="hgt" type="range" min="5" max="30" step="1"></div>`:''}
+  ${mode==='daalder'?`<div class="card"><div class="lab" id="hlab"></div><input id="hgt" type="range" min="14" max="30" step="1"></div>`:''}`;
+  const q=s=>box.querySelector(s);
+  function draw(){
+    const g=geom(o);
+    q('#eyeV').innerHTML=eyeView(o); q('#sideV').innerHTML=side(o);
+    q('#dlab').textContent=`🚶 Muévete · ${fmt(o.s)} m`; q('#rng').value=o.s;
+    if(ex){
+      q('#badge').textContent=g.fit?'✅ ¡Encaja!':g.ratio>1?'➡️ Aléjate':'⬅️ Acércate';
+      q('#badge').className='badge'+(g.fit?' fit':'');
+      box.querySelectorAll('#terr button').forEach(b=>b.classList.toggle('on',+b.dataset.v===o.p));
+      const lim=o.daalder?40:o.ruler, good=Math.abs(g.read-o.H)<=0.6;
+      q('#res').innerHTML=!g.fit?'<div class="msg info">Encaja el árbol entre los dos topes</div>':
+        o.H>lim?`<div class="msg bad">El árbol es más alto que la regla. Usa la de 30 m.</div>`:
+        `<div class="msg ${good?'ok':'bad'}">La regla marca: ${fmt(g.read)} m<br>Árbol real: ${fmt(o.H)} m ${good?'👍':'❌ Regla inclinada'}</div>`;
+      q('#hlab').textContent=`🌲 Cambia el árbol: ${o.H} m`; q('#hgt').value=o.H;
+    }
+    if(mode==='explora'){
+      box.querySelectorAll('#rul button').forEach(b=>b.classList.toggle('on',+b.dataset.v===o.ruler));
+      q('#cmp').textContent=o.cmp?'Ocultar comparación':'🔍 Comparar las dos reglas';
+      q('#cmp').style.width='100%';
+      q('#cmpV').innerHTML=o.cmp?compare()+'<div class="msg info">Árboles altos = marcas muy juntas</div>':'';
+      q('#tlab').textContent=o.tilt===0?'⬆️ Regla vertical':`↗️ Regla inclinada ${Math.abs(o.tilt)}°`; q('#tilt').value=o.tilt;
+    }
+  }
+  const set=v=>{o.s=Math.round(Math.min(SMAX,Math.max(SMIN,v))*5)/5;draw()};
+  q('#rng').oninput=e=>set(+e.target.value); q('#minus').onclick=()=>set(o.s-0.2); q('#plus').onclick=()=>set(o.s+0.2);
+  if(ex){
+    box.querySelectorAll('#terr button').forEach(b=>b.onclick=()=>{o.p=+b.dataset.v;draw()});
+    q('#hgt').oninput=e=>{o.H=+e.target.value;draw()};
+  }
+  if(mode==='explora'){
+    box.querySelectorAll('#rul button').forEach(b=>b.onclick=()=>{o.ruler=+b.dataset.v;draw()});
+    q('#cmp').onclick=()=>{o.cmp=!o.cmp;draw()};
+    q('#tilt').oninput=e=>{o.tilt=+e.target.value;draw()};
+  }
+  draw();
+}
+
+/* ---------- Estado y retos ---------- */
+const S={tab:0,name:'',group:'',num:'',started:false,step:0,res:[],cur:null,sent:false,
+  ex:{H:10,p:0,s:28,tilt:0,ref:POLE,ruler:15,cmp:false},
+  da:{H:20,p:0,s:40,tilt:0,ref:FICT,daalder:true,ruler:30}};
+const NAMES=['Montaje','Regla de 15 m','Regla de 30 m','En cuesta','Preguntas finales'];
+const TIPS=['Jalón de 2 m junto al árbol y regla vertical.','Encaja el árbol entero y lee donde apunta la punta del jalón.','Encaja el árbol entero y lee con calma las marcas juntas.','En cuesta se hace igual: regla vertical y árbol encajado.','Christen no necesita distancia y sirve en cuesta con la regla vertical.'];
+function trees(){
+  const n=+S.num||1, pick=(l,k)=>l[(n+k)%l.length];
+  return [{H:pick([6,8,10,12],0),p:0,ruler:15},{H:pick([15,20,25],1),p:0,ruler:30},{H:pick([8,10,12],2),p:n%2?20:-20,ruler:15}];
+}
+const stars=n=>'★'.repeat(n)+'☆'.repeat(4-n);
+function done(r){
+  S.res.push(r); S.step++; S.cur=null;
+  $('#main').innerHTML=`<div class="card narrow"><div class="big">${stars(r.stars)}</div><div class="msg ${r.stars===4?'ok':'bad'}">${esc(r.text)}</div><button class="main" id="go">${S.step<5?'Siguiente reto ➡️':'Ver mi nota 🏁'}</button></div>`;
+  $('#go').onclick=()=>{render();window.scrollTo(0,0)};
+}
+function quiz(title,qs){
+  $('#main').innerHTML=`<div class="card narrow"><div class="big">${title}</div>${qs.map((q,i)=>`<label>${q.q}</label><div class="col" data-q="${i}">${q.o.map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div>`).join('')}<button class="main" id="ok" disabled>Confirmar</button></div>`;
+  const ans=[];
+  document.querySelectorAll('[data-q] button').forEach(b=>b.onclick=()=>{const p=b.parentNode;ans[+p.dataset.q]=+b.dataset.j;p.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#ok').disabled=ans.filter(x=>x!==undefined).length<qs.length});
+  $('#ok').onclick=()=>{const n=qs.filter((q,i)=>ans[i]===q.c).length;done({stars:[1,2,4][n],text:`${n} de ${qs.length} correctas`,detail:qs.map((q,i)=>`${ans[i]===q.c?'bien':'mal'}: ${q.o[ans[i]]}`).join(' / ')})};
+}
+function reto(){
+  if(!S.started){
+    $('#main').innerHTML=`<div class="narrow"><div class="steps">🎯 5 retos · sin tiempo<br>1️⃣ Pon tus datos<br>2️⃣ Haz los retos<br>3️⃣ Envía tu nota</div>
+    <div class="card"><label>Nombre y apellidos</label><input type="text" id="n" value="${esc(S.name)}"><label>Grupo</label><input type="text" id="g" value="${esc(S.group)}"><label>Número de lista</label><input type="number" id="num" min="1" max="60" value="${esc(S.num)}"><div id="err"></div><button class="main" id="start">Empezar 🚀</button></div>
+    <div class="msg info">Árboles: ± 0,5 m = ★★★★ · ± 1 m = ★★★ · ± 2 m = ★★ · más = ★</div></div>`;
+    $('#start').onclick=()=>{S.name=$('#n').value.trim();S.group=$('#g').value.trim();S.num=$('#num').value.trim();
+      if(S.name.length<3||!S.group||!(+S.num>=1&&+S.num<=60)){$('#err').innerHTML='<div class="msg bad">Rellena las 3 casillas</div>';return}
+      S.started=true;render();window.scrollTo(0,0)};
+    return;
+  }
+  if(S.step===0) return quiz('Reto 1 · 🔧 Montaje',[
+    {q:'¿Cuánto mide nuestro jalón?',o:['1 m','2 m','4 m'],c:1},
+    {q:'¿Cómo se sujeta la regla?',o:['Vertical','Inclinada','Tumbada'],c:0}]);
+  if(S.step<4){
+    const t=trees()[S.step-1];
+    if(!S.cur) S.cur={...t,tilt:0,ref:POLE,s:Math.round(t.H*1.4),val:''};
+    const o=S.cur;
+    $('#main').innerHTML=`<div class="card narrow"><b>Reto ${S.step+1} · ${NAMES[S.step]}</b><br>1️⃣ Encaja el árbol · 2️⃣ Lee la regla</div><div id="sim"></div>
+    <div class="card narrow"><label>🌲 ¿Cuánto mide? (metros)</label><input type="text" id="val" inputmode="decimal" value="${esc(o.val)}"><div id="err"></div><button class="main" id="ok">Confirmar</button></div>`;
+    sim($('#sim'),o,'reto');
+    $('#val').oninput=e=>o.val=e.target.value;
+    $('#ok').onclick=()=>{const v=parseFloat($('#val').value.replace(',','.'));
+      if(!(v>0)){$('#err').innerHTML='<div class="msg bad">Escribe un número</div>';return}
+      const e=Math.abs(v-t.H), st=e<=0.5?4:e<=1?3:e<=2?2:1, why=geom(o).fit?'':'el árbol no estaba encajado';
+      done({stars:st,text:`Real: ${t.H} m · Tú: ${fmt(v)} m`+(st<4&&why?' · '+why:''),detail:`real ${t.H} resp ${fmt(v)} dist ${fmt(o.s)}`,fail:why})};
+    return;
+  }
+  if(S.step===4) return quiz('Reto 5 · 🧠 Para terminar',[
+    {q:'¿Hay que medir la distancia al árbol?',o:['Sí','No'],c:1},
+    {q:'¿Sirve en cuesta con la regla vertical?',o:['Sí','No'],c:0}]);
+  informe();
+}
+function informe(){
+  const R=S.res,total=R.reduce((a,r)=>a+r.stars,0),nota=Math.round((total-5)/15*100)/10;
+  const medal=total>=18?'🥇':total>=14?'🥈':total>=10?'🥉':'🌱';
+  const good=NAMES.filter((n,i)=>R[i].stars===4), bad=R.map((r,i)=>({r,i})).filter(x=>x.r.stars<4);
+  const bien=good.length?'Dominas: '+good.join(', ')+'.':'Has terminado todos los retos.';
+  const mejorar=bad.length?bad.map(x=>`${NAMES[x.i]}: ${x.r.fail?x.r.fail+'. ':''}${TIPS[x.i]}`).join('\n'):'Pruébalo en el monte con la regla real.';
+  const texto=`REGLA DE CHRISTEN\n${S.name} · ${S.group} · nº ${S.num}\nNOTA: ${fmt(nota)} / 10 (${total}/20) ${medal}\n\n${R.map((r,i)=>`${NAMES[i]}: ${r.stars}/4 (${r.detail})`).join('\n')}\n\nLo que hiciste bien: ${bien}\nQué mejorar:\n${mejorar}`;
+  $('#main').innerHTML=`<div class="narrow"><div class="card"><div class="big">${medal} ${fmt(nota)} / 10</div></div>
+  <div class="card">${R.map((r,i)=>`<div class="msg ${r.stars===4?'ok':'bad'}">${NAMES[i]} ${stars(r.stars)}${r.stars<4?`<br>${TIPS[i]}`:''}</div>`).join('')}</div>
+  <button class="main" id="send">📤 Enviar a mi profesor</button><button class="main" id="copy">📋 Copiar mi entrega</button><div id="st"></div><textarea id="txt" rows="6" readonly style="width:100%">${esc(texto)}</textarea></div>`;
+  $('#copy').onclick=()=>{$('#txt').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}$('#st').innerHTML=ok?'<div class="msg ok">Copiado ✅</div>':'<div class="msg bad">Mantén pulsado el cuadro y copia</div>'};
+  const b=$('#send');b.disabled=S.sent;
+  b.onclick=()=>{b.disabled=true;
+    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({instrumento:'Regla de Christen',nombre:S.name,grupo:S.group,lista:S.num,nota,total,medalla:medal,r:R.map(r=>r.stars),datos:texto,informe:texto})})
+    .then(()=>{S.sent=true;$('#st').innerHTML='<div class="msg ok">Enviado ✅</div>'})
+    .catch(()=>{b.disabled=false;$('#st').innerHTML='<div class="msg bad">Sin conexión. Prueba otra vez</div>'})};
+}
+function render(){
+  $('#nav').innerHTML=['🔬 Explorar','🎯 Reto','⭐ Daalder (voluntario)'].map((t,i)=>`<button class="${i===S.tab?'on':''}" data-i="${i}">${t}</button>`).join('');
+  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{S.tab=+b.dataset.i;render();window.scrollTo(0,0)});
+  if(S.tab===0){
+    $('#main').innerHTML=`<div class="steps narrow">1️⃣ Jalón de 2 m junto al árbol<br>2️⃣ Muévete: árbol entero dentro de la regla<br>3️⃣ Lee donde apunta la punta del jalón</div><div id="sim"></div>
+    <div class="msg ok">⛰️ Regla vertical: sirve en llano y en cuesta<br>📏 No hace falta medir la distancia</div>`;
+    sim($('#sim'),S.ex,'explora');
+  } else if(S.tab===1) reto();
+  else {
+    $('#main').innerHTML=`<div class="msg opt narrow">⭐ Voluntario · Sin nota · Solo para curiosear</div>
+    <div class="card narrow"><b>¿Para qué?</b> Árboles altos: marcas más separadas.<div class="msg info">Paso 1 · Con Christen, localiza en el tronco el punto de 12 m</div><div class="msg opt">Paso 2 · Encaja el árbol y lee donde apunta el punto de 12 m</div><div class="msg info">Aquí el paso 1 ya está hecho: línea morada</div></div><div id="sim"></div>`;
+    sim($('#sim'),S.da,'daalder');
+  }
+}
+render();
+</script>
+</body>
+</html>
