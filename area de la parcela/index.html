@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Parcelas Forestales · 2º ACMN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f7f2;
+      --surface: #ffffff;
+      --text: #1b2a1f;
+      --muted: #4b5d50;
+      --border: #d5e0d4;
+      --primary: #1f6f43;
+      --primary-dark: #155231;
+      --radio: #d9480f;
+      --diametro: #7048e8;
+      --base: #1971c2;
+      --altura: #0c8599;
+      --lado: #e67700;
+      --area: #2b8a3e;
+      --ok-bg: #e6fcf5;
+      --ok-text: #087f5b;
+      --err-bg: #fff5f5;
+      --err-text: #c92a2a;
+      --warn-bg: #fff9db;
+      --warn-text: #8a5300;
+      --radius: 16px;
+      --shadow: 0 6px 20px rgba(20, 50, 30, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; overflow-x: hidden; }
+
+    body {
+      font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 16px;
+    }
+
+    .app { max-width: 1120px; margin: 0 auto; padding: 12px; }
+
+    button { font-family: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
+
+    /* ---------- Cabecera ---------- */
+    header {
+      background: linear-gradient(135deg, #1b5e3a, #2d7a4d);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    header > * { min-width: 0; }
+    header h1 { margin: 0; font-size: clamp(1.2rem, 2.4vw, 1.7rem); font-weight: 800; }
+    header p { margin: 2px 0 0; font-size: 0.92rem; opacity: 0.92; }
+    .header-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pi-badge {
+      background: rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      white-space: nowrap;
+    }
+    .btn-voice {
+      background: #fff;
+      color: var(--primary-dark);
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-voice.off { background: rgba(255,255,255,0.25); color: #fff; }
+
+    /* ---------- Pestañas ---------- */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .mode-tab {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 12px 10px;
+      border-radius: var(--radius);
+      font-size: 1.02rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .mode-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: var(--shadow); }
+    .mode-tab.final { border-color: #f08c00; }
+    .mode-tab.final.active { background: #e67700; border-color: #e67700; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .howto { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .howto span {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-weight: 600;
+      font-size: 0.93rem;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 14px; }
+    .grid-2 > * { min-width: 0; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card + .card { margin-top: 14px; }
+
+    /* ---------- Explora ---------- */
+    .shape-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .shape-btn {
+      border: 2px solid var(--border);
+      background: #f9fbf8;
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+    }
+    .shape-btn.active { border-color: var(--primary); background: #e8f5ee; color: var(--primary-dark); }
+
+    .control-group {
+      background: #f8faf7;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .control-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; gap: 8px; }
+    .control-header .val { font-size: 1.15rem; font-weight: 800; }
+    .tag { display: inline-block; padding: 3px 10px; border-radius: 999px; color: #fff; font-size: 0.85rem; font-weight: 700; }
+    .tag-radio { background: var(--radio); }
+    .tag-diametro { background: var(--diametro); }
+    .tag-base { background: var(--base); }
+    .tag-altura { background: var(--altura); }
+    .tag-lado { background: var(--lado); }
+
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .step-btn {
+      width: 44px; height: 44px; flex: 0 0 auto;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #fff;
+      font-size: 1.35rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .step-btn:hover { background: #edf5ef; }
+    input[type="range"] { flex: 1; min-width: 0; accent-color: var(--primary); height: 28px; cursor: pointer; }
+
+    .svg-box {
+      background: #eef5ec;
+      border: 2px dashed #b7ccb5;
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .svg-box svg { display: block; width: 100%; max-width: 360px; height: auto; }
+
+    .steps-box { display: flex; flex-direction: column; gap: 8px; }
+    .step-card { background: #f8faf7; border-left: 6px solid var(--primary); border-radius: 10px; padding: 10px 12px; }
+    .step-card strong { font-weight: 800; }
+
+    .result-banner { background: #e8f5ee; border: 2px solid var(--area); border-radius: 14px; padding: 14px; margin-top: 12px; text-align: center; }
+    .result-banner .main-val { font-size: 1.7rem; font-weight: 800; color: var(--area); }
+    .result-banner .ha-val { font-size: 1rem; color: var(--muted); margin-top: 4px; font-weight: 600; }
+
+    /* ---------- Practica / Reto ---------- */
+    .filters-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .filters-bar > * { min-width: 0; max-width: 100%; }
+    select, .answer-input, .text-input {
+      font-family: inherit;
+      font-size: 1rem;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      max-width: 100%;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-orange { background: #e67700; color: #fff; }
+    .btn-secondary { background: #e9ecef; color: var(--text); }
+    .btn-warn { background: #fff3bf; color: #7c4d00; border: 2px solid #ffe066; }
+    .btn-link { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 0.9rem; padding: 6px; }
+    .btn-small { padding: 6px 12px; font-size: 0.85rem; }
+    .btn-big { padding: 14px 22px; font-size: 1.08rem; }
+
+    .challenge-prompt { background: #f2f8f3; border: 2px solid #c3dec8; border-radius: 14px; padding: 14px; font-size: 1.08rem; margin-bottom: 12px; }
+
+    .answer-label { font-weight: 700; display: block; }
+    .answer-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; align-items: center; }
+    .answer-wrap { flex: 1 1 180px; min-width: 0; position: relative; }
+    .answer-input { width: 100%; font-size: 1.2rem; font-weight: 700; padding-right: 54px; }
+    .answer-unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 800; color: var(--muted); pointer-events: none; }
+
+    .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-weight: 600; display: none; }
+    .feedback.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 2px solid #63e6be; }
+    .feedback.err { display: block; background: var(--err-bg); color: var(--err-text); border: 2px solid #ffa8a8; }
+    .feedback.hint { display: block; background: var(--warn-bg); color: var(--warn-text); border: 2px solid #ffe066; }
+    .feedback .stars { font-size: 1.4rem; letter-spacing: 2px; }
+
+    .score-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .score-pill { background: #fff; border: 2px solid var(--border); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 0.95rem; }
+
+    .medals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .medal { padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; background: #e9ecef; color: #6c757d; }
+    .medal.unlocked { background: #fff3bf; color: #7c4d00; border: 2px solid #fcc419; }
+
+    /* ---------- Calculadora ---------- */
+    .calc-box { background: #f8faf7; border: 2px solid var(--border); border-radius: 14px; padding: 12px; }
+    .calc-display {
+      width: 100%;
+      background: #1b2a1f;
+      color: #b2f2bb;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 1.35rem;
+      text-align: right;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      min-height: 48px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .calc-btn {
+      padding: 11px 4px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: #fff;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .calc-btn:hover { background: #edf5ef; }
+    .calc-btn.op { background: #e8f5ee; color: var(--primary-dark); }
+    .calc-btn.pi { background: #fff3bf; color: #7c4d00; border-color: #ffd43b; }
+    .calc-btn.eq { background: var(--primary); color: #fff; border-color: var(--primary); grid-column: span 2; }
+    .calc-use { width: 100%; margin-top: 8px; }
+
+    .chuleta { margin-top: 12px; background: #fff9db; border: 2px solid #ffe066; border-radius: 14px; padding: 10px 14px; }
+    .chuleta h3 { margin: 0 0 6px; font-size: 1rem; }
+    .chuleta ul { margin: 0; padding-left: 18px; }
+    .chuleta li { margin: 2px 0; }
+
+    /* ---------- Reto final ---------- */
+    .steps3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
+    .steps3 div { background: #f8faf7; border: 2px solid var(--border); border-radius: 12px; padding: 10px; font-weight: 600; }
+    .steps3 b { display: block; font-size: 1.4rem; }
+    @media (max-width: 620px) { .steps3 { grid-template-columns: minmax(0, 1fr); } }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { border-bottom: 2px solid #edf2ec; padding: 7px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th { background: #f2f8f3; font-weight: 800; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+
+    .form-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin: 12px 0; }
+    .form-grid label { font-weight: 700; display: block; margin-bottom: 4px; }
+    .form-grid .text-input, .form-grid select { width: 100%; font-size: 1.1rem; }
+    @media (max-width: 620px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
+    .form-msg { color: var(--err-text); font-weight: 700; min-height: 1.4em; }
+
+    .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 800; }
+    .dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; background: #e9ecef; color: #6c757d; border: 2px solid transparent; }
+    .dot.now { border-color: #e67700; background: #fff3bf; color: #7c4d00; }
+    .dot.s4 { background: #2b8a3e; color: #fff; }
+    .dot.s3 { background: #94d82d; color: #1b2a1f; }
+    .dot.s2 { background: #fcc419; color: #1b2a1f; }
+    .dot.s1 { background: #fa5252; color: #fff; }
+    .who { margin-left: auto; font-weight: 600; color: var(--muted); font-size: 0.92rem; }
+
+    .nota-box { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: #e8f5ee; border: 3px solid var(--area); border-radius: 18px; padding: 16px; }
+    .nota-box .medalla { font-size: 3.4rem; line-height: 1; }
+    .nota-box .nota { font-size: 2.2rem; font-weight: 800; color: var(--primary-dark); }
+    .nota-box .sub { color: var(--muted); font-weight: 600; }
+    .fb-block { border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
+    .fb-good { background: var(--ok-bg); border: 2px solid #63e6be; }
+    .fb-bad { background: var(--warn-bg); border: 2px solid #ffe066; }
+    .fb-block ul { margin: 4px 0 0; padding-left: 20px; }
+    .send-box { margin-top: 14px; background: #f8faf7; border: 2px dashed #b7ccb5; border-radius: 14px; padding: 14px; text-align: center; }
+    .send-status { margin-top: 8px; font-weight: 700; }
+    .send-status.ok { color: var(--ok-text); }
+    .send-status.err { color: var(--err-text); }
+    /* ---------- Móvil: menos desplazamiento ---------- */
+    @media (max-width: 560px) {
+      .app { padding: 8px; }
+      header { padding: 10px 12px; }
+      header p { font-size: 0.8rem; }
+      .pi-badge, .btn-voice { font-size: 0.8rem; padding: 5px 10px; }
+      .howto span { font-size: 0.82rem; padding: 4px 10px; }
+      .svg-box svg { max-width: 250px; }
+      .card { padding: 12px; }
+      .score-pill { font-size: 0.85rem; padding: 4px 10px; }
+    }
+
+    .hidden { display: none !important; }
+    .small { font-size: 0.88rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>🌲 Simulador de Parcelas Forestales</h1>
+        <p>2º Aprovechamiento y Conservación del Medio Natural (ACMN)</p>
+      </div>
+      <div class="header-badges">
+        <span class="pi-badge">Recuerda: π = 3,14</span>
+        <button class="btn-voice" id="btnReadHeader" type="button">🔊 Leer ayuda</button>
+        <button class="btn-voice" id="btnVoiceToggle" type="button" aria-pressed="true">🗣️ Voz automática: Sí</button>
+      </div>
+    </header>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tabExplore" type="button" role="tab" aria-selected="true">🔍 1. Explora</button>
+      <button class="mode-tab" id="tabPractice" type="button" role="tab" aria-selected="false">🎯 2. Practica</button>
+      <button class="mode-tab final" id="tabFinal" type="button" role="tab" aria-selected="false">🏁 3. Reto final (nota)</button>
+    </div>
+
+    <!-- ===================== 1. EXPLORA ===================== -->
+    <section class="panel active" id="panelExplore" role="tabpanel">
+      <div class="howto"><span>1️⃣ Elige la forma</span><span>2️⃣ Cambia la medida</span><span>3️⃣ Mira los pasos y el área</span></div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>Elige la parcela y sus medidas</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakExplore" type="button">🔊 Leer pasos</button>
+          </h2>
+          <div class="shape-selector">
+            <button class="shape-btn active" data-shape="circle-r" type="button">🟠 Circular (Radio)</button>
+            <button class="shape-btn" data-shape="circle-d" type="button">🟣 Circular (Diámetro)</button>
+            <button class="shape-btn" data-shape="rect" type="button">🔵 Rectangular</button>
+            <button class="shape-btn" data-shape="square" type="button">🟡 Cuadrada</button>
+          </div>
+          <div id="controlsContainer"></div>
+          <div class="svg-box" aria-label="Plano aéreo de la parcela forestal">
+            <svg id="exploreSvg" viewBox="0 0 340 270"></svg>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Cálculo paso a paso</h2>
+          <div class="steps-box" id="stepsContainer"></div>
+          <div class="result-banner">
+            <div class="main-val" id="areaResult">0 m²</div>
+            <div class="ha-val" id="haResult"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2. PRACTICA ===================== -->
+    <section class="panel" id="panelPractice" role="tabpanel">
+      <div class="howto"><span>1️⃣ Lee el reto</span><span>2️⃣ Calcula (tienes calculadora)</span><span>3️⃣ Comprueba. Sin nota: practica todo lo que quieras</span></div>
+      <div class="score-bar">
+        <div class="score-pill">✅ Aciertos: <span id="scoreHits">0</span></div>
+        <div class="score-pill">🔥 Racha: <span id="scoreStreak">0</span></div>
+        <div class="score-pill">📝 Intentos: <span id="scoreTotal">0</span></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>
+            <span>Reto forestal</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakPractice" type="button">🔊 Leer reto</button>
+          </h2>
+          <div class="filters-bar">
+            <select id="filterShape" aria-label="Tipo de parcela">
+              <option value="all">Todas las parcelas</option>
+              <option value="circle-r">Circular (Radio)</option>
+              <option value="circle-d">Circular (Diámetro)</option>
+              <option value="rect">Rectangular</option>
+              <option value="square">Cuadrada</option>
+              <option value="ha">Pasar a hectáreas</option>
+            </select>
+            <select id="filterLevel" aria-label="Nivel de dificultad">
+              <option value="standard">Nivel Estándar (enteros)</option>
+              <option value="advanced">Nivel Avanzado (decimales)</option>
+            </select>
+            <button class="btn btn-primary" id="btnNewChallenge" type="button">🔄 Nuevo reto</button>
+          </div>
+          <div class="challenge-prompt" id="practiceText"></div>
+          <div class="svg-box" style="margin-bottom:12px;">
+            <svg id="practiceSvg" viewBox="0 0 340 270"></svg>
+          </div>
+          <label class="answer-label" for="practiceInput" id="practiceLabel">Escribe el área en m²:</label>
+          <div class="answer-row">
+            <div class="answer-wrap">
+              <input class="answer-input" id="practiceInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Ejemplo: 314" />
+              <span class="answer-unit" id="practiceUnit">m²</span>
+            </div>
+            <button class="btn btn-primary" id="btnCheck" type="button">Comprobar</button>
+            <button class="btn btn-warn" id="btnHint" type="button">💡 Pista</button>
+          </div>
+          <div class="feedback" id="practiceFeedback" aria-live="polite"></div>
+          <div class="medals">
+            <span class="medal" id="medal1">🌱 3 aciertos: Aprendiz Forestal</span>
+            <span class="medal" id="medal2">🌲 5 en racha: Técnico de Campo</span>
+            <span class="medal" id="medal3">🏆 10 aciertos: Maestro de Inventario</span>
+          </div>
+        </div>
+        <div class="card">
+          <h2>🧮 Mini-calculadora de apoyo</h2>
+          <p class="small" style="margin-top:0;">Multiplica o divide sin salir del reto. La tecla <strong>π</strong> pone 3,14.</p>
+          <div class="calc-box" id="calcPractice"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 3. RETO FINAL ===================== -->
+    <section class="panel" id="panelFinal" role="tabpanel">
+
+      <!-- Inicio -->
+      <div id="finalStart">
+        <div class="card">
+          <h2><span>🏁 Reto final: tu nota (10 minutos)</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakFinalStart" type="button">🔊 Leer</button></h2>
+          <div class="steps3">
+            <div><b>1️⃣</b>Escribe tu nombre y tu número de lista.</div>
+            <div><b>2️⃣</b>Calcula 5 parcelas. <u>Solo hay un intento</u> en cada una.</div>
+            <div><b>3️⃣</b>Mira tu nota y pulsa «Enviar a mi profesor».</div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label for="finalName">Nombre y apellidos</label>
+              <input class="text-input" id="finalName" type="text" autocomplete="off" maxlength="60" placeholder="Ejemplo: Lucía Martínez" />
+            </div>
+            <div>
+              <label for="finalList">Nº de lista</label>
+              <select id="finalList"></select>
+            </div>
+          </div>
+          <div class="form-msg" id="finalFormMsg" aria-live="polite"></div>
+          <button class="btn btn-orange btn-big" id="btnStartFinal" type="button">▶️ Empezar el reto</button>
+        </div>
+        <div class="card">
+          <h2>📋 Así se puntúa</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Reto</th><th>Qué calculas</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>🟡 Área de una parcela cuadrada (m²)</td></tr>
+                <tr><td>2</td><td>🔵 Área de una parcela rectangular (m²)</td></tr>
+                <tr><td>3</td><td>🟠 Área de una parcela circular con el radio (m²)</td></tr>
+                <tr><td>4</td><td>🟣 Área de una parcela circular con el diámetro (m²)</td></tr>
+                <tr><td>5</td><td>🌍 Superficie de una parcela circular en hectáreas (ha)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin:10px 0 4px;"><strong>Estrellas en cada reto:</strong></p>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><td>★★★★</td><td>Exacto (vale redondear a 2 decimales)</td></tr>
+                <tr><td>★★★☆</td><td>Casi: fallo pequeño al redondear o en la cuenta</td></tr>
+                <tr><td>★★☆☆</td><td>Vas bien a medias: la cuenta está mal o falta pasar a ha</td></tr>
+                <tr><td>★☆☆☆</td><td>Fórmula equivocada o sin responder</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small" style="margin-bottom:0;">Máximo 20 estrellas. Nota = (estrellas − 5) ÷ 15 × 10. 🥇 18 o más · 🥈 14 o más · 🥉 10 o más · 🌱 menos de 10.</p>
+        </div>
+      </div>
+
+      <!-- Retos -->
+      <div id="finalPlay" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="progress" id="finalProgress"></div>
+            <h2><span id="finalTitle">Reto 1 de 5</span>
+              <button class="btn btn-secondary btn-small" id="btnSpeakFinal" type="button">🔊 Leer reto</button></h2>
+            <div class="challenge-prompt" id="finalText"></div>
+            <div class="svg-box" style="margin-bottom:12px;">
+              <svg id="finalSvg" viewBox="0 0 340 270"></svg>
+            </div>
+            <label class="answer-label" for="finalInput" id="finalLabel">Tu respuesta:</label>
+            <div class="answer-row">
+              <div class="answer-wrap">
+                <input class="answer-input" id="finalInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Escribe aquí" />
+                <span class="answer-unit" id="finalUnit">m²</span>
+              </div>
+              <button class="btn btn-orange" id="btnFinalCheck" type="button">✔️ Comprobar</button>
+            </div>
+            <button class="btn-link" id="btnFinalSkip" type="button">No lo sé, pasar al siguiente</button>
+            <div class="feedback" id="finalFeedback" aria-live="polite"></div>
+            <div style="margin-top:12px;">
+              <button class="btn btn-primary btn-big hidden" id="btnFinalNext" type="button">Siguiente reto ➡️</button>
+            </div>
+          </div>
+          <div class="card">
+            <h2>🧮 Calculadora</h2>
+            <div class="calc-box" id="calcFinal"></div>
+            <div class="chuleta" id="finalChuleta">
+              <h3>📘 Fórmulas</h3>
+              <ul>
+                <li>🟡 Cuadrado: lado × lado</li>
+                <li>🔵 Rectángulo: base × altura</li>
+                <li>🟠 Círculo: 3,14 × r × r</li>
+                <li>🟣 Si te dan el diámetro: r = d ÷ 2</li>
+                <li>🌍 De m² a ha: ÷ 10.000</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resultado -->
+      <div id="finalResult" class="hidden">
+        <div class="card">
+          <h2><span>🏁 Tu resultado</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakResult" type="button">🔊 Leer</button></h2>
+          <div class="nota-box">
+            <div class="medalla" id="resMedal">🥈</div>
+            <div>
+              <div class="nota" id="resNota">Nota: 7,3 / 10</div>
+              <div class="sub" id="resSub">16 de 20 estrellas</div>
+            </div>
+          </div>
+          <div class="fb-block fb-good"><strong>✅ Lo que hiciste bien</strong><div id="resGood"></div></div>
+          <div class="fb-block fb-bad"><strong>🔧 Qué mejorar</strong><div id="resBad"></div></div>
+
+          <div class="send-box">
+            <div id="sendReady">
+              <button class="btn btn-orange btn-big" id="btnSend" type="button">📤 Enviar a mi profesor</button>
+              <div class="send-status" id="sendStatus" aria-live="polite"></div>
+            </div>
+            <div id="sendOff" class="hidden small">📸 El envío todavía no está activado. Haz una captura de pantalla de tu nota y entrégasela a tu profesor.</div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>🔎 Reto a reto</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Reto</th><th>Datos</th><th>Tu respuesta</th><th>Correcta</th><th>★</th></tr></thead>
+              <tbody id="resTable"></tbody>
+            </table>
+          </div>
+          <p style="margin-bottom:0;"><button class="btn btn-secondary" id="btnGoPractice" type="button">🎯 Practicar más</button></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* =========================================================
+       CONFIGURACIÓN: lo único que puede hacer falta cambiar
+       ========================================================= */
+    const ENDPOINT = ''; // Receptor de notas (acaba en /exec)
+    const SIMULADOR = 'Parcelas forestales (áreas)';  // Nombre con el que sale en la hoja
+    const GRUPO = '2º ACMN';
+    const NUM_ALUMNOS = 30;                            // Números de lista que salen en el desplegable
+    const CHULETA_EN_RETO = true;                      // false = sin fórmulas a la vista en el reto final
+    /* ========================================================= */
+
+    const PI = 3.14;
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n, dec = 2) => Number.isFinite(n) ? Number(n.toFixed(dec)).toString().replace('.', ',') : '—';
+    const fmtHa = (n) => n.toFixed(4).replace('.', ',');
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    /* ---------- Voz ---------- */
+    let vozAuto = true;
+    function speak(text, auto = false) {
+      if (auto && !vozAuto) return;
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(text).replace(/π/g, 'pi').replace(/m²/g, 'metros cuadrados').replace(/\bha\b/g, 'hectáreas'));
+        u.lang = 'es-ES';
+        u.rate = 0.95;
+        const voz = window.speechSynthesis.getVoices().find((v) => /^es/i.test(v.lang));
+        if (voz) u.voice = voz;
+        window.speechSynthesis.speak(u);
+      } catch (e) { /* algunos navegadores no tienen voz */ }
+    }
+    $('btnVoiceToggle').addEventListener('click', () => {
+      vozAuto = !vozAuto;
+      const b = $('btnVoiceToggle');
+      b.textContent = vozAuto ? '🗣️ Voz automática: Sí' : '🔇 Voz automática: No';
+      b.classList.toggle('off', !vozAuto);
+      b.setAttribute('aria-pressed', String(vozAuto));
+      if (!vozAuto) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    });
+
+    /* ---------- Dibujo de la parcela ---------- */
+    function drawTrees(cx, cy, w, h) {
+      const positions = [[-0.28, -0.22], [0.24, -0.25], [0, 0.05], [-0.25, 0.24], [0.27, 0.22], [0, -0.28]];
+      return positions.map(([px, py]) => {
+        const x = cx + px * w, y = cy + py * h;
+        return `<circle cx="${x}" cy="${y}" r="9" fill="#2f9e44" opacity="0.75"/><circle cx="${x - 2}" cy="${y - 2}" r="4" fill="#69db7c" opacity="0.8"/>`;
+      }).join('');
+    }
+
+    function renderSvg(svgEl, shape, vals) {
+      let html = '';
+      if (shape === 'circle-r' || shape === 'circle-d' || shape === 'ha') {
+        const radPx = 92, cx = 170, cy = 135;
+        html += `<circle cx="${cx}" cy="${cy}" r="${radPx}" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="4"/>`;
+        html += drawTrees(cx, cy, radPx * 1.4, radPx * 1.4);
+        if (shape === 'circle-d') {
+          html += `<line x1="${cx - radPx}" y1="${cy}" x2="${cx + radPx}" y2="${cy}" stroke="#7048e8" stroke-width="5"/>`;
+          html += `<rect x="${cx - 52}" y="${cy - 36}" width="104" height="26" rx="6" fill="#7048e8"/>`;
+          html += `<text x="${cx}" y="${cy - 18}" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">d = ${fmt(vals.d)} m</text>`;
+        } else {
+          html += `<line x1="${cx}" y1="${cy}" x2="${cx + radPx}" y2="${cy}" stroke="#d9480f" stroke-width="5"/>`;
+          html += `<circle cx="${cx}" cy="${cy}" r="5" fill="#d9480f"/>`;
+          html += `<rect x="${cx + 6}" y="${cy - 36}" width="92" height="26" rx="6" fill="#d9480f"/>`;
+          html += `<text x="${cx + 52}" y="${cy - 18}" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">r = ${fmt(vals.r)} m</text>`;
+        }
+      } else if (shape === 'rect') {
+        const maxSide = Math.max(vals.b, vals.h, 1);
+        const w = Math.max(90, (vals.b / maxSide) * 210);
+        const h = Math.max(70, (vals.h / maxSide) * 160);
+        const x = (340 - w) / 2 + 14, y = (250 - h) / 2;
+        html += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="4"/>`;
+        html += drawTrees(x + w / 2, y + h / 2, w * 0.8, h * 0.8);
+        html += `<line x1="${x}" y1="${y + h + 12}" x2="${x + w}" y2="${y + h + 12}" stroke="#1971c2" stroke-width="4"/>`;
+        html += `<text x="${x + w / 2}" y="${y + h + 32}" text-anchor="middle" fill="#1971c2" font-size="15" font-weight="800">Base = ${fmt(vals.b)} m</text>`;
+        html += `<line x1="${x - 12}" y1="${y}" x2="${x - 12}" y2="${y + h}" stroke="#0c8599" stroke-width="4"/>`;
+        html += `<text x="${x - 20}" y="${y + h / 2}" text-anchor="middle" fill="#0c8599" font-size="15" font-weight="800" transform="rotate(-90 ${x - 20} ${y + h / 2})">Altura = ${fmt(vals.h)} m</text>`;
+      } else {
+        const side = 160, x = (340 - side) / 2, y = (250 - side) / 2;
+        html += `<rect x="${x}" y="${y}" width="${side}" height="${side}" rx="6" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="4"/>`;
+        html += drawTrees(170, y + side / 2, side * 0.8, side * 0.8);
+        html += `<line x1="${x}" y1="${y + side + 12}" x2="${x + side}" y2="${y + side + 12}" stroke="#e67700" stroke-width="4"/>`;
+        html += `<text x="${x + side / 2}" y="${y + side + 32}" text-anchor="middle" fill="#e67700" font-size="15" font-weight="800">Lado = ${fmt(vals.l)} m</text>`;
+      }
+      svgEl.innerHTML = html;
+    }
+
+    /* =========================================================
+       1. EXPLORA
+       ========================================================= */
+    const state = { shape: 'circle-r', r: 10, d: 20, b: 25, h: 15, l: 20 };
+    const LIMITS = { r: [2, 50], d: [4, 100], b: [5, 100], h: [5, 100], l: [5, 100] };
+    const CONTROLS = {
+      'circle-r': [['r', 'Radio (r)', 'tag-radio']],
+      'circle-d': [['d', 'Diámetro (d)', 'tag-diametro']],
+      rect: [['b', 'Base (b)', 'tag-base'], ['h', 'Altura (h)', 'tag-altura']],
+      square: [['l', 'Lado (l)', 'tag-lado']]
+    };
+    const controlsContainer = $('controlsContainer');
+
+    // Los controles se dibujan solo al cambiar de forma: así el deslizador se puede arrastrar sin cortarse
+    function buildControls() {
+      controlsContainer.innerHTML = CONTROLS[state.shape].map(([k, label, tag]) => `
+        <div class="control-group">
+          <div class="control-header">
+            <span class="tag ${tag}">${label}</span>
+            <span class="val" id="val-${k}">${fmt(state[k])} m</span>
+          </div>
+          <div class="slider-row">
+            <button class="step-btn" data-key="${k}" data-delta="-1" type="button" aria-label="Restar 1 metro">−</button>
+            <input type="range" min="${LIMITS[k][0]}" max="${LIMITS[k][1]}" step="1" value="${state[k]}" data-slider="${k}" aria-label="${label}" />
+            <button class="step-btn" data-key="${k}" data-delta="1" type="button" aria-label="Sumar 1 metro">+</button>
+          </div>
+        </div>`).join('');
+    }
+
+    controlsContainer.addEventListener('input', (e) => {
+      const k = e.target.dataset && e.target.dataset.slider;
+      if (!k) return;
+      state[k] = Number(e.target.value);
+      updateExplore();
+    });
+    controlsContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('.step-btn');
+      if (!btn) return;
+      const k = btn.dataset.key;
+      state[k] = clamp(state[k] + Number(btn.dataset.delta), LIMITS[k][0], LIMITS[k][1]);
+      const slider = controlsContainer.querySelector(`[data-slider="${k}"]`);
+      if (slider) slider.value = state[k];
+      updateExplore();
+    });
+
+    function updateExplore() {
+      let steps = [], area = 0;
+      if (state.shape === 'circle-r') {
+        const r2 = state.r * state.r;
+        area = PI * r2;
+        steps = [
+          `<strong>Paso 1 · Fórmula:</strong> Área = π × r × r`,
+          `<strong>Paso 2 · Multiplicamos el radio por sí mismo:</strong> ${fmt(state.r)} × ${fmt(state.r)} = <strong>${fmt(r2)}</strong>`,
+          `<strong>Paso 3 · Multiplicamos por π (3,14):</strong> 3,14 × ${fmt(r2)} = <strong>${fmt(area)} m²</strong>`
+        ];
+      } else if (state.shape === 'circle-d') {
+        const r = state.d / 2, r2 = r * r;
+        area = PI * r2;
+        steps = [
+          `<strong>Paso 1 · Hallamos el radio:</strong> r = d ÷ 2 = ${fmt(state.d)} ÷ 2 = <strong>${fmt(r)} m</strong>`,
+          `<strong>Paso 2 · Multiplicamos el radio por sí mismo:</strong> ${fmt(r)} × ${fmt(r)} = <strong>${fmt(r2)}</strong>`,
+          `<strong>Paso 3 · Multiplicamos por π (3,14):</strong> 3,14 × ${fmt(r2)} = <strong>${fmt(area)} m²</strong>`
+        ];
+      } else if (state.shape === 'rect') {
+        area = state.b * state.h;
+        steps = [
+          `<strong>Paso 1 · Fórmula:</strong> Área = Base × Altura`,
+          `<strong>Paso 2 · Sustituimos los datos:</strong> ${fmt(state.b)} m × ${fmt(state.h)} m`,
+          `<strong>Paso 3 · Resultado:</strong> <strong>${fmt(area)} m²</strong>`
+        ];
+      } else {
+        area = state.l * state.l;
+        steps = [
+          `<strong>Paso 1 · Fórmula:</strong> Área = Lado × Lado`,
+          `<strong>Paso 2 · Sustituimos el lado:</strong> ${fmt(state.l)} m × ${fmt(state.l)} m`,
+          `<strong>Paso 3 · Resultado:</strong> <strong>${fmt(area)} m²</strong>`
+        ];
+      }
+      CONTROLS[state.shape].forEach(([k]) => { const el = $('val-' + k); if (el) el.textContent = `${fmt(state[k])} m`; });
+      $('stepsContainer').innerHTML = steps.map((s) => `<div class="step-card">${s}</div>`).join('');
+      $('areaResult').textContent = `${fmt(area)} m²`;
+      $('haResult').textContent = `En hectáreas: ${fmt(area)} ÷ 10.000 = ${fmtHa(area / 10000)} ha`;
+      renderSvg($('exploreSvg'), state.shape, state);
+    }
+
+    document.querySelectorAll('.shape-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.shape-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.shape = btn.dataset.shape;
+        buildControls();
+        updateExplore();
+      });
+    });
+
+    /* =========================================================
+       Pestañas
+       ========================================================= */
+    const TABS = [['tabExplore', 'panelExplore'], ['tabPractice', 'panelPractice'], ['tabFinal', 'panelFinal']];
+    function showTab(i) {
+      TABS.forEach(([t, p], j) => {
+        $(t).classList.toggle('active', i === j);
+        $(t).setAttribute('aria-selected', String(i === j));
+        $(p).classList.toggle('active', i === j);
+      });
+      if (i === 1 && !practice.current) newPractice();
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+    TABS.forEach(([t], i) => $(t).addEventListener('click', () => showTab(i)));
+
+    /* =========================================================
+       Casos (los mismos para Practica y Reto final)
+       ========================================================= */
+    const NOMBRE_FORMA = { square: 'Cuadrada', rect: 'Rectangular', 'circle-r': 'Circular (radio)', 'circle-d': 'Circular (diámetro)', ha: 'Pasar a hectáreas' };
+
+    function buildCase(type, vals) {
+      const c = { type, vals, unit: 'm²', expected: 0, text: '', hints: [], datos: '' };
+      if (type === 'circle-r') {
+        c.expected = PI * vals.r * vals.r;
+        c.datos = `radio ${fmt(vals.r)} m`;
+        c.text = `En un inventario de pinar, marcas una <strong>parcela circular</strong> con un <strong>radio de ${fmt(vals.r)} m</strong>. ¿Cuál es su área en m²?`;
+        c.hints = [
+          `Pista 1: La fórmula del círculo es Área = 3,14 × radio × radio.`,
+          `Pista 2: Multiplica primero ${fmt(vals.r)} × ${fmt(vals.r)} = ${fmt(vals.r * vals.r)}. Luego multiplícalo por 3,14.`
+        ];
+      } else if (type === 'circle-d') {
+        const r = vals.d / 2;
+        c.expected = PI * r * r;
+        c.datos = `diámetro ${fmt(vals.d)} m`;
+        c.text = `Para medir la densidad de encinas, trazas una <strong>parcela circular</strong>. Con la cinta mides el <strong>diámetro: ${fmt(vals.d)} m</strong>. Calcula su área en m².`;
+        c.hints = [
+          `Pista 1: ¡Ojo! Te dan el diámetro. Primero calcula el radio dividiendo entre 2: ${fmt(vals.d)} ÷ 2 = ${fmt(r)} m.`,
+          `Pista 2: Ahora usa la fórmula: 3,14 × ${fmt(r)} × ${fmt(r)}.`
+        ];
+      } else if (type === 'rect') {
+        c.expected = vals.b * vals.h;
+        c.datos = `base ${fmt(vals.b)} m × altura ${fmt(vals.h)} m`;
+        c.text = `Vas a realizar una repoblación en una <strong>parcela rectangular</strong> de <strong>${fmt(vals.b)} m de base</strong> y <strong>${fmt(vals.h)} m de altura</strong>. ¿Qué área tiene en m²?`;
+        c.hints = [
+          `Pista 1: En un rectángulo, el área se calcula multiplicando Base × Altura.`,
+          `Pista 2: Haz la operación ${fmt(vals.b)} × ${fmt(vals.h)}.`
+        ];
+      } else if (type === 'square') {
+        c.expected = vals.l * vals.l;
+        c.datos = `lado ${fmt(vals.l)} m`;
+        c.text = `Delimitas una <strong>parcela cuadrada</strong> de muestreo de <strong>${fmt(vals.l)} m de lado</strong>. ¿Cuál es su área en m²?`;
+        c.hints = [
+          `Pista 1: En un cuadrado, todos los lados son iguales. Área = Lado × Lado.`,
+          `Pista 2: Multiplica ${fmt(vals.l)} × ${fmt(vals.l)}.`
+        ];
+      } else if (type === 'ha') {
+        const a = PI * vals.r * vals.r;
+        c.unit = 'ha';
+        c.expected = a / 10000;
+        c.datos = `radio ${fmt(vals.r)} m, en ha`;
+        c.text = `Una <strong>parcela circular</strong> de inventario tiene <strong>${fmt(vals.r)} m de radio</strong>. ¿Cuántas <strong>hectáreas (ha)</strong> mide? Recuerda: 1 ha = 10.000 m².`;
+        c.hints = [
+          `Pista 1: Primero calcula el área en m²: 3,14 × ${fmt(vals.r)} × ${fmt(vals.r)} = ${fmt(a)} m².`,
+          `Pista 2: Ahora divide entre 10.000: ${fmt(a)} ÷ 10.000. Es mover la coma 4 lugares a la izquierda.`
+        ];
+      }
+      return c;
+    }
+
+    function areaM2(c, pi = PI) {
+      if (c.type === 'circle-r' || c.type === 'ha') return pi * c.vals.r * c.vals.r;
+      if (c.type === 'circle-d') return pi * (c.vals.d / 2) * (c.vals.d / 2);
+      if (c.type === 'rect') return c.vals.b * c.vals.h;
+      return c.vals.l * c.vals.l;
+    }
+
+    /** Lee lo que escribe el alumno: admite coma o punto decimal y «m²» o «ha» al final. */
+    function parseAnswer(str, expected) {
+      let s = String(str).trim().replace(/\s+/g, '').replace(/(m²|m2|ha)$/i, '');
+      if (!s) return NaN;
+      if (s.indexOf(',') >= 0) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else if (/^\d{1,3}(\.\d{3})+$/.test(s) && Number.isFinite(expected)) {
+        const comoDecimal = Number(s), comoMiles = Number(s.replace(/\./g, ''));
+        return Math.abs(comoMiles - expected) < Math.abs(comoDecimal - expected) ? comoMiles : comoDecimal;
+      }
+      if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+      return Number(s);
+    }
+
+    /** Corrige y diagnostica. Devuelve estrellas (1-4), mensaje y consejo. */
+    function evaluate(val, c) {
+      const exp = c.expected;
+      const enHa = c.unit === 'ha';
+      const tolAbs = enHa ? 0.00005 : 0.5;              // 0,5 m² (o su equivalente en ha): vale redondear
+      const cerca = (x, t) => Math.abs(val - x) <= Math.max(t, Math.abs(x) * 0.003);
+      const R = (stars, msg, consejo = '') => ({ stars, msg, consejo });
+      const unidad = enHa ? ' ha' : ' m²';
+      const correcta = enHa ? `${fmt(exp, 6)} ha` : `${fmt(exp)} m²`;
+
+      if (Math.abs(val - exp) <= tolAbs) return R(4, `¡Exacto! ${correcta}.`);
+
+      const circular = c.type === 'circle-r' || c.type === 'circle-d' || c.type === 'ha';
+      if (circular) {
+        const conPiReal = enHa ? areaM2(c, Math.PI) / 10000 : areaM2(c, Math.PI);
+        if (Math.abs(val - conPiReal) <= tolAbs * 2) {
+          return R(4, `¡Bien! Has usado π con más decimales. Con π = 3,14 sale ${correcta}.`, 'Usa π = 3,14, como en clase.');
+        }
+      }
+
+      const errores = [];
+      const A = areaM2(c);
+      if (c.type === 'ha') {
+        errores.push([A, 2, 'Has calculado bien el área en m², pero no la has pasado a hectáreas.', 'Para pasar de m² a ha, divide entre 10.000.']);
+        [A / 100, A / 1000, A / 100000, A * 10000].forEach((v) =>
+          errores.push([v, 2, 'El área en m² está bien, pero la conversión a hectáreas no.', 'Recuerda: 1 ha = 10.000 m². Divide entre 10.000 (la coma se mueve 4 lugares).']));
+        const r = c.vals.r;
+        [2 * PI * r, 2 * PI * r / 10000].forEach((v) => errores.push([v, 1, 'Has calculado el perímetro (2 × π × r), no el área.', 'El área del círculo es 3,14 × r × r.']));
+        [PI * r / 10000, r * r / 10000].forEach((v) => errores.push([v, 1, 'La fórmula del área no está completa.', 'El área del círculo es 3,14 × r × r; luego ÷ 10.000.']));
+      }
+      if (c.type === 'circle-r' || c.type === 'circle-d') {
+        const r = c.type === 'circle-r' ? c.vals.r : c.vals.d / 2;
+        if (c.type === 'circle-d') {
+          errores.push([PI * c.vals.d * c.vals.d, 1, 'Has usado el diámetro como si fuera el radio.', 'Si te dan el diámetro, divide entre 2 antes de nada: r = d ÷ 2.']);
+          errores.push([PI * c.vals.d * c.vals.d / 2, 1, 'Has dividido entre 2 al final, y hay que hacerlo al principio.', 'Primero r = d ÷ 2; después 3,14 × r × r.']);
+          errores.push([PI * c.vals.d, 1, 'Has calculado el perímetro (π × d), no el área.', 'Halla el radio (d ÷ 2) y haz 3,14 × r × r.']);
+        }
+        errores.push([2 * PI * r, 1, 'Has calculado el perímetro (2 × π × r), no el área.', 'El área del círculo es 3,14 × r × r.']);
+        errores.push([PI * r, 1, 'Te ha faltado multiplicar el radio por sí mismo (r × r).', 'Haz r × r y después multiplica por 3,14.']);
+        errores.push([r * r, 1, 'Te ha faltado multiplicar por π (3,14).', 'Después de r × r, multiplica por 3,14.']);
+      }
+      if (c.type === 'rect') {
+        errores.push([c.vals.b + c.vals.h, 1, 'Has sumado base y altura; hay que multiplicarlas.', 'Área del rectángulo = base × altura.']);
+        errores.push([2 * (c.vals.b + c.vals.h), 1, 'Has calculado el perímetro, no el área.', 'Área del rectángulo = base × altura.']);
+      }
+      if (c.type === 'square') {
+        errores.push([4 * c.vals.l, 1, 'Has calculado el perímetro (4 × lado), no el área.', 'Área del cuadrado = lado × lado.']);
+        errores.push([2 * c.vals.l, 1, 'Has sumado lado + lado; hay que multiplicar.', 'Área del cuadrado = lado × lado.']);
+      }
+      for (const [v, stars, msg, consejo] of errores) {
+        if (cerca(v, tolAbs)) return R(stars, msg, consejo);
+      }
+
+      const rel = Math.abs(val - exp) / exp;
+      if (rel <= 0.02) return R(3, 'Casi: hay un fallo pequeño al redondear o en la cuenta.', 'Haz la cuenta entera con la calculadora y redondea solo al final, a 2 decimales.');
+      if (rel <= 0.10) return R(2, 'Vas bien a medias: la fórmula parece buena, pero la cuenta está mal.', 'Repite la multiplicación paso a paso con la calculadora.');
+      const generico = {
+        square: 'Área del cuadrado = lado × lado.',
+        rect: 'Área del rectángulo = base × altura.',
+        'circle-r': 'Área del círculo = 3,14 × r × r.',
+        'circle-d': 'Con el diámetro: r = d ÷ 2 y luego 3,14 × r × r.',
+        ha: 'Calcula el área en m² (3,14 × r × r) y divide entre 10.000.'
+      }[c.type];
+      return R(1, 'No es correcto.', generico);
+    }
+
+    /* ---------- Calculadora (se usa en Practica y en el Reto final) ---------- */
+    function evalExpr(s) {
+      if (!s) return null;
+      const toks = s.match(/\d+\.\d*|\.\d+|\d+|[+\-*/]/g);
+      if (!toks || toks.join('') !== s) return null;
+      const nums = [], ops = [];
+      let esperaNum = true, neg = false;
+      for (const t of toks) {
+        if (esperaNum) {
+          if (t === '-') { neg = !neg; continue; }
+          if ('+*/'.indexOf(t) >= 0) return null;
+          nums.push((neg ? -1 : 1) * parseFloat(t)); neg = false; esperaNum = false;
+        } else {
+          ops.push(t); esperaNum = true;
+        }
+      }
+      if (esperaNum) { if (ops.length) ops.pop(); else return null; }
+      const n2 = [nums[0]], o2 = [];
+      for (let i = 0; i < ops.length; i++) {
+        const o = ops[i], b = nums[i + 1];
+        if (o === '*') n2[n2.length - 1] *= b;
+        else if (o === '/') { if (b === 0) return null; n2[n2.length - 1] /= b; }
+        else { o2.push(o); n2.push(b); }
+      }
+      let r = n2[0];
+      for (let i = 0; i < o2.length; i++) r = o2[i] === '+' ? r + n2[i + 1] : r - n2[i + 1];
+      return Number.isFinite(r) ? r : null;
+    }
+
+    function makeCalc(root, onUse) {
+      const keys = [
+        ['C', 'C', 'op'], ['DEL', '⌫', 'op'], ['PI', 'π (3,14)', 'pi'], ['/', '÷', 'op'],
+        ['7', '7'], ['8', '8'], ['9', '9'], ['*', '×', 'op'],
+        ['4', '4'], ['5', '5'], ['6', '6'], ['-', '−', 'op'],
+        ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+', 'op'],
+        ['0', '0'], ['.', ','], ['=', '=', 'eq']
+      ];
+      root.innerHTML = `<div class="calc-display" aria-live="polite">0</div>
+        <div class="calc-grid">${keys.map(([v, t, cls]) => `<button class="calc-btn ${cls || ''}" data-calc="${v}" type="button">${t}</button>`).join('')}</div>
+        <button class="btn btn-secondary calc-use" type="button">⬆️ Pasar resultado a mi respuesta</button>`;
+      const disp = root.querySelector('.calc-display');
+      let expr = '', recienCalculado = false, trasPi = false;
+      const show = () => { disp.textContent = expr ? expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/\./g, ',') : '0'; };
+      const redondea = (r) => String(Number(r.toFixed(4)));
+
+      function press(v) {
+        const ultimo = expr.slice(-1);
+        if (v === 'C') { expr = ''; recienCalculado = false; trasPi = false; }
+        else if (v === 'DEL') { expr = recienCalculado ? '' : expr.slice(0, -1); recienCalculado = false; trasPi = false; }
+        else if (v === '=') {
+          const r = evalExpr(expr);
+          if (r !== null) { expr = redondea(r); recienCalculado = true; trasPi = false; }
+        } else if (v === 'PI') {
+          if (recienCalculado) { recienCalculado = false; }
+          if (expr && /[\d.]/.test(ultimo)) expr += '*';   // 2 π = 2 × 3,14
+          expr += '3.14'; trasPi = true;
+        } else if ('+-*/'.indexOf(v) >= 0) {
+          if (expr === '' && v !== '-') return;
+          if ('+-*/'.indexOf(ultimo) >= 0 && ultimo !== '') expr = expr.slice(0, -1);
+          expr += v; recienCalculado = false; trasPi = false;
+        } else if (v === '.') {
+          if (recienCalculado) { expr = ''; recienCalculado = false; }
+          if (trasPi) { expr += '*'; trasPi = false; }
+          const actual = expr.split(/[+\-*/]/).pop();
+          if (actual.indexOf('.') >= 0) return;
+          if (actual === '') expr += '0';
+          expr += '.';
+        } else {
+          if (recienCalculado) { expr = ''; recienCalculado = false; }
+          if (trasPi) { expr += '*'; trasPi = false; }
+          expr += v;
+        }
+        show();
+      }
+      root.querySelector('.calc-grid').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-calc]');
+        if (b) press(b.dataset.calc);
+      });
+      root.querySelector('.calc-use').addEventListener('click', () => {
+        const r = evalExpr(expr);
+        if (r === null) return;
+        expr = redondea(r); recienCalculado = true; trasPi = false; show();
+        onUse(r);
+      });
+      return { reset() { expr = ''; recienCalculado = false; trasPi = false; show(); } };
+    }
+
+    /* =========================================================
+       2. PRACTICA (sin nota)
+       ========================================================= */
+    const practice = { current: null, hintStep: 0, hits: 0, streak: 0, total: 0 };
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+    function newPractice() {
+      const filter = $('filterShape').value;
+      const adv = $('filterLevel').value === 'advanced';
+      const shapes = filter === 'all' ? ['circle-r', 'circle-d', 'rect', 'square', 'ha'] : [filter];
+      const type = shapes[randInt(0, shapes.length - 1)];
+      const dec = adv ? 0.5 : 0;
+      let vals = {};
+      if (type === 'circle-r') vals = { r: randInt(4, 20) + dec };
+      else if (type === 'circle-d') vals = { d: randInt(4, 20) * 2 + (adv ? 1 : 0) };
+      else if (type === 'rect') vals = { b: randInt(8, 35) + dec, h: randInt(6, 25) + dec };
+      else if (type === 'square') vals = { l: randInt(6, 30) + dec };
+      else vals = { r: [5, 8, 10, 12, 15, 18, 20, 25][randInt(0, 7)] + dec };
+      const c = buildCase(type, vals);
+      c.solved = false;
+      practice.current = c;
+      practice.hintStep = 0;
+      $('practiceText').innerHTML = c.text;
+      renderSvg($('practiceSvg'), type, vals);
+      $('practiceLabel').textContent = c.unit === 'ha' ? 'Escribe la superficie en hectáreas (ha):' : 'Escribe el área en m²:';
+      $('practiceUnit').textContent = c.unit;
+      $('practiceInput').placeholder = c.unit === 'ha' ? 'Ejemplo: 0,0314' : 'Ejemplo: 314';
+      $('practiceInput').value = '';
+      $('practiceFeedback').className = 'feedback';
+      $('practiceFeedback').textContent = '';
+    }
+
+    function updateMedals() {
+      $('scoreHits').textContent = practice.hits;
+      $('scoreStreak').textContent = practice.streak;
+      $('scoreTotal').textContent = practice.total;
+      if (practice.hits >= 3) $('medal1').classList.add('unlocked');
+      if (practice.streak >= 5) $('medal2').classList.add('unlocked');
+      if (practice.hits >= 10) $('medal3').classList.add('unlocked');
+    }
+
+    function checkPractice() {
+      const c = practice.current;
+      if (!c) return;
+      const fb = $('practiceFeedback');
+      const val = parseAnswer($('practiceInput').value, c.expected);
+      if (!Number.isFinite(val)) {
+        fb.className = 'feedback err';
+        fb.textContent = 'Escribe un número. Ejemplo: 314 o 314,16';
+        return;
+      }
+      practice.total++;
+      const ev = evaluate(val, c);
+      if (ev.stars === 4) {
+        if (!c.solved) { practice.hits++; practice.streak++; c.solved = true; }
+        fb.className = 'feedback ok';
+        const extraHa = c.unit === 'm²' ? ` (${fmtHa(c.expected / 10000)} ha)` : '';
+        fb.textContent = `✅ ${ev.msg}${extraHa} Pulsa «🔄 Nuevo reto» para seguir.`;
+        speak('¡Correcto! Muy bien calculado.', true);
+      } else {
+        practice.streak = 0;
+        fb.className = 'feedback err';
+        fb.textContent = `❌ ${ev.msg} ${ev.consejo} Si te atascas, pulsa «💡 Pista».`;
+        speak(ev.msg + ' ' + ev.consejo, true);
+      }
+      updateMedals();
+    }
+
+    $('btnCheck').addEventListener('click', checkPractice);
+    $('practiceInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkPractice(); });
+    $('btnHint').addEventListener('click', () => {
+      const c = practice.current;
+      if (!c) return;
+      const text = c.hints[Math.min(practice.hintStep, c.hints.length - 1)];
+      practice.hintStep++;
+      $('practiceFeedback').className = 'feedback hint';
+      $('practiceFeedback').textContent = `💡 ${text}`;
+      speak(text, true);
+    });
+    $('btnNewChallenge').addEventListener('click', newPractice);
+    $('filterShape').addEventListener('change', newPractice);
+    $('filterLevel').addEventListener('change', newPractice);
+    makeCalc($('calcPractice'), (r) => { $('practiceInput').value = fmt(r, 4); });
+
+    /* =========================================================
+       3. RETO FINAL (con nota y envío)
+       ========================================================= */
+    const fin = { nombre: '', lista: '', intento: 1, cases: [], k: 0, results: [], sent: false, nota: 0, total: 0, medalla: '' };
+
+    for (let i = 1; i <= NUM_ALUMNOS; i++) {
+      const o = document.createElement('option');
+      o.value = String(i); o.textContent = String(i);
+      $('finalList').appendChild(o);
+    }
+    $('finalList').insertAdjacentHTML('afterbegin', '<option value="" selected>Elige…</option>');
+    if (!CHULETA_EN_RETO) $('finalChuleta').classList.add('hidden');
+
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    // Datos distintos según el nº de lista (y el intento, para que repetir no sea copiar las respuestas)
+    function finalCases(lista, intento) {
+      const rnd = mulberry32(Number(lista) * 1009 + intento * 97 + 2026);
+      const ri = (a, b) => Math.floor(rnd() * (b - a + 1)) + a;
+      const l = ri(10, 30);
+      const b = ri(18, 40), h = ri(10, 25) + 0.5;
+      const r = ri(6, 20);
+      let d = ri(6, 20) * 2;
+      while (d / 2 === r) d = ri(6, 20) * 2;
+      const radios = [5, 8, 10, 12, 15, 18, 20, 25].filter((x) => x !== r && x !== d / 2);
+      const rh = radios[ri(0, radios.length - 1)];
+      return [
+        buildCase('square', { l }),
+        buildCase('rect', { b, h }),
+        buildCase('circle-r', { r }),
+        buildCase('circle-d', { d }),
+        buildCase('ha', { r: rh })
+      ];
+    }
+
+    function leerIntento(lista) {
+      try {
+        const clave = 'parcelas_intento_' + lista;
+        const n = (parseInt(window.localStorage.getItem(clave), 10) || 0) + 1;
+        window.localStorage.setItem(clave, String(n));
+        return n;
+      } catch (e) {
+        return 1; // En algunos Google Sites el navegador no deja guardar: se queda en 1
+      }
+    }
+
+    function showFinalView(view) {
+      $('finalStart').classList.toggle('hidden', view !== 'start');
+      $('finalPlay').classList.toggle('hidden', view !== 'play');
+      $('finalResult').classList.toggle('hidden', view !== 'result');
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+
+    $('btnStartFinal').addEventListener('click', startFinal);
+    $('finalName').addEventListener('keydown', (e) => { if (e.key === 'Enter') startFinal(); });
+
+    function startFinal() {
+      const nombre = $('finalName').value.trim().replace(/\s+/g, ' ');
+      const lista = $('finalList').value;
+      const msg = $('finalFormMsg');
+      if (nombre.length < 3) { msg.textContent = '✋ Escribe tu nombre y apellidos.'; $('finalName').focus(); return; }
+      if (!lista) { msg.textContent = '✋ Elige tu número de lista.'; $('finalList').focus(); return; }
+      msg.textContent = '';
+      fin.nombre = nombre;
+      fin.lista = lista;
+      fin.intento = leerIntento(lista);
+      fin.cases = finalCases(lista, fin.intento);
+      fin.k = 0;
+      fin.results = [];
+      fin.sent = false;
+      showFinalView('play');
+      showFinalCase();
+    }
+
+    function renderProgress() {
+      const dots = fin.cases.map((c, i) => {
+        const res = fin.results[i];
+        const cls = res ? 's' + res.stars : (i === fin.k ? 'now' : '');
+        return `<span class="dot ${cls}" title="Reto ${i + 1}">${i + 1}</span>`;
+      }).join('');
+      $('finalProgress').innerHTML = dots + `<span class="who">👤 ${esc(fin.nombre)} · nº ${esc(fin.lista)}</span>`;
+    }
+
+    let calcFinal = null;
+    function showFinalCase() {
+      const c = fin.cases[fin.k];
+      $('finalTitle').textContent = `Reto ${fin.k + 1} de ${fin.cases.length} · ${NOMBRE_FORMA[c.type]}`;
+      $('finalText').innerHTML = c.text;
+      renderSvg($('finalSvg'), c.type, c.vals);
+      $('finalLabel').textContent = c.unit === 'ha' ? 'Tu respuesta en hectáreas (ha):' : 'Tu respuesta en m²:';
+      $('finalUnit').textContent = c.unit;
+      const inp = $('finalInput');
+      inp.value = '';
+      inp.disabled = false;
+      $('btnFinalCheck').disabled = false;
+      $('btnFinalSkip').classList.remove('hidden');
+      $('btnFinalNext').classList.add('hidden');
+      $('finalFeedback').className = 'feedback';
+      $('finalFeedback').innerHTML = '';
+      if (calcFinal) calcFinal.reset();
+      renderProgress();
+    }
+
+    const estrellas = (n) => '★'.repeat(n) + '☆'.repeat(4 - n);
+
+    function answerFinal(skip) {
+      if (fin.results[fin.k]) return;
+      const c = fin.cases[fin.k];
+      const raw = $('finalInput').value;
+      let val = NaN;
+      if (!skip) {
+        val = parseAnswer(raw, c.expected);
+        if (!Number.isFinite(val)) {
+          $('finalFeedback').className = 'feedback hint';
+          $('finalFeedback').textContent = '✋ Escribe un número. Ejemplo: 314 o 314,16. Si no lo sabes, pulsa «No lo sé».';
+          return;
+        }
+      }
+      const ev = skip ? { stars: 1, msg: 'Sin responder.', consejo: 'Repasa este tipo de parcela en «Explora».' } : evaluate(val, c);
+      fin.results[fin.k] = { val, raw: skip ? '' : raw.trim(), ...ev };
+      $('finalInput').disabled = true;
+      $('btnFinalCheck').disabled = true;
+      $('btnFinalSkip').classList.add('hidden');
+      const correcta = c.unit === 'ha' ? `${fmt(c.expected, 6)} ha` : `${fmt(c.expected)} m²`;
+      const fb = $('finalFeedback');
+      fb.className = 'feedback ' + (ev.stars >= 3 ? 'ok' : 'err');
+      fb.innerHTML = `<div class="stars">${estrellas(ev.stars)}</div>${esc(ev.msg)}` +
+        (ev.stars < 4 ? `<br>La respuesta era <strong>${correcta}</strong>.` : '') +
+        (ev.consejo ? `<br>💡 ${esc(ev.consejo)}` : '');
+      speak(ev.msg, true);
+      const btn = $('btnFinalNext');
+      btn.textContent = fin.k < fin.cases.length - 1 ? 'Siguiente reto ➡️' : 'Ver mi nota 🏁';
+      btn.classList.remove('hidden');
+      renderProgress();
+    }
+
+    $('btnFinalCheck').addEventListener('click', () => answerFinal(false));
+    $('btnFinalSkip').addEventListener('click', () => answerFinal(true));
+    $('finalInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') answerFinal(false); });
+    $('btnFinalNext').addEventListener('click', () => {
+      if (fin.k < fin.cases.length - 1) { fin.k++; showFinalCase(); try { window.scrollTo(0, 0); } catch (e) {} }
+      else showResult();
+    });
+    calcFinal = makeCalc($('calcFinal'), (r) => { if (!$('finalInput').disabled) $('finalInput').value = fmt(r, 4); });
+
+    function showResult() {
+      const stars = fin.results.map((r) => r.stars);
+      const total = stars.reduce((a, b) => a + b, 0);
+      const min = fin.cases.length, max = fin.cases.length * 4;
+      const nota = Math.round(((total - min) / (max - min)) * 10 * 100) / 100;
+      const medalla = total >= 18 ? '🥇' : total >= 14 ? '🥈' : total >= 10 ? '🥉' : '🌱';
+      const medTexto = { '🥇': 'Medalla de oro', '🥈': 'Medalla de plata', '🥉': 'Medalla de bronce', '🌱': 'Brote: sigue practicando' }[medalla];
+      Object.assign(fin, { total, nota, medalla });
+
+      $('resMedal').textContent = medalla;
+      $('resNota').textContent = `Nota: ${fmt(nota, 1)} / 10`;
+      $('resSub').textContent = `${total} de ${max} estrellas · ${medTexto}`;
+
+      const bien = fin.cases.filter((c, i) => fin.results[i].stars === 4).map((c) => NOMBRE_FORMA[c.type].toLowerCase());
+      const goodTxt = bien.length
+        ? `Calculaste perfecto: ${bien.join(', ')}.` + (bien.length === fin.cases.length ? ' ¡Todo exacto! 👏' : '')
+        : 'Has terminado el reto entero: eso ya cuenta. Ahora toca practicar un poco más.';
+      const mejoras = [];
+      fin.cases.forEach((c, i) => {
+        const r = fin.results[i];
+        if (r.stars < 4) {
+          const linea = `Reto ${i + 1} (${NOMBRE_FORMA[c.type].toLowerCase()}): ${r.msg} ${r.consejo}`.trim();
+          mejoras.push(linea);
+        }
+      });
+      $('resGood').textContent = goodTxt;
+      $('resBad').innerHTML = mejoras.length
+        ? '<ul>' + mejoras.map((m) => `<li>${esc(m)}</li>`).join('') + '</ul>'
+        : 'Nada que mejorar. Prueba el «Nivel Avanzado» en Practica. 🌟';
+
+      $('resTable').innerHTML = fin.cases.map((c, i) => {
+        const r = fin.results[i];
+        const corr = c.unit === 'ha' ? `${fmt(c.expected, 6)} ha` : `${fmt(c.expected)} m²`;
+        const tuya = r.raw ? `${esc(r.raw)} ${c.unit}` : '—';
+        return `<tr><td>${i + 1}. ${NOMBRE_FORMA[c.type]}</td><td>${esc(c.datos)}</td><td>${tuya}</td><td>${corr}</td><td style="white-space:nowrap">${estrellas(r.stars)}</td></tr>`;
+      }).join('');
+
+      fin.goodTxt = goodTxt;
+      fin.mejoras = mejoras;
+      $('sendReady').classList.toggle('hidden', !ENDPOINT);
+      $('sendOff').classList.toggle('hidden', !!ENDPOINT);
+      $('btnSend').disabled = false;
+      $('btnSend').textContent = '📤 Enviar a mi profesor';
+      $('sendStatus').className = 'send-status';
+      $('sendStatus').textContent = '';
+      showFinalView('result');
+      speak(`Tu nota es ${fmt(nota, 1)} sobre 10. ${medTexto}.`, true);
+    }
+
+    function informeTexto() {
+      const ahora = new Date();
+      const fecha = ahora.toLocaleDateString('es-ES') + ' ' + ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      const lineas = [
+        'SIMULADOR DE PARCELAS FORESTALES · RETO FINAL',
+        `Alumno/a: ${fin.nombre} · Grupo: ${GRUPO} · Nº lista: ${fin.lista} · Intento: ${fin.intento}`,
+        `Fecha: ${fecha}`,
+        ''
+      ];
+      fin.cases.forEach((c, i) => {
+        const r = fin.results[i];
+        const corr = c.unit === 'ha' ? `${fmt(c.expected, 6)} ha` : `${fmt(c.expected)} m²`;
+        lineas.push(`Reto ${i + 1} · ${NOMBRE_FORMA[c.type]} (${c.datos}): respuesta ${r.raw || 'sin responder'} · correcta ${corr} · ${estrellas(r.stars)} ${r.msg}`);
+      });
+      lineas.push('', `TOTAL: ${fin.total}/20 estrellas · NOTA: ${fmt(fin.nota)} / 10 · Medalla: ${fin.medalla}`);
+      lineas.push(`Lo que hiciste bien: ${fin.goodTxt}`);
+      lineas.push(`Qué mejorar: ${fin.mejoras.length ? fin.mejoras.join(' | ') : 'nada'}`);
+      const datos = ['simulador=' + SIMULADOR, 'nombre=' + fin.nombre, 'grupo=' + GRUPO, 'lista=' + fin.lista, 'intento=' + fin.intento]
+        .concat(fin.results.map((r, i) => `r${i + 1}=${r.stars}`))
+        .concat(['total=' + fin.total, 'nota=' + fmt(fin.nota)]);
+      lineas.push('', '[DATOS-CORRECCION] ' + datos.map((x) => x.replace(/\|/g, '/')).join('|') + ' [FIN]');
+      return lineas.join('\n');
+    }
+
+    $('btnSend').addEventListener('click', () => {
+      if (!ENDPOINT || fin.sent) return;
+      const btn = $('btnSend'), st = $('sendStatus');
+      btn.disabled = true;
+      btn.textContent = '⏳ Enviando…';
+      st.className = 'send-status';
+      st.textContent = '';
+      const detalle = fin.cases.map((c, i) => {
+        const r = fin.results[i];
+        return `R${i + 1} ${NOMBRE_FORMA[c.type]} (${c.datos}): ${r.raw || '—'} → ${r.stars}★`;
+      }).join(' · ');
+      const datos = {
+        simulador: SIMULADOR,
+        nombre: fin.nombre,
+        grupo: GRUPO,
+        lista: Number(fin.lista),
+        nota: fin.nota,
+        total: `${fin.total} / 20`,
+        medalla: fin.medalla,
+        estrellas: fin.results.map((r) => r.stars),
+        aciertos: `${fin.results.filter((r) => r.stars === 4).length} de ${fin.cases.length}`,
+        intento: fin.intento,
+        detalle,
+        informe: informeTexto()
+      };
+      fetch(ENDPOINT, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(datos)
+      }).then(() => {
+        fin.sent = true;
+        const hora = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        btn.textContent = '✅ Enviado';
+        st.className = 'send-status ok';
+        st.textContent = `Enviado a las ${hora}. No hace falta enviarlo otra vez.`;
+        speak('Enviado. Tu profesor ya tiene tu nota.', true);
+      }).catch(() => {
+        btn.disabled = false;
+        btn.textContent = '📤 Enviar a mi profesor';
+        st.className = 'send-status err';
+        st.textContent = '❌ No se ha podido enviar (¿hay Internet?). Pulsa otra vez o haz una captura de pantalla de tu nota.';
+      });
+    });
+
+    $('btnGoPractice').addEventListener('click', () => showTab(1));
+
+    /* ---------- Botones de leer en voz alta ---------- */
+    $('btnReadHeader').addEventListener('click', () => {
+      speak('Bienvenido al Simulador de Parcelas Forestales. En Explora cambias las medidas y ves los pasos. En Practica resuelves retos sin nota. En Reto final haces cinco cálculos y envías tu nota al profesor.');
+    });
+    $('btnSpeakExplore').addEventListener('click', () => speak($('stepsContainer').innerText + '. Resultado: ' + $('areaResult').textContent));
+    $('btnSpeakPractice').addEventListener('click', () => speak($('practiceText').innerText));
+    $('btnSpeakFinalStart').addEventListener('click', () => speak('Reto final. Uno: escribe tu nombre y tu número de lista. Dos: calcula cinco parcelas; solo hay un intento en cada una. Tres: mira tu nota y pulsa enviar a mi profesor.'));
+    $('btnSpeakFinal').addEventListener('click', () => speak($('finalText').innerText));
+    $('btnSpeakResult').addEventListener('click', () => speak($('resNota').textContent + '. ' + $('resSub').textContent + '. Lo que hiciste bien: ' + $('resGood').innerText + '. Qué mejorar: ' + $('resBad').innerText));
+
+    buildControls();
+    updateExplore();
+  </script>
+</body>
+</html>
