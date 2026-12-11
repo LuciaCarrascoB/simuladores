@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suunto PM-5</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f1f5f9;color:#1e293b;font:17px/1.35 Inter,system-ui,Arial,sans-serif;overflow-x:hidden;overflow-wrap:anywhere}
+header{position:sticky;top:0;z-index:5;background:#064e3b;color:#fff;padding:8px 10px}
+h1{font-size:19px;margin:0 0 6px}h1 small{display:block;font-size:12px;color:#a7f3d0}
+nav{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:4px;background:#022c22;border-radius:12px;padding:4px;max-width:900px}
+nav button{border:0;background:transparent;color:#a7f3d0;font-size:14px;padding:8px 2px}
+nav button.on{background:#10b981;color:#fff}
+main{max-width:900px;margin:0 auto;padding:10px}
+button{font:inherit;font-weight:800;border:2px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:12px;padding:10px 6px;cursor:pointer}
+button.on,button.main{background:#059669;border-color:#047857;color:#fff}
+button.main{width:100%;margin-top:10px;padding:13px}button:disabled{opacity:.45}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:12px;margin-bottom:10px}
+.panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;margin-bottom:10px;align-self:start}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#1e293b;color:#fff;padding:6px 10px;font-size:15px;font-weight:800;min-height:42px}
+.badge{border-radius:999px;padding:4px 10px;font-size:14px;background:#b45309}.badge.fit{background:#059669}
+svg{display:block;width:100%;height:auto;background:linear-gradient(#7dd3fc,#e0f2fe 75%,#f0f9ff)}
+.views{display:grid;grid-template-columns:minmax(0,1fr);gap:0 10px}
+@media(min-width:700px){.views{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:6px 0}
+.col{display:grid;gap:6px;margin:6px 0}
+.lab{font-weight:800;text-align:center;margin-top:6px}
+.dist{display:grid;grid-template-columns:56px 1fr 56px;gap:6px;align-items:center}
+input[type=range]{width:100%;height:40px;accent-color:#059669}
+input[type=text],input[type=number]{width:100%;font:inherit;padding:10px;border:2px solid #cbd5e1;border-radius:10px}
+label{display:block;font-weight:700;margin-top:8px}
+.msg{border-radius:12px;padding:10px;font-weight:700;margin-top:8px;text-align:center}
+.ok{background:#d1fae5}.bad{background:#fde0cf}.info{background:#e4eefb}.opt{background:#ede9fe}
+.steps{background:#fff4cc;border-radius:14px;padding:10px 12px;margin-bottom:10px;font-weight:700}
+.big{font-size:28px;font-weight:800;text-align:center}
+.narrow{max-width:560px;margin-left:auto;margin-right:auto}
+.eye{background:#0f172a;padding:8px;touch-action:none;cursor:grab}.eye svg{background:none;max-width:420px;margin:0 auto}
+.aim{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px}
+.sig{display:grid;grid-template-columns:64px 1fr;gap:6px}.sig button{font-size:24px;padding:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-weight:700;font-size:15px}.chips span{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:3px 8px}
+.help svg{border-radius:10px;margin-top:8px}details summary{font-weight:800;text-align:center;cursor:pointer;padding:4px}
+.calc{font-size:17px;text-align:left;padding:8px 10px;border-radius:10px;background:#f1f5f9;margin-top:6px;font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>🧭 Suunto PM-5<small>Grados a la izquierda · Porcentaje a la derecha</small></h1><nav id="nav"></nav></header>
+<main id="main"></main>
+<script>
+/* ====== URL del Apps Script ====== */
+const ENDPOINT = "";
+const EYE=1.6, RAD=Math.PI/180, K=12, AMIN=-100, AMAX=260;
+const $=q=>document.querySelector(q);
+const fmt=n=>n.toFixed(1).replace('.',',');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+const deg=p=>Math.atan(p/100)/RAD;
+
+/* o: H árbol, slope grados (+ árbol arriba), dist lo que marca la cinta, tape 'h' horizontal | 'g' por el suelo, aim lectura % */
+function geom(o){
+  const a=o.slope*RAD, D=o.tape==='g'?o.dist*Math.cos(a):o.dist, rise=D*Math.tan(a);
+  const base=(rise-EYE)/D*100, top=(rise-EYE+o.H)/D*100, mark=Math.tan(a)*100;
+  return {D,rise,base,top,mark,ground:o.dist/(o.tape==='g'?1:Math.cos(a))};
+}
+const near=(a,b)=>Math.abs(a-b)<=0.6;
+const onWhat=o=>{const g=geom(o);return near(o.aim,g.top)?'top':near(o.aim,g.base)?'base':(o.slope&&!o.m1520&&near(o.aim,g.mark))?'mark':''};
+
+/* ---------- Visor ---------- */
+function eyeView(o){
+  const g=geom(o), c=200, a0=deg(o.aim), Y=p=>c-(deg(p)-a0)*K, Yd=d=>c-(d-a0)*K;
+  const yb=Y(g.base), yt=Y(g.top), h=yb-yt, x=88, w=Math.min(h*0.2,60);
+  const tri=(t,b,half,col)=>`<polygon points="${x},${yb-h*t} ${x-w*half},${yb-h*b} ${x+w*half},${yb-h*b}" fill="${col}"/>`;
+  let s='';
+  for(let d=-45;d<=80;d++){ const y=Yd(d); if(y<-10||y>410) continue; const big=d%5===0;
+    s+=`<line x1="150" y1="${y}" x2="${big?168:159}" y2="${y}" stroke="#0f172a" stroke-width="${big?1.8:1}"/>`;
+    if(big) s+=`<text x="172" y="${y+5}" font-size="15" font-weight="800">${sg(d)}</text>`; }
+  for(let p=AMIN-20;p<=AMAX+20;p++){ const y=Y(p); if(y<-10||y>410) continue;
+    const step=Math.abs(p)<80?5:10, big=p%step===0, gap=Math.abs(Y(p+1)-y); if(!big&&gap<3) continue;
+    s+=`<line x1="${big?262:271}" y1="${y}" x2="280" y2="${y}" stroke="#0f172a" stroke-width="${big?1.8:1}"/>`;
+    if(big) s+=`<text x="258" y="${y+5}" text-anchor="end" font-size="15" font-weight="800">${sg(p)}</text>`; }
+  const band=o.slope&&!o.m1520?`<rect x="${x-16}" y="${Y(g.mark)-4}" width="32" height="8" fill="#ef4444" stroke="#fff"/>`:'';
+  if(o.m1520){ s='';
+    [[20,150,168,172,'start'],[15,280,262,258,'end']].forEach(([D,x1,x2,tx,an])=>{
+      for(let i=-100;i<=260;i++){ const m=i/5, y=Y(m/D*100); if(y<-10||y>410) continue; const big=i%5===0;
+        if(!big&&Math.abs(Y((i+1)/5/D*100)-y)<3) continue;
+        s+=`<line x1="${x1}" y1="${y}" x2="${big?x2:(x1+x2)/2}" y2="${y}" stroke="#0f172a" stroke-width="${big?1.8:1}"/>`;
+        if(big) s+=`<text x="${tx}" y="${y+5}" text-anchor="${an}" font-size="15" font-weight="800">${sg(m)}</text>`; } }); }
+  const heads=o.m1520
+    ?`<text x="188" y="50" text-anchor="middle" font-size="15" font-weight="800" fill="${o.dist===20?'#fde047':'#fff'}">20 m</text><text x="236" y="50" text-anchor="middle" font-size="15" font-weight="800" fill="${o.dist===15?'#fde047':'#fff'}">15 m</text>`
+    :`<text x="182" y="50" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">GRADOS</text><text x="248" y="52" text-anchor="middle" font-size="20" font-weight="800" fill="#fde047">%</text>`;
+  return `<svg viewBox="0 0 360 400" role="img" aria-label="Visor del Suunto">
+  <defs><clipPath id="cp"><circle cx="180" cy="200" r="178"/></clipPath></defs>
+  <g clip-path="url(#cp)">
+  <rect width="360" height="400" fill="#bae6fd"/>
+  <rect x="0" y="${yb}" width="360" height="${Math.max(0,400-yb)}" fill="#4ade80"/>
+  <rect x="${x-w*0.16}" y="${yb-h*0.4}" width="${w*0.32}" height="${h*0.4}" fill="#78350f"/>${tri(.66,.25,1.1,'#166534')}${tri(.83,.47,.85,'#15803d')}${tri(1,.68,.6,'#22c55e')}${band}
+  <rect x="150" y="0" width="130" height="400" fill="#fff" opacity=".86"/>${s}
+  <rect x="150" y="30" width="130" height="30" fill="#1e293b"/>${heads}
+  <line x1="0" y1="200" x2="360" y2="200" stroke="#dc2626" stroke-width="1.8"/>
+  </g><circle cx="180" cy="200" r="178" fill="none" stroke="#475569" stroke-width="5"/></svg>`;
+}
+/* ---------- Vista lateral ---------- */
+function side(o){
+  const g=geom(o), W=360, Hs=230, D=g.D, rise=g.rise;
+  const lo=Math.min(0,rise)-2, hi=Math.max(rise+o.H,EYE)+2.5;
+  const k=Math.min((W-70)/D,(Hs-34)/(hi-lo)), x0=(W-D*k)/2, xt=x0+D*k, Y=v=>Hs-22-(v-lo)*k;
+  const gy=x=>Y((x-x0)/k*Math.tan(o.slope*RAD)), ey=Y(EYE), th=o.H*k, b=Y(rise);
+  const tri=(t,bt,half,col)=>`<polygon points="${xt},${b-th*t} ${xt-th*.18*half},${b-th*bt} ${xt+th*.18*half},${b-th*bt}" fill="${col}"/>`;
+  const sy=Y(EYE+D*o.aim/100);
+  const tape=`<line x1="${x0}" y1="${Y(0)}" x2="${xt}" y2="${b}" stroke="#7c3aed" stroke-width="3" stroke-dasharray="7 4"/>`;
+  return `<svg viewBox="0 0 ${W} ${Hs}" role="img" aria-label="Vista de lado">
+  <polygon points="0,${gy(0)} ${W},${gy(W)} ${W},600 0,600" fill="#a16207"/><line x1="0" y1="${gy(0)+2}" x2="${W}" y2="${gy(W)+2}" stroke="#22c55e" stroke-width="5"/>
+  <rect x="${xt-th*.022}" y="${b-th*.4}" width="${th*.044}" height="${th*.4}" fill="#78350f"/>${tri(.66,.25,1.1,'#166534')}${tri(.83,.47,.85,'#15803d')}${tri(1,.68,.6,'#22c55e')}
+  ${o.slope?`<rect x="${xt-6}" y="${Y(rise+EYE)-2}" width="12" height="4" fill="#ef4444"/>`:''}
+  ${tape}
+  <line x1="${x0}" y1="${ey}" x2="${xt}" y2="${ey}" stroke="#334155" stroke-dasharray="2 4"/>
+  <line x1="${x0}" y1="${ey}" x2="${xt}" y2="${sy}" stroke="#dc2626" stroke-width="2.5"/>
+  <line x1="${x0}" y1="${Y(0)}" x2="${x0}" y2="${ey}" stroke="#0f172a" stroke-width="3"/><circle cx="${x0}" cy="${ey}" r="5" fill="#f0b48a" stroke="#0f172a"/>
+  <rect x="0" y="${Hs-19}" width="${W}" height="19" fill="#4c1d95"/>
+  <text x="${W/2}" y="${Hs-5}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${o.slope?'👣 Cinta por el suelo: ':'📏 Distancia: '}${o.dist} m</text></svg>`;
+}
+
+/* ---------- Simulador ---------- */
+function sim(box,o,ex,onChange,onDist){
+  box.innerHTML=`<div class="card narrow" id="dcard"><div class="lab" id="dlab"></div><div class="dist"><button id="minus">➖</button><input id="rng" type="range" min="10" max="30" step="1" aria-label="Distancia"><button id="plus">➕</button></div></div>
+  <div class="views">
+   <div class="panel"><div class="ph"><span>👁️ Arrastra el visor</span>${ex?'<span class="badge" id="badge"></span>':''}</div>
+     <div class="eye" id="eyeV"></div>
+     <div class="aim"><button data-d="10">⏫</button><button data-d="1">🔼</button><button data-d="-1">🔽</button><button data-d="-10">⏬</button></div></div>
+   <div class="panel"><div class="ph">📐 Vista lateral</div><div id="sideV"></div></div></div>`;
+  const q=s=>box.querySelector(s);
+  if(o.m1520) q('#dcard').style.display='none';
+  function draw(){
+    q('#eyeV').innerHTML=eyeView(o); q('#sideV').innerHTML=side(o);
+    q('#dlab').textContent=`📏 Tu distancia al árbol: ${o.dist} m${o.slope?' (por el suelo)':''}`; q('#rng').value=o.dist;
+    if(ex){const w=onWhat(o), b=q('#badge');
+      b.textContent={top:'🎯 En la copa',base:'🎯 En la base',mark:'🎯 En la banda roja','':'Busca copa o base'}[w]; b.className='badge'+(w?' fit':'');}
+    if(onChange) onChange();
+  }
+  const set=v=>{v=Math.round(Math.min(AMAX,Math.max(AMIN,v)));if(v!==o.aim){o.aim=v;draw()}};
+  box.querySelectorAll('.aim button').forEach(b=>b.onclick=()=>set(o.aim+ +b.dataset.d));
+  const move=v=>{v=Math.min(30,Math.max(10,Math.round(v)));if(v!==o.dist){o.dist=v;if(onDist)onDist();draw()}};
+  q('#rng').oninput=e=>move(+e.target.value); q('#minus').onclick=()=>move(o.dist-1); q('#plus').onclick=()=>move(o.dist+1);
+  const eye=q('#eyeV'); let y0=null,a0=0;
+  eye.onpointerdown=e=>{y0=e.clientY;a0=deg(o.aim);eye.setPointerCapture(e.pointerId)};
+  eye.onpointermove=e=>{if(y0===null)return; const px=eye.querySelector('svg').getBoundingClientRect().width/360;
+    const d=Math.max(-50,Math.min(69,a0+(e.clientY-y0)/(K*px))); set(Math.tan(d*RAD)*100)};
+  eye.onpointerup=eye.onpointercancel=()=>y0=null;
+  draw(); return draw;
+}
+const COS=[10,15,20,25,30];
+const cosTable=()=>`<div class="chips">${COS.map(a=>`<span>cos ${a}° = ${Math.cos(a*RAD).toFixed(3).replace('.',',')}</span>`).join('')}</div>`;
+
+/* ---------- Explorar ---------- */
+const S={tab:0,name:'',group:'',num:'',started:false,step:0,res:[],cur:null,sent:false,
+  x:{H:12,terr:0,slope:0,dist:15,tape:'h',aim:0,m1520:true,rec:{}},
+  ex:{H:12,terr:0,ang:20,slope:0,dist:18,tape:'g',aim:0,rec:{}}};
+function explora(){
+  const o=S.ex;
+  $('#main').innerHTML=`<div class="steps narrow">1️⃣ Ponte a una distancia y ANÓTALA<br>2️⃣ Apunta a la copa y anota el %<br>3️⃣ Apunta a la base y anota el %<br>4️⃣ Haz la cuenta</div>
+  <div class="card narrow"><div class="lab">⛰️ Terreno</div><div class="row" id="terr"><button data-v="0">Llano</button><button data-v="1">Árbol arriba</button><button data-v="-1">Árbol abajo</button></div>
+  <div id="slopeBox"><div class="lab">Pendiente</div><div class="row" id="ang"><button data-v="10">10°</button><button data-v="20">20°</button><button data-v="30">30°</button></div>
+  <div class="msg" style="background:#ffedd5">👣 En cuesta: cinta por el suelo<br>✖️ Multiplica por el coseno</div></div></div>
+  <div id="sim"></div>
+  <div class="card narrow"><button class="main" id="save"></button><div id="calc"></div>
+  <div class="lab">🌲 Cambia el árbol: <span id="hl"></span> m</div><input id="hgt" type="range" min="8" max="18" step="1" value="${o.H}"></div>`;
+  const R=o.rec;
+  const need=()=>o.slope&&o.tape==='g';
+  function ui(){
+    o.slope=o.terr*o.ang;
+    [['terr','terr'],['ang','ang']].forEach(([id,k])=>document.querySelectorAll(`#${id} button`).forEach(b=>b.classList.toggle('on',b.dataset.v===String(o[k]))));
+    $('#slopeBox').style.display=o.terr?'block':'none'; $('#hl').textContent=o.H;
+    const w=onWhat(o), b=$('#save'), usable=w&&(w!=='mark'||need());
+    b.disabled=!usable; b.textContent=usable?`📝 Anotar ${w==='top'?'la copa':w==='base'?'la base':'la pendiente'}`:'📝 Apunta para anotar';
+    let t=`<div class="calc">✍️ Distancia: ${o.dist} m<br>Copa: ${R.top===undefined?'—':sg(R.top)+' %'}<br>Base: ${R.base===undefined?'—':sg(R.base)+' %'}${need()?`<br>Banda roja: ${R.ang===undefined?'— (mira GRADOS)':sg(R.ang)+'°'}`:''}</div>`;
+    if(R.top!==undefined&&R.base!==undefined&&(!need()||R.ang!==undefined)){
+      const dif=(R.top>=0)!==(R.base>=0), tot=Math.abs(R.top-R.base);
+      t+=`<div class="calc">${dif?'➕ Signos distintos: SUMA':'➖ Signos iguales: RESTA'}<br>${Math.abs(R.top)} ${dif?'+':'−'} ${Math.abs(R.base)} = ${tot} %</div>`;
+      let D=o.dist;
+      if(need()){const c=Math.cos(R.ang*RAD);D=o.dist*c;t+=`<div class="calc">👣 Distancia corregida<br>${o.dist} × cos ${Math.abs(R.ang)}° (${c.toFixed(3).replace('.',',')}) = ${fmt(D)} m</div>`}
+      const h=D*tot/100;
+      t+=`<div class="msg ${Math.abs(h-o.H)<=0.4?'ok':'bad'}">🌲 ${fmt(D)} × ${tot} ÷ 100 = ${fmt(h)} m<br>Árbol real: ${fmt(o.H)} m</div>`;
+      if(need()) t+=`<div class="msg bad">Sin usar el coseno saldría ${fmt(o.dist*tot/100)} m ❌</div>`;
+    }
+    $('#calc').innerHTML=t;
+  }
+  o.slope=o.terr*o.ang;
+  let draw=()=>{};
+  draw=sim($('#sim'),o,true,ui,()=>{for(const k in R) delete R[k]});
+  const reset=()=>{for(const k in R) delete R[k]; o.aim=0; o.slope=o.terr*o.ang; draw()};
+  ['terr','ang'].forEach(id=>document.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{o[id]=+b.dataset.v;reset()}));
+  $('#hgt').oninput=e=>{o.H=+e.target.value;reset()};
+  $('#save').onclick=()=>{const w=onWhat(o); if(w==='mark') R.ang=Math.round(deg(o.aim)); else if(w) R[w]=o.aim; ui()};
+}
+
+/* ---------- Ampliación voluntaria: Suunto de 15 y 20 m ---------- */
+function extra(){
+  const o=S.x, R=o.rec;
+  $('#main').innerHTML=`<div class="msg opt narrow">⭐ Voluntario · Sin nota · Solo para curiosear</div>
+  <div class="card narrow"><b>Hay otros Suunto con escalas de 15 m y 20 m.</b><br>Dan <b>metros</b> directamente.
+  <div class="msg info">1️⃣ Ponte JUSTO a 15 o a 20 m<br>2️⃣ Lee SU columna: copa y base<br>3️⃣ Suma o resta. ¡Ya está!</div></div>
+  <div class="card narrow"><div class="lab">📏 Distancia</div><div class="row" id="xd"><button data-v="15">15 m</button><button data-v="20">20 m</button></div>
+  <div class="lab">⛰️ Terreno</div><div class="row" id="xt"><button data-v="0">Llano</button><button data-v="20">Árbol arriba</button><button data-v="-20">Árbol abajo</button></div>
+  <div id="xnote"></div></div>
+  <div id="sim"></div>
+  <div class="card narrow"><button class="main" id="save"></button><div id="calc"></div>
+  <div class="lab">🌲 Cambia el árbol: <span id="hl"></span> m</div><input id="hgt" type="range" min="8" max="18" step="1" value="${o.H}"></div>`;
+  const val=p=>Math.round(o.dist*p/10)/10, txt=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
+  function ui(){
+    document.querySelectorAll('#xd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===o.dist));
+    document.querySelectorAll('#xt button').forEach(b=>b.classList.toggle('on',+b.dataset.v===o.slope));
+    $('#hl').textContent=o.H;
+    $('#xnote').innerHTML=o.slope?'<div class="msg info">Pendiente de 20°: cinta por el suelo<br>Al final: resultado × coseno</div>':'';
+    const w=onWhat(o), b=$('#save'); b.disabled=!w; b.textContent=w?`📝 Anotar ${w==='top'?'la copa':'la base'}`:'📝 Apunta para anotar';
+    let t=`<div class="calc">Columna de ${o.dist} m<br>Copa: ${R.top===undefined?'—':txt(val(R.top))+' m'}<br>Base: ${R.base===undefined?'—':txt(val(R.base))+' m'}</div>`;
+    if(R.top!==undefined&&R.base!==undefined){
+      const a=val(R.top), c=val(R.base), dif=(a>=0)!==(c>=0), sum=Math.abs(a-c), k=o.slope?Math.cos(o.slope*RAD):1, h=sum*k;
+      t+=`<div class="calc">${dif?'➕ Signos distintos: SUMA':'➖ Signos iguales: RESTA'}<br>${fmt(Math.abs(a))} ${dif?'+':'−'} ${fmt(Math.abs(c))} = ${fmt(sum)}</div>${o.slope?`<div class="calc">👣 ${fmt(sum)} × cos 20° (0,940) = ${fmt(h)} m</div>`:''}
+      <div class="msg ${Math.abs(h-o.H)<=0.4?'ok':'bad'}">🌲 Altura: ${fmt(h)} m${o.slope?'':' · sin multiplicar'}<br>Árbol real: ${fmt(o.H)} m</div>`;
+    }
+    $('#calc').innerHTML=t;
+  }
+  const draw=sim($('#sim'),o,true,ui);
+  const reset=()=>{delete R.top;delete R.base;o.aim=0;draw()};
+  document.querySelectorAll('#xd button').forEach(b=>b.onclick=()=>{o.dist=+b.dataset.v;reset()});
+  document.querySelectorAll('#xt button').forEach(b=>b.onclick=()=>{o.slope=+b.dataset.v;o.tape=o.slope?'g':'h';reset()});
+  $('#hgt').oninput=e=>{o.H=+e.target.value;reset()};
+  $('#save').onclick=()=>{const w=onWhat(o); if(w){R[w]=o.aim;ui()}};
+}
+
+/* ---------- Retos ---------- */
+const NAMES=['El aparato','En llano','Árbol arriba','Árbol abajo','Preguntas finales'];
+const TIPS=['Derecha = porcentaje. Mide tu distancia y anótala.','Signos distintos: suma. Distancia × % ÷ 100.','Signos iguales: resta. Por el suelo: distancia × coseno.','Por el suelo: primero distancia × coseno.','Repasa la regla de los signos y el coseno.'];
+function trees(){
+  const n=+S.num||1, pick=(l,k)=>l[(n+k)%l.length];
+  return [{H:pick([10,11,12,13,14],0),slope:0,dist:12,tape:'h'},
+          {H:pick([9,11,13,15],1),slope:15,dist:12,tape:'g'},
+          {H:pick([10,12,14],2),slope:-25,dist:12,tape:'g'}];
+}
+const stars=n=>'★'.repeat(n)+'☆'.repeat(4-n);
+function done(r){
+  S.res.push(r); S.step++; S.cur=null;
+  $('#main').innerHTML=`<div class="card narrow"><div class="big">${stars(r.stars)}</div><div class="msg ${r.stars===4?'ok':'bad'}">${esc(r.text)}</div><button class="main" id="go">${S.step<5?'Siguiente reto ➡️':'Ver mi nota 🏁'}</button></div>`;
+  window.scrollTo(0,0);
+  $('#go').onclick=()=>{render();window.scrollTo(0,0)};
+}
+function quiz(title,qs){
+  $('#main').innerHTML=`<div class="card narrow"><div class="big">${title}</div>${qs.map((q,i)=>`<label>${q.q}</label><div class="col" data-q="${i}">${q.o.map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div>`).join('')}<button class="main" id="ok" disabled>Confirmar</button></div>`;
+  const ans=[];
+  document.querySelectorAll('[data-q] button').forEach(b=>b.onclick=()=>{const p=b.parentNode;ans[+p.dataset.q]=+b.dataset.j;p.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#ok').disabled=ans.filter(x=>x!==undefined).length<qs.length});
+  $('#ok').onclick=()=>{const n=qs.filter((q,i)=>ans[i]===q.c).length;done({stars:[1,2,4][n],text:`${n} de ${qs.length} correctas`,detail:qs.map((q,i)=>`${ans[i]===q.c?'bien':'mal'}: ${q.o[ans[i]]}`).join(' / ')})};
+}
+function field(id,label,signed){
+  return `<label for="${id}">${label}</label>${signed?`<div class="sig"><button id="${id}S" aria-label="Cambiar signo">+</button><input type="text" id="${id}" inputmode="numeric"></div>`:`<input type="text" id="${id}" inputmode="decimal">`}`;
+}
+function reto(){
+  if(!S.started){
+    $('#main').innerHTML=`<div class="narrow"><div class="steps">🎯 5 retos · sin tiempo · ten calculadora<br>1️⃣ Pon tus datos<br>2️⃣ Haz los retos<br>3️⃣ Envía tu nota</div>
+    <div class="card"><label>Nombre y apellidos</label><input type="text" id="n" value="${esc(S.name)}"><label>Grupo</label><input type="text" id="g" value="${esc(S.group)}"><label>Número de lista</label><input type="number" id="num" min="1" max="60" value="${esc(S.num)}"><div id="err"></div><button class="main" id="start">Empezar 🚀</button></div>
+    <div class="msg info">Altura: ± 0,5 m = ★★★★ · ± 1 m = ★★★ · ± 2 m = ★★ · más = ★</div></div>`;
+    $('#start').onclick=()=>{S.name=$('#n').value.trim();S.group=$('#g').value.trim();S.num=$('#num').value.trim();
+      if(S.name.length<3||!S.group||!(+S.num>=1&&+S.num<=60)){$('#err').innerHTML='<div class="msg bad">Rellena las 3 casillas</div>';return}
+      S.started=true;render();window.scrollTo(0,0)};
+    return;
+  }
+  if(S.step===0) return quiz('Reto 1 · 🧭 El aparato',[
+    {q:'¿Qué escala está a la DERECHA?',o:['Grados','Porcentaje'],c:1},
+    {q:'¿Y la distancia al árbol?',o:['No hace falta medirla','Fija, medida y anotada'],c:1}]);
+  if(S.step<4){
+    if(!S.cur) S.cur={...trees()[S.step-1],aim:0,v:{},neg:{}};
+    const o=S.cur, g4=o.tape==='g';
+    $('#main').innerHTML=`<div class="card narrow"><b>Reto ${S.step+1} · ${NAMES[S.step]}</b><br>1️⃣ Elige tu distancia y anótala<br>2️⃣ Lee copa y base · 3️⃣ Calcula${g4?'<br>👣 Cinta POR EL SUELO: distancia × coseno':''}</div><div id="sim"></div>
+    <div class="card narrow">${field('dis','📏 Distancia anotada (m)')}${g4?field('ang','🔴 Banda roja (GRADOS, sin signo)'):''}${field('top','🔼 Copa (%)',1)}${field('bas','🔽 Base (%)',1)}${g4?`<div class="calc">Distancia × coseno</div>${cosTable()}`:''}${field('val','🌲 Altura del árbol (m)')}<div id="err"></div><button class="main" id="ok">Confirmar</button></div>`;
+    sim($('#sim'),o,false);
+    const ids=['dis','top','bas','val'].concat(g4?['ang']:[]);
+    ids.forEach(id=>{const el=$('#'+id);el.value=o.v[id]||'';el.oninput=()=>o.v[id]=el.value;
+      const b=$('#'+id+'S'); if(b){const show=()=>b.textContent=o.neg[id]?'−':'+';show();b.onclick=()=>{o.neg[id]=!o.neg[id];show()}}});
+    $('#ok').onclick=()=>{
+      const num=id=>{const raw=$('#'+id).value.trim().replace(',','.').replace('−','-');let v=parseFloat(raw);
+        if(id==='top'||id==='bas'){v=(o.neg[id]||v<0)?-Math.abs(v):v}return v};
+      const v={}; ids.forEach(id=>v[id]=num(id));
+      if(ids.some(id=>!isFinite(v[id]))){$('#err').innerHTML='<div class="msg bad">Rellena todas las casillas</div>';return}
+      const g=geom(o), e=Math.abs(v.val-o.H); let st=e<=0.5?4:e<=1?3:e<=2?2:1, why='';
+      const bad=(x,t)=>Math.abs(x-t)>2;
+      if(st<4){
+        if(bad(v.top,g.top)||bad(v.bas,g.base)){
+          if(!bad(Math.abs(v.top),Math.abs(g.top))&&!bad(Math.abs(v.bas),Math.abs(g.base))) why='revisa los signos + y −';
+          else if(!bad(v.top,deg(g.top))||!bad(v.bas,deg(g.base))) why='has leído GRADOS: usa la escala %';
+          else why='revisa la lectura de copa y base';
+        } else if(Math.abs(v.dis-o.dist)>0.5) why='anota bien tu distancia';
+        else why='revisa la cuenta';
+      }
+      if(g4&&Math.abs(v.val-o.dist*Math.abs(v.top-v.bas)/100)<=0.3){st=Math.min(st,2);why='falta multiplicar por el coseno'}
+      const real=`copa ${sg(Math.round(g.top))} %, base ${sg(Math.round(g.base))} %${g4?`, banda ${Math.abs(o.slope)}°`:''}`;
+      done({stars:st,text:`Real: ${o.H} m · Tú: ${fmt(v.val)} m · Lecturas correctas: ${real}`+(why?' · '+why:''),
+        detail:`real ${o.H} resp ${fmt(v.val)} dist ${v.dis} copa ${v.top} base ${v.bas}${g4?' ang '+v.ang:''}`,fail:why})};
+    return;
+  }
+  if(S.step===4) return quiz('Reto 5 · 🧠 Para terminar',[
+    {q:'Copa +70 % y base −10 %. ¿Qué haces?',o:['Sumar: 80 %','Restar: 60 %'],c:0},
+    {q:'Mides POR EL SUELO en una cuesta. ¿Qué falta?',o:['Nada','Multiplicar por el coseno'],c:1}]);
+  informe();
+}
+function informe(){
+  const R=S.res,total=R.reduce((a,r)=>a+r.stars,0),nota=Math.round((total-5)/15*100)/10;
+  const medal=total>=18?'🥇':total>=14?'🥈':total>=10?'🥉':'🌱';
+  const good=NAMES.filter((n,i)=>R[i].stars===4), bad=R.map((r,i)=>({r,i})).filter(x=>x.r.stars<4);
+  const bien=good.length?'Dominas: '+good.join(', ')+'.':'Has terminado todos los retos.';
+  const mejorar=bad.length?bad.map(x=>`${NAMES[x.i]}: ${x.r.fail?x.r.fail+'. ':''}${TIPS[x.i]}`).join('\n'):'Pruébalo en el monte con el aparato real.';
+  const texto=`SUUNTO PM-5\n${S.name} · ${S.group} · nº ${S.num}\nNOTA: ${fmt(nota)} / 10 (${total}/20) ${medal}\n\n${R.map((r,i)=>`${NAMES[i]}: ${r.stars}/4 (${r.detail})`).join('\n')}\n\nLo que hiciste bien: ${bien}\nQué mejorar:\n${mejorar}`;
+  $('#main').innerHTML=`<div class="narrow"><div class="card"><div class="big">${medal} ${fmt(nota)} / 10</div></div>
+  <div class="card">${R.map((r,i)=>`<div class="msg ${r.stars===4?'ok':'bad'}">${NAMES[i]} ${stars(r.stars)}${r.stars<4?`<br>${TIPS[i]}`:''}</div>`).join('')}</div>
+  <button class="main" id="send">📤 Enviar a mi profesor</button><button class="main" id="copy">📋 Copiar mi entrega</button><div id="st"></div><textarea id="txt" rows="6" readonly style="width:100%">${esc(texto)}</textarea></div>`;
+  $('#copy').onclick=()=>{$('#txt').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}$('#st').innerHTML=ok?'<div class="msg ok">Copiado ✅</div>':'<div class="msg bad">Mantén pulsado el cuadro y copia</div>'};
+  const b=$('#send');b.disabled=S.sent;
+  b.onclick=()=>{b.disabled=true;
+    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({instrumento:'Suunto PM-5',nombre:S.name,grupo:S.group,lista:S.num,nota,total,medalla:medal,r:R.map(r=>r.stars),datos:texto,informe:texto})})
+    .then(()=>{S.sent=true;$('#st').innerHTML='<div class="msg ok">Enviado ✅</div>'})
+    .catch(()=>{b.disabled=false;$('#st').innerHTML='<div class="msg bad">Sin conexión. Prueba otra vez</div>'})};
+}
+function render(){
+  $('#nav').innerHTML=['🔬 Explorar','🎯 Reto','⭐ 15 y 20 m (voluntario)'].map((t,i)=>`<button class="${i===S.tab?'on':''}" data-i="${i}">${t}</button>`).join('');
+  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{S.tab=+b.dataset.i;render();window.scrollTo(0,0)});
+  if(S.tab===0) explora(); else if(S.tab===1) reto(); else extra();
+}
+render();
+</script>
+</body>
+</html>

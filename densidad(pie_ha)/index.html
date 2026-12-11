@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Densidad Forestal (pies/ha) · 2º ACMN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f7f2;
+      --surface: #ffffff;
+      --text: #1b2a1f;
+      --muted: #4b5d50;
+      --border: #d5e0d4;
+      --primary: #1f6f43;
+      --primary-dark: #155231;
+      /* Código de colores de cada magnitud */
+      --c-pies: #15803d;
+      --c-radio: #ea580c;
+      --c-diam: #7c3aed;
+      --c-base: #2563eb;
+      --c-altura: #0d9488;
+      --c-area: #059669;
+      --c-ha: #b45309;
+      --c-dens: #be185d;
+      --ok-bg: #e6fcf5;
+      --ok-text: #087f5b;
+      --err-bg: #fff5f5;
+      --err-text: #c92a2a;
+      --warn-bg: #fff9db;
+      --warn-text: #8a5300;
+      --radius: 16px;
+      --shadow: 0 6px 20px rgba(20, 50, 30, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; overflow-x: hidden; }
+    body {
+      font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      font-size: 16px;
+    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 12px; }
+    button { font-family: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
+
+    /* ---------- Cabecera ---------- */
+    header {
+      background: linear-gradient(135deg, #1b5e3a, #2d7a4d);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+    }
+    .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .head-row > * { min-width: 0; }
+    header h1 { margin: 0; font-size: clamp(1.2rem, 2.4vw, 1.7rem); font-weight: 800; }
+    header p { margin: 2px 0 0; font-size: 0.92rem; opacity: 0.92; }
+    .head-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-voice {
+      background: #fff; color: var(--primary-dark); border: none; border-radius: 999px;
+      padding: 7px 14px; font-weight: 700; font-size: 0.88rem; cursor: pointer; white-space: nowrap;
+    }
+    .btn-voice.off { background: rgba(255,255,255,0.25); color: #fff; }
+    .reminders { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2); }
+    .reminders span {
+      background: rgba(10, 45, 25, 0.55); border: 1.5px solid rgba(255,255,255,0.35);
+      padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; white-space: nowrap;
+    }
+    .reminders b { color: #ffd43b; }
+    .reminders .pink b { color: #fbcfe8; }
+
+    /* ---------- Pestañas ---------- */
+    .mode-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    .mode-tab {
+      border: 2px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 12px 10px; border-radius: var(--radius); font-size: 1.02rem; font-weight: 700;
+      cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.04); min-width: 0; overflow-wrap: anywhere;
+    }
+    .mode-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: var(--shadow); }
+    .mode-tab.final { border-color: #f08c00; }
+    .mode-tab.final.active { background: #e67700; border-color: #e67700; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .howto { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .howto span { background: #fff; border: 2px solid var(--border); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 0.93rem; }
+
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 14px; align-items: start; }
+    .grid-2 > * { min-width: 0; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+
+    .card {
+      background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow); min-width: 0; overflow-wrap: anywhere;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.15rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .card + .card { margin-top: 14px; }
+
+    /* Etiquetas de magnitudes */
+    .tag { display: inline-block; padding: 2px 9px; border-radius: 8px; font-weight: 800; font-size: 0.9rem; white-space: nowrap; }
+    .tag-pies { background: #dcfce7; color: #166534; border: 1.5px solid #86efac; }
+    .tag-radio { background: #ffedd5; color: #c2410c; border: 1.5px solid #fdba74; }
+    .tag-diam { background: #f3e8ff; color: #6d28d9; border: 1.5px solid #c4b5fd; }
+    .tag-base { background: #dbeafe; color: #1d4ed8; border: 1.5px solid #93c5fd; }
+    .tag-altura { background: #ccfbf1; color: #0f766e; border: 1.5px solid #5eead4; }
+    .tag-area { background: #d1fae5; color: #047857; border: 1.5px solid #6ee7b7; }
+    .tag-ha { background: #fef3c7; color: #b45309; border: 1.5px solid #fcd34d; }
+    .tag-dens { background: #fce7f3; color: #9d174d; border: 1.5px solid #f9a8d4; }
+    .t-pies { color: var(--c-pies); } .t-radio { color: var(--c-radio); } .t-diam { color: var(--c-diam); }
+    .t-base { color: var(--c-base); } .t-altura { color: var(--c-altura); } .t-area { color: var(--c-area); }
+    .t-ha { color: var(--c-ha); } .t-dens { color: var(--c-dens); }
+
+    /* ---------- Explora ---------- */
+    .type-selector { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 700px) { .type-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .type-btn {
+      border: 2px solid var(--border); background: #f9fbf8; border-radius: 12px; padding: 10px;
+      font-size: 0.95rem; font-weight: 700; color: var(--text); cursor: pointer; text-align: left;
+    }
+    .type-btn.active { border-color: var(--primary); background: #e8f5ee; color: var(--primary-dark); box-shadow: 0 0 0 3px #c5e0cd; }
+
+    .control-group { background: #f8faf7; border: 2px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+    .control-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+    .control-header .val { font-size: 1.12rem; font-weight: 800; white-space: nowrap; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .step-btn {
+      width: 44px; height: 44px; flex: 0 0 auto; border-radius: 10px; border: 2px solid var(--border);
+      background: #fff; font-size: 1.35rem; font-weight: 800; cursor: pointer; color: var(--text);
+    }
+    .step-btn:hover { background: #edf5ef; }
+    input[type="range"] { flex: 1; min-width: 0; height: 28px; cursor: pointer; accent-color: var(--primary); }
+    .ctl-pies input[type="range"] { accent-color: var(--c-pies); }
+    .ctl-m2 input[type="range"] { accent-color: var(--c-area); }
+    .ctl-r input[type="range"] { accent-color: var(--c-radio); }
+    .ctl-d input[type="range"] { accent-color: var(--c-diam); }
+    .ctl-b input[type="range"] { accent-color: var(--c-base); }
+    .ctl-h input[type="range"] { accent-color: var(--c-altura); }
+
+    .svg-box {
+      background-color: #eef6ef;
+      background-image: linear-gradient(to right, rgba(21,82,49,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(21,82,49,0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 2px solid #c5e0cd; border-radius: 14px; padding: 6px;
+      display: flex; justify-content: center; align-items: center;
+    }
+    .svg-box svg { display: block; width: 100%; max-width: 440px; height: auto; }
+
+    .steps-box { display: flex; flex-direction: column; gap: 10px; }
+    .step-card { border-radius: 12px; padding: 10px 12px; }
+    .step-card .st { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 3px; }
+    .sc-area { background: #ecfdf5; border-left: 6px solid var(--c-area); }
+    .sc-area .st { color: var(--c-area); }
+    .sc-ha { background: #fffbeb; border: 2px solid #fcd34d; }
+    .sc-ha .st { color: var(--c-ha); }
+    .sc-ha .big { font-size: 1.12rem; font-weight: 800; }
+    .sc-dens { background: #fdf2f8; border-left: 6px solid var(--c-dens); }
+    .sc-dens .st { color: var(--c-dens); }
+    .dens-banner { background: linear-gradient(90deg, #fdf2f8, #fff1f2); border: 2px solid var(--c-dens); border-radius: 14px; padding: 14px; text-align: center; }
+    .dens-banner .main-val { font-size: 1.9rem; font-weight: 800; color: var(--c-dens); }
+    .cat { display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; border: 1.5px solid; }
+    .cat-1 { background: #e0f2fe; color: #075985; border-color: #7dd3fc; }
+    .cat-2 { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+    .cat-3 { background: #dcfce7; color: #166534; border-color: #86efac; }
+    .cat-4 { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+    .cat-5 { background: #ffe4e6; color: #9f1239; border-color: #fda4af; }
+
+    /* ---------- Practica / Reto ---------- */
+    .filters-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .filters-bar > * { min-width: 0; max-width: 100%; }
+    select, .answer-input, .text-input {
+      font-family: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 12px;
+      border: 2px solid var(--border); background: #fff; color: var(--text); max-width: 100%;
+    }
+    .seg { display: inline-flex; background: #eef1ee; padding: 3px; border-radius: 12px; gap: 3px; flex-wrap: wrap; }
+    .seg button { border: none; background: transparent; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+    .seg button.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+
+    .btn { border: none; border-radius: 12px; padding: 11px 16px; font-size: 0.98rem; font-weight: 700; cursor: pointer; }
+    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-orange { background: #e67700; color: #fff; }
+    .btn-secondary { background: #e9ecef; color: var(--text); }
+    .btn-warn { background: #fff3bf; color: #7c4d00; border: 2px solid #ffe066; }
+    .btn-area { background: var(--c-area); color: #fff; }
+    .btn-ha { background: var(--c-ha); color: #fff; }
+    .btn-dens { background: var(--c-dens); color: #fff; }
+    .btn-link { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 0.9rem; padding: 6px; }
+    .btn-small { padding: 6px 12px; font-size: 0.85rem; }
+    .btn-big { padding: 14px 22px; font-size: 1.08rem; }
+
+    .ch-tag { display: inline-block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: #e2f0e6; color: var(--primary-dark); }
+    .challenge-prompt { background: #f2f8f3; border: 2px solid #c3dec8; border-radius: 14px; padding: 14px; font-size: 1.06rem; margin: 10px 0 12px; }
+
+    .gstep { border-radius: 14px; padding: 10px 12px; margin-top: 10px; border: 2px solid; }
+    .gstep.area { border-color: #a7f3d0; background: #f0fdf7; }
+    .gstep.ha { border-color: #fde68a; background: #fffcf0; }
+    .gstep.dens { border-color: #fbcfe8; background: #fff7fb; }
+    .gstep.locked { opacity: 0.55; }
+    .gstep label { display: block; font-weight: 700; margin-bottom: 6px; }
+    .gstep .small-note { font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+    .answer-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .answer-wrap { flex: 1 1 170px; min-width: 0; position: relative; }
+    .answer-input { width: 100%; font-size: 1.18rem; font-weight: 700; padding-right: 74px; }
+    .answer-unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 800; color: var(--muted); pointer-events: none; font-size: 0.95rem; }
+    .answer-input.active-input { border-color: #ffd43b; box-shadow: 0 0 0 3px #fff3bf; }
+    .mark { font-weight: 800; font-size: 0.95rem; margin-top: 6px; }
+    .mark.ok { color: var(--ok-text); }
+    .mark.bad { color: var(--err-text); }
+
+    .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-weight: 600; display: none; }
+    .feedback.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 2px solid #63e6be; }
+    .feedback.err { display: block; background: var(--err-bg); color: var(--err-text); border: 2px solid #ffa8a8; }
+    .feedback.hint { display: block; background: var(--warn-bg); color: var(--warn-text); border: 2px solid #ffe066; }
+    .feedback .stars { font-size: 1.4rem; letter-spacing: 2px; }
+    .hint-box { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .hint-box div { border-radius: 10px; padding: 8px 12px; font-size: 0.95rem; }
+    .h1c { background: #ecfdf5; border: 1.5px solid #a7f3d0; }
+    .h2c { background: #fffbeb; border: 1.5px solid #fde68a; }
+    .h3c { background: #fdf2f8; border: 1.5px solid #fbcfe8; }
+    .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 2px solid #f0f3ef; }
+    .row-btns .push { margin-left: auto; }
+
+    .score-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .score-pill { background: #fff; border: 2px solid var(--border); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 0.95rem; }
+    .medals { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .medal { padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; background: #e9ecef; color: #6c757d; }
+    .medal.unlocked { background: #fff3bf; color: #7c4d00; border: 2px solid #fcc419; }
+
+    /* ---------- Calculadora ---------- */
+    .calc-box { background: #f8faf7; border: 2px solid var(--border); border-radius: 14px; padding: 12px; }
+    .calc-display {
+      width: 100%; background: #0f3d24; color: #b2f2bb; font-family: ui-monospace, Consolas, monospace;
+      font-size: 1.35rem; text-align: right; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+      min-height: 48px; overflow-x: auto; white-space: nowrap;
+    }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .calc-btn { padding: 11px 4px; border-radius: 10px; border: 2px solid var(--border); background: #fff; font-size: 1.1rem; font-weight: 700; cursor: pointer; color: var(--text); }
+    .calc-btn:hover { background: #edf5ef; }
+    .calc-btn.op { background: #e8f0fe; color: #1e40af; }
+    .calc-btn.clr { background: #ffe3e3; color: #c92a2a; }
+    .calc-btn.pi { background: #fff3bf; color: #7c4d00; border-color: #ffd43b; font-size: 0.95rem; }
+    .calc-btn.ha { background: #ffe8a3; color: #6b3a00; border-color: #fab005; font-size: 0.95rem; }
+    .calc-btn.eq { background: var(--primary); color: #fff; border-color: var(--primary); grid-column: span 2; }
+    .calc-use { width: 100%; margin-top: 8px; }
+
+    .chuleta { margin-top: 12px; background: #fff9db; border: 2px solid #ffe066; border-radius: 14px; padding: 10px 14px; }
+    .chuleta h3 { margin: 0 0 6px; font-size: 1rem; }
+    .chuleta ul { margin: 0; padding-left: 18px; }
+    .chuleta li { margin: 2px 0; }
+
+    /* ---------- Reto final ---------- */
+    .steps3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
+    .steps3 div { background: #f8faf7; border: 2px solid var(--border); border-radius: 12px; padding: 10px; font-weight: 600; }
+    .steps3 b { display: block; font-size: 1.4rem; }
+    @media (max-width: 620px) { .steps3 { grid-template-columns: minmax(0, 1fr); } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { border-bottom: 2px solid #edf2ec; padding: 7px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th { background: #f2f8f3; font-weight: 800; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    .form-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin: 12px 0; }
+    .form-grid label { font-weight: 700; display: block; margin-bottom: 4px; }
+    .form-grid .text-input, .form-grid select { width: 100%; font-size: 1.1rem; }
+    @media (max-width: 620px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
+    .form-msg { color: var(--err-text); font-weight: 700; min-height: 1.4em; }
+    .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 800; }
+    .dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; background: #e9ecef; color: #6c757d; border: 2px solid transparent; }
+    .dot.now { border-color: #e67700; background: #fff3bf; color: #7c4d00; }
+    .dot.s4 { background: #2b8a3e; color: #fff; }
+    .dot.s3 { background: #94d82d; color: #1b2a1f; }
+    .dot.s2 { background: #fcc419; color: #1b2a1f; }
+    .dot.s1 { background: #fa5252; color: #fff; }
+    .who { margin-left: auto; font-weight: 600; color: var(--muted); font-size: 0.92rem; }
+    .nota-box { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: #e8f5ee; border: 3px solid #2b8a3e; border-radius: 18px; padding: 16px; }
+    .nota-box .medalla { font-size: 3.4rem; line-height: 1; }
+    .nota-box .nota { font-size: 2.2rem; font-weight: 800; color: var(--primary-dark); }
+    .nota-box .sub { color: var(--muted); font-weight: 600; }
+    .fb-block { border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
+    .fb-good { background: var(--ok-bg); border: 2px solid #63e6be; }
+    .fb-bad { background: var(--warn-bg); border: 2px solid #ffe066; }
+    .fb-block ul { margin: 4px 0 0; padding-left: 20px; }
+    .send-box { margin-top: 14px; background: #f8faf7; border: 2px dashed #b7ccb5; border-radius: 14px; padding: 14px; text-align: center; }
+    .send-status { margin-top: 8px; font-weight: 700; }
+    .send-status.ok { color: var(--ok-text); }
+    .send-status.err { color: var(--err-text); }
+    .small { font-size: 0.88rem; color: var(--muted); }
+
+    @media (max-width: 560px) {
+      .app { padding: 8px; }
+      header { padding: 10px 12px; }
+      header p { font-size: 0.8rem; }
+      .btn-voice, .reminders span { font-size: 0.8rem; padding: 4px 10px; }
+      .howto span { font-size: 0.82rem; padding: 4px 10px; }
+      .card { padding: 12px; }
+      .score-pill { font-size: 0.85rem; padding: 4px 10px; }
+      .mode-tab { font-size: 0.9rem; padding: 10px 6px; }
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="head-row">
+        <div>
+          <h1>🌲 Simulador de Densidad Forestal (pies/ha)</h1>
+          <p>2º Aprovechamiento y Conservación del Medio Natural (ACMN)</p>
+        </div>
+        <div class="head-btns">
+          <button class="btn-voice" id="btnReadHeader" type="button">🔊 Leer ayuda</button>
+          <button class="btn-voice" id="btnVoiceToggle" type="button" aria-pressed="true">🗣️ Voz automática: Sí</button>
+        </div>
+      </div>
+      <div class="reminders">
+        <span>π = <b>3,14</b></span>
+        <span>1 ha = <b>10.000 m²</b></span>
+        <span class="pink">Densidad = <b>pies ÷ ha</b></span>
+      </div>
+    </header>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tabExplore" type="button" role="tab" aria-selected="true">🔍 1. Explora</button>
+      <button class="mode-tab" id="tabPractice" type="button" role="tab" aria-selected="false">🎯 2. Practica</button>
+      <button class="mode-tab final" id="tabFinal" type="button" role="tab" aria-selected="false">🏁 3. Reto final (nota)</button>
+    </div>
+
+    <!-- ===================== 1. EXPLORA ===================== -->
+    <section class="panel active" id="panelExplore" role="tabpanel">
+      <div class="howto"><span>1️⃣ Elige los datos de la parcela</span><span>2️⃣ Cambia los pies y las medidas</span><span>3️⃣ Mira los 3 pasos y la densidad</span></div>
+      <div class="card">
+        <h2><span>Elige los datos de partida de la parcela</span></h2>
+        <div class="type-selector">
+          <button class="type-btn active" data-type="direct" type="button">📐 Superficie dada (m²)</button>
+          <button class="type-btn" data-type="circle_r" type="button">🟠 Circular (Radio)</button>
+          <button class="type-btn" data-type="circle_d" type="button">🟣 Circular (Diámetro)</button>
+          <button class="type-btn" data-type="rectangle" type="button">🔵 Rectangular (b y h)</button>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card">
+          <h2><span>Plano aéreo de la parcela</span><span class="tag tag-pies" id="simPiesBadge">🌲 20 pies</span></h2>
+          <div class="svg-box"><svg id="simSvg" viewBox="0 0 440 300" aria-label="Plano aéreo con árboles"></svg></div>
+          <div id="simControls"></div>
+        </div>
+        <div class="card">
+          <h2><span>Cálculo paso a paso</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakExplore" type="button">🔊 Leer pasos</button></h2>
+          <div class="steps-box" id="simSteps"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2. PRACTICA ===================== -->
+    <section class="panel" id="panelPractice" role="tabpanel">
+      <div class="howto"><span>1️⃣ Lee el reto</span><span>2️⃣ Calcula (tienes calculadora)</span><span>3️⃣ Comprueba. Sin nota: practica todo lo que quieras</span></div>
+      <div class="score-bar">
+        <div class="score-pill">✅ Aciertos: <span id="statHits">0</span></div>
+        <div class="score-pill">🔥 Racha: <span id="statStreak">0</span></div>
+        <div class="score-pill">📝 Intentos: <span id="statAttempts">0</span></div>
+      </div>
+      <div class="medals">
+        <span class="medal" id="medal1">🌱 3 aciertos · Auxiliar de Inventario</span>
+        <span class="medal" id="medal2">🌲 5 en racha · Técnico de Densidad</span>
+        <span class="medal" id="medal3">🏆 10 aciertos · Maestro/a Selvícola</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="filters-bar">
+            <select id="filterType" aria-label="Tipo de parcela">
+              <option value="all">Todas las parcelas</option>
+              <option value="direct">Superficie dada (m²)</option>
+              <option value="circle_r">Circular (Radio)</option>
+              <option value="circle_d">Circular (Diámetro)</option>
+              <option value="rectangle">Rectangular</option>
+            </select>
+            <div class="seg" role="group" aria-label="Nivel">
+              <button id="modeGuided" class="active" type="button">Guiado (3 pasos)</button>
+              <button id="modeDirect" type="button">Directo (pies/ha)</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+            <div><span class="ch-tag" id="chTag">Inventario</span><h2 style="margin:6px 0 0;" id="chTitle">Reto de densidad</h2></div>
+            <button class="btn btn-secondary btn-small" id="btnSpeakPractice" type="button">🔊 Escuchar</button>
+          </div>
+          <div class="challenge-prompt" id="chText"></div>
+          <div class="svg-box"><svg id="chSvg" viewBox="0 0 440 260" aria-label="Plano de la parcela del reto"></svg></div>
+
+          <div id="zoneGuided">
+            <div class="gstep area" id="pStep1">
+              <label for="pInpM2">Paso 1 · Calcula el <span class="tag tag-area">Área en m²</span></label>
+              <div class="answer-row">
+                <div class="answer-wrap"><input class="answer-input" id="pInpM2" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 314" /><span class="answer-unit">m²</span></div>
+                <button class="btn btn-area" id="pBtn1" type="button">Validar m²</button>
+              </div>
+            </div>
+            <div class="gstep ha locked" id="pStep2">
+              <label for="pInpHa">Paso 2 · Pasa a <span class="tag tag-ha">Hectáreas (ha)</span> <span class="small-note">(m² ÷ 10.000)</span></label>
+              <div class="answer-row">
+                <div class="answer-wrap"><input class="answer-input" id="pInpHa" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 0,0314" disabled /><span class="answer-unit">ha</span></div>
+                <button class="btn btn-ha" id="pBtn2" type="button" disabled>Validar ha</button>
+              </div>
+            </div>
+            <div class="gstep dens locked" id="pStep3">
+              <label for="pInpDens">Paso 3 · Calcula la <span class="tag tag-dens">Densidad (pies/ha)</span> <span class="small-note">(pies ÷ ha)</span></label>
+              <div class="answer-row">
+                <div class="answer-wrap"><input class="answer-input" id="pInpDens" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 636,9" disabled /><span class="answer-unit">pies/ha</span></div>
+                <button class="btn btn-dens" id="pBtn3" type="button" disabled>Comprobar</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="zoneDirect" class="hidden">
+            <div class="gstep dens">
+              <label for="pInpDensD">¿Cuál es la <span class="tag tag-dens">Densidad (pies/ha)</span> de esta parcela?</label>
+              <div class="answer-row">
+                <div class="answer-wrap"><input class="answer-input" id="pInpDensD" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 636,9" /><span class="answer-unit">pies/ha</span></div>
+                <button class="btn btn-dens" id="pBtnDirect" type="button">Comprobar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row-btns">
+            <button class="btn btn-warn" id="btnHint" type="button">💡 Pedir pista (1/3)</button>
+            <button class="btn btn-primary push" id="btnNewChallenge" type="button">🔄 Nuevo reto</button>
+          </div>
+          <div class="hint-box" id="hintBox"></div>
+          <div class="feedback" id="pFeedback" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <h2>🧮 Calculadora de apoyo</h2>
+          <p class="small" style="margin-top:0;">La tecla <strong>π</strong> pone 3,14 y <strong>÷10000</strong> pasa de m² a ha. El resultado va a la casilla marcada en amarillo.</p>
+          <div class="calc-box" id="calcPractice"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 3. RETO FINAL ===================== -->
+    <section class="panel" id="panelFinal" role="tabpanel">
+      <div id="finalStart">
+        <div class="card">
+          <h2><span>🏁 Reto final: tu nota (15 minutos)</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakFinalStart" type="button">🔊 Leer</button></h2>
+          <div class="steps3">
+            <div><b>1️⃣</b>Escribe tu nombre y tu número de lista.</div>
+            <div><b>2️⃣</b>Calcula la densidad de 5 parcelas. <u>Solo hay un intento</u> en cada una.</div>
+            <div><b>3️⃣</b>Mira tu nota y pulsa «Enviar a mi profesor».</div>
+          </div>
+          <div class="form-grid">
+            <div><label for="finalName">Nombre y apellidos</label>
+              <input class="text-input" id="finalName" type="text" autocomplete="off" maxlength="60" placeholder="Ejemplo: Lucía Martínez" /></div>
+            <div><label for="finalList">Nº de lista</label><select id="finalList"></select></div>
+          </div>
+          <div class="form-msg" id="finalFormMsg" aria-live="polite"></div>
+          <button class="btn btn-orange btn-big" id="btnStartFinal" type="button">▶️ Empezar el reto</button>
+        </div>
+        <div class="card">
+          <h2>📋 Así se puntúa</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Reto</th><th>Qué calculas</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>📐 Parcela con la superficie dada: m² → ha → pies/ha</td></tr>
+                <tr><td>2</td><td>🔵 Parcela rectangular: m² → ha → pies/ha</td></tr>
+                <tr><td>3</td><td>🟠 Parcela circular con el radio: m² → ha → pies/ha</td></tr>
+                <tr><td>4</td><td>🟣 Parcela circular con el diámetro: m² → ha → pies/ha</td></tr>
+                <tr><td>5</td><td>⚡ Nivel directo: solo escribes la densidad (pies/ha)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin:10px 0 4px;"><strong>Estrellas en cada reto:</strong> empiezas con ★ y ganas ★ por cada paso bien hecho:</p>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><td><span class="tag tag-area">Paso 1</span></td><td>Área en m²</td></tr>
+                <tr><td><span class="tag tag-ha">Paso 2</span></td><td>Hectáreas (m² ÷ 10.000, con 4 decimales)</td></tr>
+                <tr><td><span class="tag tag-dens">Paso 3</span></td><td>Densidad (pies ÷ ha)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small">Si un paso sale mal, los siguientes se corrigen con tu número: un fallo no te quita todo. En el reto 5 la densidad dice qué paso falló.</p>
+          <p class="small" style="margin-bottom:0;">Máximo 20 estrellas. Nota = (estrellas − 5) ÷ 15 × 10. 🥇 18 o más · 🥈 14 o más · 🥉 10 o más · 🌱 menos de 10.</p>
+        </div>
+      </div>
+
+      <div id="finalPlay" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="progress" id="finalProgress"></div>
+            <h2><span id="finalTitle">Reto 1 de 5</span>
+              <button class="btn btn-secondary btn-small" id="btnSpeakFinal" type="button">🔊 Leer reto</button></h2>
+            <div class="challenge-prompt" id="finalText" style="margin-top:0;"></div>
+            <div class="svg-box"><svg id="finalSvg" viewBox="0 0 440 260"></svg></div>
+
+            <div class="gstep area" id="fStep1">
+              <label for="fInpM2">Paso 1 · <span class="tag tag-area">Área en m²</span></label>
+              <div class="answer-wrap"><input class="answer-input" id="fInpM2" type="text" inputmode="decimal" autocomplete="off" /><span class="answer-unit">m²</span></div>
+              <div class="mark" id="fMark1"></div>
+            </div>
+            <div class="gstep ha" id="fStep2">
+              <label for="fInpHa">Paso 2 · <span class="tag tag-ha">Hectáreas (ha)</span> <span class="small-note">(m² ÷ 10.000)</span></label>
+              <div class="answer-wrap"><input class="answer-input" id="fInpHa" type="text" inputmode="decimal" autocomplete="off" /><span class="answer-unit">ha</span></div>
+              <div class="mark" id="fMark2"></div>
+            </div>
+            <div class="gstep dens" id="fStep3">
+              <label for="fInpDens">Paso 3 · <span class="tag tag-dens">Densidad (pies/ha)</span> <span class="small-note">(pies ÷ ha)</span></label>
+              <div class="answer-wrap"><input class="answer-input" id="fInpDens" type="text" inputmode="decimal" autocomplete="off" /><span class="answer-unit">pies/ha</span></div>
+              <div class="mark" id="fMark3"></div>
+            </div>
+
+            <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button class="btn btn-orange btn-big" id="btnFinalCheck" type="button">✔️ Comprobar</button>
+              <button class="btn-link" id="btnFinalSkip" type="button">No lo sé, pasar al siguiente</button>
+            </div>
+            <div class="feedback" id="finalFeedback" aria-live="polite"></div>
+            <div style="margin-top:12px;"><button class="btn btn-primary btn-big hidden" id="btnFinalNext" type="button">Siguiente reto ➡️</button></div>
+          </div>
+          <div class="card">
+            <h2>🧮 Calculadora</h2>
+            <p class="small" style="margin-top:0;">El resultado va a la casilla marcada en amarillo.</p>
+            <div class="calc-box" id="calcFinal"></div>
+            <div class="chuleta" id="finalChuleta">
+              <h3>📘 Fórmulas</h3>
+              <ul>
+                <li>🔵 Rectángulo: base × altura</li>
+                <li>🟠 Círculo: 3,14 × r × r</li>
+                <li>🟣 Si te dan el diámetro: r = d ÷ 2</li>
+                <li>🌉 De m² a ha: ÷ 10.000</li>
+                <li>🌲 Densidad: pies ÷ ha</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="finalResult" class="hidden">
+        <div class="card">
+          <h2><span>🏁 Tu resultado</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakResult" type="button">🔊 Leer</button></h2>
+          <div class="nota-box">
+            <div class="medalla" id="resMedal">🥈</div>
+            <div><div class="nota" id="resNota"></div><div class="sub" id="resSub"></div></div>
+          </div>
+          <div class="fb-block fb-good"><strong>✅ Lo que hiciste bien</strong><div id="resGood"></div></div>
+          <div class="fb-block fb-bad"><strong>🔧 Qué mejorar</strong><div id="resBad"></div></div>
+          <div class="send-box">
+            <div id="sendReady">
+              <button class="btn btn-orange btn-big" id="btnSend" type="button">📤 Enviar a mi profesor</button>
+              <div class="send-status" id="sendStatus" aria-live="polite"></div>
+            </div>
+            <div id="sendOff" class="hidden small">📸 El envío todavía no está activado. Haz una captura de pantalla de tu nota y entrégasela a tu profesor.</div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>🔎 Reto a reto</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Reto</th><th>Datos</th><th>Tus respuestas</th><th>Correcto</th><th>★</th></tr></thead>
+              <tbody id="resTable"></tbody>
+            </table>
+          </div>
+          <p style="margin-bottom:0;"><button class="btn btn-secondary" id="btnGoPractice" type="button">🎯 Practicar más</button></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* =========================================================
+       CONFIGURACIÓN: lo único que puede hacer falta cambiar
+       ========================================================= */
+    const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwKlTk9LQac-G5reC2IlVJh_ndEDCUx1J3VamSlAoXlz-tUqSBX_Jy7XGxsm6CEBzrr_g/exec'; // Receptor de notas (acaba en /exec)
+    const SIMULADOR = 'Densidad forestal (pies/ha)';  // Nombre con el que sale en la hoja
+    const GRUPO = '2º ACMN';
+    const NUM_ALUMNOS = 30;                            // Números de lista del desplegable
+    const CHULETA_EN_RETO = true;                      // false = sin fórmulas a la vista en el reto final
+    /* ========================================================= */
+
+    const PI = 3.14;
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n, dec = 2) => Number.isFinite(n) ? Number(n.toFixed(dec)).toString().replace('.', ',') : '—';
+    const fmtHa = (n) => Number.isFinite(n) ? Number(n.toFixed(4)).toString().replace('.', ',') : '—';
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    /* ---------- Voz ---------- */
+    let vozAuto = true;
+    function speak(text, auto = false) {
+      if (auto && !vozAuto) return;
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const t = String(text).replace(/π/g, 'pi').replace(/m²/g, 'metros cuadrados').replace(/pies\/ha/g, 'pies por hectárea').replace(/\bha\b/g, 'hectáreas');
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = 'es-ES';
+        u.rate = 0.94;
+        const voz = window.speechSynthesis.getVoices().find((v) => /^es/i.test(v.lang));
+        if (voz) u.voice = voz;
+        window.speechSynthesis.speak(u);
+      } catch (e) { /* sin voz en este navegador */ }
+    }
+    function stopVoice() { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    $('btnVoiceToggle').addEventListener('click', () => {
+      vozAuto = !vozAuto;
+      const b = $('btnVoiceToggle');
+      b.textContent = vozAuto ? '🗣️ Voz automática: Sí' : '🔇 Voz automática: No';
+      b.classList.toggle('off', !vozAuto);
+      b.setAttribute('aria-pressed', String(vozAuto));
+      if (!vozAuto) stopVoice();
+    });
+
+    /* ---------- Estado de la masa (orientativo) ---------- */
+    function densityCategory(d) {
+      if (d < 200) return { label: 'Masa muy clara', cls: 'cat-1' };
+      if (d < 450) return { label: 'Masa clara', cls: 'cat-2' };
+      if (d < 800) return { label: 'Masa media', cls: 'cat-3' };
+      if (d < 1200) return { label: 'Masa densa', cls: 'cat-4' };
+      return { label: 'Masa muy densa', cls: 'cat-5' };
+    }
+
+    /* ---------- Dibujo con el número exacto de árboles ---------- */
+    function treeIcon(x, y, s) {
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${s})"><circle r="6.5" fill="#15803d" opacity="0.9"/><circle cx="-1.5" cy="-1.5" r="2.6" fill="#4ade80" opacity="0.85"/></g>`;
+    }
+
+    function renderParcelSVG(svg, type, data, big) {
+      const W = 440, H = big ? 300 : 260;
+      const cx = W / 2, cy = H / 2 - 6;
+      const pies = data.pies;
+      const s = pies > 50 ? 0.62 : pies > 30 ? 0.72 : 0.85;
+      let out = '';
+      if (type === 'circle_r' || type === 'circle_d') {
+        const radPx = big ? 98 : 84;
+        out += `<circle cx="${cx}" cy="${cy}" r="${radPx}" fill="#d8f3dc" stroke="#15803d" stroke-width="3.5"/>`;
+        const golden = 2.3999632;
+        for (let i = 0; i < pies; i++) {
+          const dist = Math.sqrt((i + 0.5) / pies) * (radPx - 12);
+          out += treeIcon(cx + Math.cos(i * golden) * dist, cy + Math.sin(i * golden) * dist, s);
+        }
+        if (type === 'circle_r') {
+          out += `<line x1="${cx}" y1="${cy}" x2="${cx + radPx}" y2="${cy}" stroke="#ea580c" stroke-width="4"/>`;
+          out += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="#ea580c"/>`;
+          out += `<rect x="${cx + radPx / 2 - 44}" y="${cy - 32}" width="88" height="26" rx="7" fill="#ffedd5" stroke="#ea580c" stroke-width="1.8"/>`;
+          out += `<text x="${cx + radPx / 2}" y="${cy - 14}" text-anchor="middle" fill="#c2410c" font-size="15" font-weight="800">r = ${fmt(data.r)} m</text>`;
+        } else {
+          out += `<line x1="${cx - radPx}" y1="${cy}" x2="${cx + radPx}" y2="${cy}" stroke="#7c3aed" stroke-width="4"/>`;
+          out += `<rect x="${cx - 50}" y="${cy - 32}" width="100" height="26" rx="7" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.8"/>`;
+          out += `<text x="${cx}" y="${cy - 14}" text-anchor="middle" fill="#6d28d9" font-size="15" font-weight="800">d = ${fmt(data.d)} m</text>`;
+        }
+      } else {
+        const rect = type === 'rectangle';
+        const wPx = rect ? Math.max(110, Math.min(240, (data.b / Math.max(data.b, data.h)) * 220)) : 210;
+        const hPx = rect ? Math.max(85, Math.min(155, (data.h / Math.max(data.b, data.h)) * 155)) : 140;
+        const x0 = cx - wPx / 2 - (rect ? 14 : 0);
+        const y0 = cy - hPx / 2 - 6;
+        out += `<rect x="${x0}" y="${y0}" width="${wPx}" height="${hPx}" rx="6" fill="#d8f3dc" stroke="#15803d" stroke-width="3.5"/>`;
+        const cols = Math.max(1, Math.ceil(Math.sqrt(pies * wPx / hPx)));
+        const rows = Math.max(1, Math.ceil(pies / cols));
+        let n = 0;
+        for (let r = 0; r < rows && n < pies; r++) {
+          for (let c = 0; c < cols && n < pies; c++, n++) {
+            out += treeIcon(x0 + (wPx / (cols + 1)) * (c + 1), y0 + (hPx / (rows + 1)) * (r + 1), s);
+          }
+        }
+        if (rect) {
+          out += `<line x1="${x0}" y1="${y0 + hPx + 12}" x2="${x0 + wPx}" y2="${y0 + hPx + 12}" stroke="#2563eb" stroke-width="3.5"/>`;
+          out += `<rect x="${x0 + wPx / 2 - 48}" y="${y0 + hPx + 18}" width="96" height="25" rx="7" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>`;
+          out += `<text x="${x0 + wPx / 2}" y="${y0 + hPx + 35}" text-anchor="middle" fill="#1d4ed8" font-size="14" font-weight="800">b = ${fmt(data.b)} m</text>`;
+          out += `<line x1="${x0 + wPx + 12}" y1="${y0}" x2="${x0 + wPx + 12}" y2="${y0 + hPx}" stroke="#0d9488" stroke-width="3.5"/>`;
+          out += `<rect x="${x0 + wPx + 18}" y="${y0 + hPx / 2 - 13}" width="88" height="26" rx="7" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5"/>`;
+          out += `<text x="${x0 + wPx + 62}" y="${y0 + hPx / 2 + 5}" text-anchor="middle" fill="#0f766e" font-size="14" font-weight="800">h = ${fmt(data.h)} m</text>`;
+        } else {
+          out += `<rect x="${cx - 75}" y="${y0 + hPx + 12}" width="150" height="28" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="1.8"/>`;
+          out += `<text x="${cx}" y="${y0 + hPx + 31}" text-anchor="middle" fill="#047857" font-size="15" font-weight="800">Área = ${fmt(data.m2)} m²</text>`;
+        }
+      }
+      if (!big) {
+        out += `<rect x="312" y="8" width="118" height="30" rx="15" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>`;
+        out += `<text x="371" y="28" text-anchor="middle" fill="#166534" font-size="14" font-weight="800">🌲 ${pies} pies</text>`;
+      }
+      svg.innerHTML = out;
+    }
+
+    /* =========================================================
+       1. EXPLORA
+       ========================================================= */
+    const sim = { type: 'direct', pies: 20, m2: 500, r: 10, d: 20, b: 25, h: 20 };
+    const CTRL = {
+      pies: { label: '🌲 Nº de pies (árboles)', unit: 'pies', tag: 'tag-pies', min: 2, max: 80, step: 1 },
+      m2: { label: '📐 Superficie', unit: 'm²', tag: 'tag-area', min: 100, max: 5000, step: 50 },
+      r: { label: '🟠 Radio (r)', unit: 'm', tag: 'tag-radio', min: 5, max: 40, step: 1 },
+      d: { label: '🟣 Diámetro (d)', unit: 'm', tag: 'tag-diam', min: 10, max: 80, step: 2 },
+      b: { label: '🔵 Base (b)', unit: 'm', tag: 'tag-base', min: 5, max: 60, step: 1 },
+      h: { label: '🟢 Altura (h)', unit: 'm', tag: 'tag-altura', min: 5, max: 60, step: 1 }
+    };
+    const KEYS = { direct: ['pies', 'm2'], circle_r: ['pies', 'r'], circle_d: ['pies', 'd'], rectangle: ['pies', 'b', 'h'] };
+    const simControls = $('simControls');
+
+    // Los controles se dibujan solo al cambiar de tipo: así el deslizador se arrastra sin cortarse
+    function buildSimControls() {
+      simControls.innerHTML = KEYS[sim.type].map((k) => {
+        const c = CTRL[k];
+        return `<div class="control-group ctl-${k}">
+          <div class="control-header"><span class="tag ${c.tag}">${c.label}</span><span class="val" id="val-${k}">${fmt(sim[k])} ${c.unit}</span></div>
+          <div class="slider-row">
+            <button class="step-btn" data-key="${k}" data-delta="-1" type="button" aria-label="Menos">−</button>
+            <input type="range" min="${c.min}" max="${c.max}" step="${c.step}" value="${sim[k]}" data-slider="${k}" aria-label="${c.label}" />
+            <button class="step-btn" data-key="${k}" data-delta="1" type="button" aria-label="Más">+</button>
+          </div></div>`;
+      }).join('');
+    }
+    simControls.addEventListener('input', (e) => {
+      const k = e.target.dataset && e.target.dataset.slider;
+      if (!k) return;
+      sim[k] = Number(e.target.value);
+      updateSim();
+    });
+    simControls.addEventListener('click', (e) => {
+      const btn = e.target.closest('.step-btn');
+      if (!btn) return;
+      const k = btn.dataset.key, c = CTRL[k];
+      sim[k] = clamp(sim[k] + Number(btn.dataset.delta) * c.step, c.min, c.max);
+      const sl = simControls.querySelector(`[data-slider="${k}"]`);
+      if (sl) sl.value = sim[k];
+      updateSim();
+    });
+
+    function areaOf(type, d, pi = PI) {
+      if (type === 'direct') return d.m2;
+      if (type === 'circle_r') return pi * d.r * d.r;
+      if (type === 'circle_d') return pi * (d.d / 2) * (d.d / 2);
+      return d.b * d.h;
+    }
+
+    function updateSim() {
+      const m2 = areaOf(sim.type, sim), ha = m2 / 10000, dens = sim.pies / ha;
+      KEYS[sim.type].forEach((k) => { const el = $('val-' + k); if (el) el.textContent = `${fmt(sim[k])} ${CTRL[k].unit}`; });
+      $('simPiesBadge').textContent = `🌲 ${sim.pies} pies`;
+      renderParcelSVG($('simSvg'), sim.type, sim, true);
+      let paso1 = '';
+      if (sim.type === 'direct') paso1 = `Dato directo de la parcela: <strong class="t-area">${fmt(m2)} m²</strong>`;
+      else if (sim.type === 'circle_r') paso1 = `Área = π × <b class="t-radio">r</b> × <b class="t-radio">r</b> = 3,14 × ${fmt(sim.r)} × ${fmt(sim.r)} = <strong class="t-area">${fmt(m2)} m²</strong>`;
+      else if (sim.type === 'circle_d') paso1 = `1º Radio: <b class="t-radio">r</b> = <b class="t-diam">d</b> ÷ 2 = ${fmt(sim.d)} ÷ 2 = <strong class="t-radio">${fmt(sim.d / 2)} m</strong><br>2º Área = 3,14 × ${fmt(sim.d / 2)} × ${fmt(sim.d / 2)} = <strong class="t-area">${fmt(m2)} m²</strong>`;
+      else paso1 = `Área = <b class="t-base">b</b> × <b class="t-altura">h</b> = ${fmt(sim.b)} × ${fmt(sim.h)} = <strong class="t-area">${fmt(m2)} m²</strong>`;
+      const cat = densityCategory(dens);
+      $('simSteps').innerHTML = `
+        <div class="step-card sc-area"><div class="st">Paso 1 · Superficie en m²</div>${paso1}</div>
+        <div class="step-card sc-ha"><div class="st">🌉 Paso 2 · Puente de unidades (m² → ha) · ÷ 10.000</div>
+          <div class="big"><span class="t-area">${fmt(m2)} m²</span> ÷ 10.000 = <span class="t-ha">${fmtHa(ha)} ha</span></div>
+          <div class="small">💡 Dividir entre 10.000 es <strong>mover la coma 4 lugares a la izquierda</strong>.</div></div>
+        <div class="step-card sc-dens"><div class="st">Paso 3 · Densidad forestal (pies/ha)</div>
+          Densidad = <b class="t-pies">pies</b> ÷ <b class="t-ha">ha</b> = <strong class="t-pies">${sim.pies}</strong> ÷ <strong class="t-ha">${fmtHa(ha)}</strong> = <strong class="t-dens">${fmt(dens, 1)} pies/ha</strong></div>
+        <div class="dens-banner"><div class="small" style="font-weight:800;text-transform:uppercase;color:var(--c-dens)">Resultado de densidad</div>
+          <div class="main-val">${fmt(dens, 1)} pies/ha</div>
+          <span class="cat ${cat.cls}">Estado orientativo: ${cat.label}</span></div>`;
+    }
+
+    document.querySelectorAll('.type-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.type-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        sim.type = btn.dataset.type;
+        buildSimControls();
+        updateSim();
+      });
+    });
+
+    /* =========================================================
+       Pestañas
+       ========================================================= */
+    const TABS = [['tabExplore', 'panelExplore'], ['tabPractice', 'panelPractice'], ['tabFinal', 'panelFinal']];
+    function showTab(i) {
+      stopVoice();
+      TABS.forEach(([t, p], j) => {
+        $(t).classList.toggle('active', i === j);
+        $(t).setAttribute('aria-selected', String(i === j));
+        $(p).classList.toggle('active', i === j);
+      });
+      if (i === 1 && !pr.current) newChallenge();
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+    TABS.forEach(([t], i) => $(t).addEventListener('click', () => showTab(i)));
+
+    /* =========================================================
+       Casos y corrección (iguales en Practica y Reto final)
+       ========================================================= */
+    const CONTEXTS = [
+      { tag: 'Inventario en Pinar', title: 'Densidad en masa de pino silvestre', place: 'un pinar de pino silvestre' },
+      { tag: 'Dehesa / Encinar', title: 'Conteo de pies en un encinar', place: 'un encinar adehesado' },
+      { tag: 'Hayedo', title: 'Parcela de muestreo en un hayedo', place: 'un hayedo maduro' },
+      { tag: 'Repoblación', title: 'Control de densidad en repoblación', place: 'una zona de repoblación reciente' },
+      { tag: 'Selvicultura', title: 'Evaluación previa a una clara', place: 'un rodal joven antes de la clara' }
+    ];
+    const NOMBRE_TIPO = { direct: 'Superficie dada', rectangle: 'Rectangular', circle_r: 'Circular (radio)', circle_d: 'Circular (diámetro)' };
+
+    function buildCase(type, data, ctx) {
+      const m2 = areaOf(type, data), ha = m2 / 10000, dens = data.pies / ha;
+      const c = { type, data, ctx, m2, ha, dens, text: '', datos: '' };
+      const P = `<strong class="t-pies">${data.pies} pies</strong>`;
+      if (type === 'direct') {
+        c.text = `En ${ctx.place} contamos ${P} dentro de una parcela de <strong class="t-area">${fmt(m2)} m²</strong>. Calcula la densidad en <strong>pies/ha</strong>.`;
+        c.datos = `${fmt(m2)} m², ${data.pies} pies`;
+      } else if (type === 'circle_r') {
+        c.text = `En ${ctx.place} replanteamos una parcela circular de <strong class="t-radio">radio ${fmt(data.r)} m</strong> y contamos ${P}. ¿Cuál es la densidad en <strong>pies/ha</strong>?`;
+        c.datos = `radio ${fmt(data.r)} m, ${data.pies} pies`;
+      } else if (type === 'circle_d') {
+        c.text = `En ${ctx.place} medimos una parcela circular de <strong class="t-diam">diámetro ${fmt(data.d)} m</strong> con ${P}. Calcula su densidad en <strong>pies/ha</strong>.`;
+        c.datos = `diámetro ${fmt(data.d)} m, ${data.pies} pies`;
+      } else {
+        c.text = `En ${ctx.place} marcamos una parcela rectangular de <strong class="t-base">base ${fmt(data.b)} m</strong> y <strong class="t-altura">altura ${fmt(data.h)} m</strong> donde hay ${P}. Calcula la densidad en <strong>pies/ha</strong>.`;
+        c.datos = `base ${fmt(data.b)} m × altura ${fmt(data.h)} m, ${data.pies} pies`;
+      }
+      return c;
+    }
+
+    /** Lee lo que escribe el alumno: coma o punto decimal, y unidades al final. */
+    function parseAnswer(str, expected) {
+      let s = String(str).trim().replace(/\s+/g, '').replace(/(pies\/ha|m²|m2|ha)$/i, '');
+      if (!s) return NaN;
+      if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+      else if (/^\d{1,3}(\.\d{3})+$/.test(s) && Number.isFinite(expected)) {
+        const a = Number(s), b = Number(s.replace(/\./g, ''));
+        return Math.abs(b - expected) < Math.abs(a - expected) ? b : a;
+      }
+      if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+      return Number(s);
+    }
+
+    // Márgenes: m² se puede redondear; ha con 4 decimales; densidad con 1 decimal
+    const tolA = (x) => Math.max(0.5, Math.abs(x) * 0.005);
+    const tolHa = (x) => Math.max(0.00005, Math.abs(x) * 0.01);
+    const tolD = (x) => Math.max(1, Math.abs(x) * 0.01);
+    const near = (v, x, t) => Number.isFinite(v) && Number.isFinite(x) && Math.abs(v - x) <= t;
+
+    function areaVariants(c) {
+      const d = c.data, out = [{ v: c.m2, ok: true, msg: '' }];
+      if (c.type === 'circle_r' || c.type === 'circle_d') out.push({ v: areaOf(c.type, d, Math.PI), ok: true, msg: '(Has usado π con más decimales; en clase usamos 3,14.)' });
+      if (c.type === 'circle_r') {
+        out.push({ v: 2 * PI * d.r, ok: false, msg: 'Has calculado el perímetro (2 × π × r), no el área.' });
+        out.push({ v: PI * d.r, ok: false, msg: 'Te ha faltado hacer r × r.' });
+        out.push({ v: d.r * d.r, ok: false, msg: 'Te ha faltado multiplicar por π (3,14).' });
+      }
+      if (c.type === 'circle_d') {
+        out.push({ v: PI * d.d * d.d, ok: false, msg: `Has usado el diámetro (${fmt(d.d)} m) como radio. Primero r = d ÷ 2 = ${fmt(d.d / 2)} m.` });
+        out.push({ v: PI * d.d * d.d / 2, ok: false, msg: 'Has dividido entre 2 al final; hay que hacerlo al principio (r = d ÷ 2).' });
+        out.push({ v: PI * d.d, ok: false, msg: 'Has calculado el perímetro (π × d), no el área.' });
+        out.push({ v: (d.d / 2) * (d.d / 2), ok: false, msg: 'Te ha faltado multiplicar por π (3,14).' });
+      }
+      if (c.type === 'rectangle') {
+        out.push({ v: d.b + d.h, ok: false, msg: `Has sumado base + altura; hay que multiplicar ${fmt(d.b)} × ${fmt(d.h)}.` });
+        out.push({ v: 2 * (d.b + d.h), ok: false, msg: 'Has calculado el perímetro, no el área (base × altura).' });
+      }
+      return out;
+    }
+    function convVariants(A) {
+      return [
+        { v: A / 10000, ok: true, msg: '' },
+        { v: A / 1000, ok: false, msg: 'Al pasar a ha dividiste entre 1.000 en vez de 10.000.' },
+        { v: A / 100, ok: false, msg: 'Al pasar a ha dividiste entre 100 en vez de 10.000.' },
+        { v: A / 100000, ok: false, msg: 'Al pasar a ha dividiste entre 100.000 en vez de 10.000.' },
+        { v: A, ok: false, msg: 'No pasaste los m² a hectáreas (÷ 10.000).' }
+      ];
+    }
+    function opVariants(pies, ha) {
+      return [
+        { v: pies / ha, ok: true, msg: '' },
+        { v: pies * ha, ok: false, msg: 'Multiplicaste pies × ha; la densidad es pies ÷ ha.' },
+        { v: ha / pies, ok: false, msg: 'Dividiste al revés (ha ÷ pies); es pies ÷ ha.' }
+      ];
+    }
+
+    // Paso a paso, con arrastre: cada paso se corrige con el número que escribió el alumno en el anterior
+    function checkArea(c, a) {
+      if (!Number.isFinite(a)) return { ok: false, msg: 'Sin respuesta.' };
+      const hit = areaVariants(c).find((x) => near(a, x.v, tolA(x.v)));
+      if (hit && hit.ok) return { ok: true, msg: ('Área bien. ' + hit.msg).trim() };
+      return { ok: false, msg: hit ? hit.msg : 'El área no es correcta.' };
+    }
+    function checkHa(baseA, h) {
+      if (!Number.isFinite(h)) return { ok: false, msg: 'Sin respuesta.' };
+      const t = baseA / 10000;
+      if (near(h, t, tolHa(t))) return { ok: true, msg: 'Bien pasado a hectáreas.' };
+      const hit = convVariants(baseA).slice(1).find((x) => near(h, x.v, tolHa(x.v)));
+      if (hit) return { ok: false, msg: hit.msg };
+      if (near(h, t, t * 0.06)) return { ok: false, msg: 'Has redondeado demasiado: escribe las ha con 4 decimales.' };
+      return { ok: false, msg: 'La conversión no es correcta: divide los m² entre 10.000.' };
+    }
+    function checkDens(pies, baseH, baseA, dv) {
+      if (!Number.isFinite(dv)) return { ok: false, msg: 'Sin respuesta.' };
+      const t = pies / baseH;
+      if (near(dv, t, tolD(t))) return { ok: true, msg: 'División bien hecha.' };
+      const hit = opVariants(pies, baseH).slice(1).find((x) => near(dv, x.v, tolD(x.v)));
+      if (hit) return { ok: false, msg: hit.msg };
+      if (near(dv, pies / baseA, tolD(pies / baseA))) return { ok: false, msg: 'Dividiste los pies entre los m²; hay que dividir entre las ha.' };
+      return { ok: false, msg: 'La densidad no es correcta: divide los pies entre las ha.' };
+    }
+
+    function gradeGuided(c, a, h, dv) {
+      const s1 = checkArea(c, a);
+      const baseA = Number.isFinite(a) && a > 0 ? a : c.m2;
+      const s2 = checkHa(baseA, h);
+      const baseH = Number.isFinite(h) && h > 0 ? h : c.ha;
+      const s3 = checkDens(c.data.pies, baseH, baseA, dv);
+      if (s3.ok && !s2.ok && Number.isFinite(h)) s3.msg = 'Con tus hectáreas, la división está bien.';
+      if (s2.ok && !s1.ok && Number.isFinite(a)) s2.msg = 'Con tu área, el paso a ha está bien.';
+      const stars = 1 + [s1, s2, s3].filter((x) => x.ok).length;
+      return { stars, steps: [s1, s2, s3] };
+    }
+
+    // Solo la densidad: se buscan los fallos típicos para saber qué paso falló
+    function gradeDirect(c, dv) {
+      if (!Number.isFinite(dv)) return { stars: 1, msg: 'Sin responder.', consejo: 'Repasa los 3 pasos en «Explora».' };
+      if (near(dv, c.dens, tolD(c.dens))) return { stars: 4, msg: `¡Exacto! ${fmt(c.dens, 1)} pies/ha.`, consejo: '' };
+      let best = null;
+      areaVariants(c).forEach((a) => convVariants(a.v).forEach((cv) => opVariants(c.data.pies, cv.v).forEach((op) => {
+        const rel = Math.abs(dv - op.v) / Math.abs(op.v);
+        const okN = [a, cv, op].filter((x) => x.ok).length;
+        if (rel <= 0.01 && (!best || rel < best.rel - 1e-9 || (Math.abs(rel - best.rel) < 1e-9 && okN > best.okN))) best = { rel, okN, parts: [a, cv, op] };
+      })));
+      if (best) {
+        if (best.okN === 3) return { stars: 4, msg: `¡Bien! ${best.parts[0].msg}`.trim(), consejo: 'Usa π = 3,14, como en clase.' };
+        const fallos = best.parts.filter((x) => !x.ok).map((x) => x.msg);
+        return { stars: 1 + best.okN, msg: fallos.join(' '), consejo: consejoDe(best.parts) };
+      }
+      const rel = Math.abs(dv - c.dens) / c.dens;
+      if (rel <= 0.06) return { stars: 3, msg: 'Casi: has redondeado demasiado o hay un fallo pequeño en la cuenta.', consejo: 'Escribe las ha con 4 decimales y redondea solo al final.' };
+      if (rel <= 0.15) return { stars: 2, msg: 'Vas bien a medias, pero la cuenta tiene un fallo.', consejo: 'Haz los 3 pasos con la calculadora: m², ÷ 10.000 y pies ÷ ha.' };
+      return { stars: 1, msg: 'No es correcto.', consejo: 'Sigue los 3 pasos: área en m² → ÷ 10.000 → pies ÷ ha.' };
+    }
+    function consejoDe(parts) {
+      if (!parts[0].ok) return 'Repasa la fórmula del área de esta parcela.';
+      if (!parts[1].ok) return 'Recuerda el puente: m² ÷ 10.000 = ha.';
+      return 'La densidad es siempre pies ÷ ha.';
+    }
+
+    /* ---------- Calculadora (con π y ÷10000) ---------- */
+    function evalExpr(s) {
+      if (!s) return null;
+      const toks = s.match(/\d+\.\d*|\.\d+|\d+|[+\-*/]/g);
+      if (!toks || toks.join('') !== s) return null;
+      const nums = [], ops = [];
+      let esperaNum = true, neg = false;
+      for (const t of toks) {
+        if (esperaNum) {
+          if (t === '-') { neg = !neg; continue; }
+          if ('+*/'.indexOf(t) >= 0) return null;
+          nums.push((neg ? -1 : 1) * parseFloat(t)); neg = false; esperaNum = false;
+        } else { ops.push(t); esperaNum = true; }
+      }
+      if (esperaNum) { if (ops.length) ops.pop(); else return null; }
+      const n2 = [nums[0]], o2 = [];
+      for (let i = 0; i < ops.length; i++) {
+        const o = ops[i], b = nums[i + 1];
+        if (o === '*') n2[n2.length - 1] *= b;
+        else if (o === '/') { if (b === 0) return null; n2[n2.length - 1] /= b; }
+        else { o2.push(o); n2.push(b); }
+      }
+      let r = n2[0];
+      for (let i = 0; i < o2.length; i++) r = o2[i] === '+' ? r + n2[i + 1] : r - n2[i + 1];
+      return Number.isFinite(r) ? r : null;
+    }
+    const redondea = (r) => String(Number(r.toFixed(Math.abs(r) < 1 ? 6 : 4)));
+
+    function makeCalc(root, onUse) {
+      const keys = [
+        ['C', 'C', 'clr'], ['DEL', '⌫', 'op'], ['PI', 'π (3,14)', 'pi'], ['HA', '÷10000', 'ha'],
+        ['7', '7'], ['8', '8'], ['9', '9'], ['/', '÷', 'op'],
+        ['4', '4'], ['5', '5'], ['6', '6'], ['*', '×', 'op'],
+        ['1', '1'], ['2', '2'], ['3', '3'], ['-', '−', 'op'],
+        ['0', '0'], ['.', ','], ['=', '=', 'eq']
+      ];
+      root.innerHTML = `<div class="calc-display" aria-live="polite">0</div>
+        <div class="calc-grid">${keys.map(([v, t, cls]) => `<button class="calc-btn ${cls || ''}" data-calc="${v}" type="button">${t}</button>`).join('')}</div>
+        <button class="btn btn-secondary calc-use" type="button">⬆️ Pasar resultado a la casilla amarilla</button>`;
+      const disp = root.querySelector('.calc-display');
+      let expr = '', recien = false, trasPi = false;
+      const show = () => { disp.textContent = expr ? expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/\./g, ',') : '0'; };
+      function press(v) {
+        const ultimo = expr.slice(-1);
+        if (v === 'C') { expr = ''; recien = false; trasPi = false; }
+        else if (v === 'DEL') { expr = recien ? '' : expr.slice(0, -1); recien = false; trasPi = false; }
+        else if (v === '=') { const r = evalExpr(expr); if (r !== null) { expr = redondea(r); recien = true; trasPi = false; } }
+        else if (v === 'HA') { const r = evalExpr(expr); if (r !== null) { expr = redondea(r / 10000); recien = true; trasPi = false; } }
+        else if (v === 'PI') {
+          recien = false;
+          if (expr && /[\d.]/.test(ultimo)) expr += '*';
+          expr += '3.14'; trasPi = true;
+        } else if ('+-*/'.indexOf(v) >= 0) {
+          if (expr === '' && v !== '-') return;
+          if (ultimo && '+-*/'.indexOf(ultimo) >= 0) expr = expr.slice(0, -1);
+          expr += v; recien = false; trasPi = false;
+        } else if (v === '.') {
+          if (recien) { expr = ''; recien = false; }
+          if (trasPi) { expr += '*'; trasPi = false; }
+          const actual = expr.split(/[+\-*/]/).pop();
+          if (actual.indexOf('.') >= 0) return;
+          if (actual === '') expr += '0';
+          expr += '.';
+        } else {
+          if (recien) { expr = ''; recien = false; }
+          if (trasPi) { expr += '*'; trasPi = false; }
+          expr += v;
+        }
+        show();
+      }
+      root.querySelector('.calc-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-calc]'); if (b) press(b.dataset.calc); });
+      root.querySelector('.calc-use').addEventListener('click', () => {
+        const r = evalExpr(expr);
+        if (r === null) return;
+        expr = redondea(r); recien = true; trasPi = false; show();
+        onUse(Number(expr));
+      });
+      return { reset() { expr = ''; recien = false; trasPi = false; show(); } };
+    }
+
+    // Casilla activa (la calculadora escribe en ella): se marca en amarillo
+    function makeActiveTracker(ids) {
+      let active = ids[0];
+      const paint = () => ids.forEach((id) => $(id).classList.toggle('active-input', id === active && !$(id).disabled));
+      ids.forEach((id) => $(id).addEventListener('focus', () => { active = id; paint(); }));
+      return {
+        get: () => active,
+        set: (id) => { active = id; paint(); },
+        firstFree: () => { const f = ids.find((id) => !$(id).disabled && !$(id).closest('.hidden') && $(id).value.trim() === ''); active = f || ids.find((id) => !$(id).disabled && !$(id).closest('.hidden')) || ids[0]; paint(); },
+        paint
+      };
+    }
+    const calcText = (r) => String(r).replace('.', ',');
+
+    /* =========================================================
+       2. PRACTICA (sin nota)
+       ========================================================= */
+    const pr = { mode: 'guided', current: null, hintStep: 0, hits: 0, streak: 0, attempts: 0 };
+    const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+    const prActive = makeActiveTracker(['pInpM2', 'pInpHa', 'pInpDens', 'pInpDensD']);
+
+    function setMode(mode) {
+      pr.mode = mode;
+      $('modeGuided').classList.toggle('active', mode === 'guided');
+      $('modeDirect').classList.toggle('active', mode === 'direct');
+      $('zoneGuided').classList.toggle('hidden', mode !== 'guided');
+      $('zoneDirect').classList.toggle('hidden', mode !== 'direct');
+      if (pr.current) resetPractice();
+    }
+    $('modeGuided').addEventListener('click', () => setMode('guided'));
+    $('modeDirect').addEventListener('click', () => setMode('direct'));
+
+    function newChallenge() {
+      stopVoice();
+      const f = $('filterType').value;
+      const types = ['direct', 'circle_r', 'circle_d', 'rectangle'];
+      const type = f === 'all' ? types[randInt(0, 3)] : f;
+      const ctx = CONTEXTS[randInt(0, CONTEXTS.length - 1)];
+      const data = { pies: randInt(8, 55) };
+      if (type === 'direct') data.m2 = [200, 250, 400, 500, 600, 800, 1000, 1250, 1500, 2000][randInt(0, 9)];
+      else if (type === 'circle_r') data.r = randInt(6, 20);
+      else if (type === 'circle_d') data.d = randInt(6, 20) * 2;
+      else { data.b = randInt(10, 40); data.h = randInt(10, 30); }
+      const c = buildCase(type, data, ctx);
+      c.solved = false;
+      pr.current = c;
+      $('chTag').textContent = ctx.tag;
+      $('chTitle').textContent = ctx.title;
+      $('chText').innerHTML = c.text;
+      renderParcelSVG($('chSvg'), type, data, false);
+      resetPractice();
+    }
+
+    function lockStep(n, locked) {
+      const ids = [null, ['pInpM2', 'pBtn1', 'pStep1'], ['pInpHa', 'pBtn2', 'pStep2'], ['pInpDens', 'pBtn3', 'pStep3']][n];
+      $(ids[0]).disabled = locked; $(ids[1]).disabled = locked; $(ids[2]).classList.toggle('locked', locked);
+    }
+    function resetPractice() {
+      ['pInpM2', 'pInpHa', 'pInpDens', 'pInpDensD'].forEach((id) => { $(id).value = ''; });
+      lockStep(1, false); lockStep(2, true); lockStep(3, true);
+      $('pInpDensD').disabled = false; $('pBtnDirect').disabled = false;
+      pr.hintStep = 0;
+      $('hintBox').innerHTML = '';
+      $('btnHint').disabled = false;
+      $('btnHint').textContent = '💡 Pedir pista (1/3)';
+      $('pFeedback').className = 'feedback';
+      $('pFeedback').innerHTML = '';
+      prActive.set(pr.mode === 'guided' ? 'pInpM2' : 'pInpDensD');
+    }
+
+    function pFeedback(kind, html) { const b = $('pFeedback'); b.className = 'feedback ' + kind; b.innerHTML = html; }
+
+    function practiceStep(n) {
+      const c = pr.current;
+      if (!c) return;
+      if (n === 1) {
+        const a = parseAnswer($('pInpM2').value, c.m2);
+        if (!Number.isFinite(a)) return pFeedback('hint', 'Escribe un número para el área en m².');
+        const r = checkArea(c, a);
+        if (r.ok) {
+          lockStep(1, true); lockStep(2, false); prActive.set('pInpHa');
+          pFeedback('ok', `✅ <strong>¡Paso 1 correcto!</strong> El área es <strong>${fmt(c.m2)} m²</strong>. Ahora pásala a hectáreas: ÷ 10.000.`);
+        } else { pFeedback('err', `🧭 ${esc(r.msg)}`); speak(r.msg, true); }
+      } else if (n === 2) {
+        const h = parseAnswer($('pInpHa').value, c.ha);
+        if (!Number.isFinite(h)) return pFeedback('hint', 'Escribe un número para las hectáreas.');
+        const r = checkHa(c.m2, h);
+        if (r.ok) {
+          lockStep(2, true); lockStep(3, false); prActive.set('pInpDens');
+          pFeedback('ok', `✅ <strong>¡Paso 2 correcto!</strong> Son <strong>${fmtHa(c.ha)} ha</strong>. Ahora divide ${c.data.pies} pies entre ${fmtHa(c.ha)} ha.`);
+        } else { pFeedback('err', `🧭 ${esc(r.msg)} (${fmt(c.m2)} ÷ 10.000)`); speak(r.msg, true); }
+      } else {
+        const dv = parseAnswer($('pInpDens').value, c.dens);
+        if (!Number.isFinite(dv)) return pFeedback('hint', 'Escribe un número para la densidad.');
+        const h = parseAnswer($('pInpHa').value, c.ha);
+        const r = checkDens(c.data.pies, Number.isFinite(h) && h > 0 ? h : c.ha, c.m2, dv);
+        finishPractice(r.ok, r.msg, 'pInpDens', 'pBtn3');
+      }
+    }
+    function practiceDirect() {
+      const c = pr.current;
+      if (!c) return;
+      const dv = parseAnswer($('pInpDensD').value, c.dens);
+      if (!Number.isFinite(dv)) return pFeedback('hint', 'Escribe un número para la densidad.');
+      const g = gradeDirect(c, dv);
+      finishPractice(g.stars === 4, `${g.msg} ${g.consejo}`.trim(), 'pInpDensD', 'pBtnDirect');
+    }
+    function finishPractice(ok, msg, inputId, btnId) {
+      const c = pr.current;
+      if (c.solved) return;
+      pr.attempts++;
+      if (ok) {
+        c.solved = true; pr.hits++; pr.streak++;
+        $(inputId).disabled = true; $(btnId).disabled = true;
+        const cat = densityCategory(c.dens);
+        pFeedback('ok', `🎉 <strong>¡Excelente! Densidad correcta: ${fmt(c.dens, 1)} pies/ha</strong><br>Área: ${fmt(c.m2)} m² → ${fmtHa(c.ha)} ha · Estado: <strong>${cat.label}</strong>.<br>Pulsa «🔄 Nuevo reto» para seguir.`);
+        speak('¡Excelente! Densidad correcta.', true);
+      } else {
+        pr.streak = 0;
+        pFeedback('err', `<strong>¡Inténtalo de nuevo!</strong> ${esc(msg)} Si te atascas, pide una pista.`);
+        speak(msg, true);
+      }
+      updateStats();
+    }
+    function updateStats() {
+      $('statHits').textContent = pr.hits;
+      $('statStreak').textContent = pr.streak;
+      $('statAttempts').textContent = pr.attempts;
+      if (pr.hits >= 3) $('medal1').classList.add('unlocked');
+      if (pr.streak >= 5) $('medal2').classList.add('unlocked');
+      if (pr.hits >= 10) $('medal3').classList.add('unlocked');
+    }
+    function showHint() {
+      const c = pr.current;
+      if (!c) return;
+      pr.hintStep++;
+      const d = c.data;
+      let html = '';
+      if (pr.hintStep === 1) {
+        const f = c.type === 'direct' ? `Dato directo: ${fmt(c.m2)} m²`
+          : c.type === 'circle_r' ? `3,14 × ${fmt(d.r)} × ${fmt(d.r)} = ${fmt(c.m2)} m²`
+          : c.type === 'circle_d' ? `Radio = ${fmt(d.d)} ÷ 2 = ${fmt(d.d / 2)} m → 3,14 × ${fmt(d.d / 2)} × ${fmt(d.d / 2)} = ${fmt(c.m2)} m²`
+          : `${fmt(d.b)} × ${fmt(d.h)} = ${fmt(c.m2)} m²`;
+        html = `<div class="h1c"><strong>💡 Pista 1 (área en m²):</strong> ${f}</div>`;
+        $('btnHint').textContent = '💡 Pedir pista (2/3)';
+      } else if (pr.hintStep === 2) {
+        html = `<div class="h2c"><strong>💡 Pista 2 (pasar a ha):</strong> ${fmt(c.m2)} ÷ 10.000 = <strong>${fmtHa(c.ha)} ha</strong></div>`;
+        $('btnHint').textContent = '💡 Pedir pista (3/3)';
+      } else {
+        html = `<div class="h3c"><strong>💡 Pista 3 (densidad):</strong> divide los pies entre las ha → ${d.pies} ÷ ${fmtHa(c.ha)}</div>`;
+        $('btnHint').textContent = '✓ Pistas usadas';
+        $('btnHint').disabled = true;
+      }
+      $('hintBox').insertAdjacentHTML('beforeend', html);
+      speak($('hintBox').lastElementChild.innerText, true);
+    }
+
+    $('pBtn1').addEventListener('click', () => practiceStep(1));
+    $('pBtn2').addEventListener('click', () => practiceStep(2));
+    $('pBtn3').addEventListener('click', () => practiceStep(3));
+    $('pBtnDirect').addEventListener('click', practiceDirect);
+    [['pInpM2', 1], ['pInpHa', 2], ['pInpDens', 3]].forEach(([id, n]) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') practiceStep(n); }));
+    $('pInpDensD').addEventListener('keydown', (e) => { if (e.key === 'Enter') practiceDirect(); });
+    $('btnHint').addEventListener('click', showHint);
+    $('btnNewChallenge').addEventListener('click', newChallenge);
+    $('filterType').addEventListener('change', newChallenge);
+    makeCalc($('calcPractice'), (r) => {
+      const t = $(prActive.get());
+      if (t && !t.disabled) { t.value = calcText(r); t.focus(); }
+    });
+
+    /* =========================================================
+       3. RETO FINAL (con nota y envío)
+       ========================================================= */
+    const fin = { nombre: '', lista: '', intento: 1, cases: [], k: 0, results: [], sent: false, nota: 0, total: 0, medalla: '' };
+    const fActive = makeActiveTracker(['fInpM2', 'fInpHa', 'fInpDens']);
+
+    for (let i = 1; i <= NUM_ALUMNOS; i++) $('finalList').insertAdjacentHTML('beforeend', `<option value="${i}">${i}</option>`);
+    $('finalList').insertAdjacentHTML('afterbegin', '<option value="" selected>Elige…</option>');
+    if (!CHULETA_EN_RETO) $('finalChuleta').classList.add('hidden');
+
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    // Datos distintos según el nº de lista (y el intento, para que repetir no sea copiar las respuestas)
+    function finalCases(lista, intento) {
+      const rnd = mulberry32(Number(lista) * 2027 + intento * 131 + 909);
+      const ri = (a, b) => Math.floor(rnd() * (b - a + 1)) + a;
+      const ctx = () => CONTEXTS[ri(0, CONTEXTS.length - 1)];
+      const areas = [200, 250, 400, 500, 600, 800, 1000, 1250, 1500, 2000];
+      const r3 = ri(6, 20);
+      let d4 = ri(6, 20) * 2;
+      while (d4 / 2 === r3) d4 = ri(6, 20) * 2;
+      let r5 = ri(6, 20);
+      while (r5 === r3 || r5 === d4 / 2) r5 = ri(6, 20);
+      const list = [
+        buildCase('direct', { pies: ri(8, 55), m2: areas[ri(0, areas.length - 1)] }, ctx()),
+        buildCase('rectangle', { pies: ri(8, 55), b: ri(10, 40), h: ri(10, 30) }, ctx()),
+        buildCase('circle_r', { pies: ri(8, 55), r: r3 }, ctx()),
+        buildCase('circle_d', { pies: ri(8, 55), d: d4 }, ctx()),
+        buildCase('circle_r', { pies: ri(8, 55), r: r5 }, ctx())
+      ];
+      list[4].direct = true;
+      return list;
+    }
+
+    function leerIntento(lista) {
+      try {
+        const clave = 'densidad_intento_' + lista;
+        const n = (parseInt(window.localStorage.getItem(clave), 10) || 0) + 1;
+        window.localStorage.setItem(clave, String(n));
+        return n;
+      } catch (e) { return 1; } // En algunos Google Sites el navegador no deja guardar
+    }
+
+    function showFinalView(v) {
+      $('finalStart').classList.toggle('hidden', v !== 'start');
+      $('finalPlay').classList.toggle('hidden', v !== 'play');
+      $('finalResult').classList.toggle('hidden', v !== 'result');
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+
+    function startFinal() {
+      const nombre = $('finalName').value.trim().replace(/\s+/g, ' ');
+      const lista = $('finalList').value;
+      const msg = $('finalFormMsg');
+      if (nombre.length < 3) { msg.textContent = '✋ Escribe tu nombre y apellidos.'; $('finalName').focus(); return; }
+      if (!lista) { msg.textContent = '✋ Elige tu número de lista.'; $('finalList').focus(); return; }
+      msg.textContent = '';
+      Object.assign(fin, { nombre, lista, intento: leerIntento(lista), k: 0, results: [], sent: false });
+      fin.cases = finalCases(lista, fin.intento);
+      showFinalView('play');
+      showFinalCase();
+    }
+    $('btnStartFinal').addEventListener('click', startFinal);
+    $('finalName').addEventListener('keydown', (e) => { if (e.key === 'Enter') startFinal(); });
+
+    function renderProgress() {
+      const dots = fin.cases.map((c, i) => {
+        const r = fin.results[i];
+        return `<span class="dot ${r ? 's' + r.stars : (i === fin.k ? 'now' : '')}" title="Reto ${i + 1}">${i + 1}</span>`;
+      }).join('');
+      $('finalProgress').innerHTML = dots + `<span class="who">👤 ${esc(fin.nombre)} · nº ${esc(fin.lista)}</span>`;
+    }
+
+    let calcFinal = null;
+    function showFinalCase() {
+      const c = fin.cases[fin.k];
+      $('finalTitle').textContent = `Reto ${fin.k + 1} de ${fin.cases.length} · ${c.direct ? '⚡ Nivel directo' : NOMBRE_TIPO[c.type]}`;
+      $('finalText').innerHTML = c.text + (c.direct ? '<br><strong>⚡ Ahora sin pasos: escribe solo la densidad.</strong>' : '');
+      renderParcelSVG($('finalSvg'), c.type, c.data, false);
+      $('fStep1').classList.toggle('hidden', !!c.direct);
+      $('fStep2').classList.toggle('hidden', !!c.direct);
+      ['fInpM2', 'fInpHa', 'fInpDens'].forEach((id) => { $(id).value = ''; $(id).disabled = false; });
+      ['fMark1', 'fMark2', 'fMark3'].forEach((id) => { $(id).className = 'mark'; $(id).textContent = ''; });
+      $('btnFinalCheck').disabled = false;
+      $('btnFinalSkip').classList.remove('hidden');
+      $('btnFinalNext').classList.add('hidden');
+      $('finalFeedback').className = 'feedback';
+      $('finalFeedback').innerHTML = '';
+      if (calcFinal) calcFinal.reset();
+      fActive.set(c.direct ? 'fInpDens' : 'fInpM2');
+      renderProgress();
+    }
+
+    const estrellas = (n) => '★'.repeat(n) + '☆'.repeat(4 - n);
+    function setMark(id, r) { $(id).className = 'mark ' + (r.ok ? 'ok' : 'bad'); $(id).textContent = (r.ok ? '✔ ' : '✘ ') + r.msg; }
+
+    function answerFinal(skip) {
+      if (fin.results[fin.k]) return;
+      const c = fin.cases[fin.k];
+      const raw = { a: $('fInpM2').value.trim(), h: $('fInpHa').value.trim(), d: $('fInpDens').value.trim() };
+      const a = parseAnswer(raw.a, c.m2), h = parseAnswer(raw.h, c.ha), dv = parseAnswer(raw.d, c.dens);
+      if (!skip) {
+        const vacias = c.direct ? !raw.d : (!raw.a || !raw.h || !raw.d);
+        const malas = c.direct ? (raw.d && !Number.isFinite(dv)) : [[raw.a, a], [raw.h, h], [raw.d, dv]].some(([r, v]) => r && !Number.isFinite(v));
+        if (malas) { $('finalFeedback').className = 'feedback hint'; $('finalFeedback').textContent = '✋ Escribe solo números. Ejemplo: 314 o 0,0314.'; return; }
+        if (vacias) { $('finalFeedback').className = 'feedback hint'; $('finalFeedback').textContent = c.direct ? '✋ Escribe la densidad. Si no lo sabes, pulsa «No lo sé».' : '✋ Rellena las 3 casillas. Si no sabes alguna, pulsa «No lo sé».'; return; }
+      }
+      let res;
+      if (c.direct) {
+        const g = skip ? { stars: 1, msg: 'Sin responder.', consejo: 'Repasa los 3 pasos en «Explora».' } : gradeDirect(c, dv);
+        res = { stars: g.stars, msg: g.msg, consejo: g.consejo, raw };
+        setMark('fMark3', { ok: g.stars === 4, msg: g.msg });
+      } else {
+        const g = skip ? { stars: 1, steps: [{ ok: false, msg: 'Sin responder.' }, { ok: false, msg: 'Sin responder.' }, { ok: false, msg: 'Sin responder.' }] } : gradeGuided(c, a, h, dv);
+        g.steps.forEach((s, i) => setMark('fMark' + (i + 1), s));
+        const fallos = g.steps.map((s, i) => s.ok ? null : `Paso ${i + 1}: ${s.msg}`).filter(Boolean);
+        const consejo = !g.steps[0].ok ? 'Repasa la fórmula del área de esta parcela.' : !g.steps[1].ok ? 'Recuerda el puente: m² ÷ 10.000 = ha (con 4 decimales).' : !g.steps[2].ok ? 'La densidad es siempre pies ÷ ha.' : '';
+        res = { stars: g.stars, msg: fallos.length ? fallos.join(' ') : '¡Los 3 pasos bien!', consejo, raw, steps: g.steps };
+      }
+      fin.results[fin.k] = res;
+      ['fInpM2', 'fInpHa', 'fInpDens'].forEach((id) => { $(id).disabled = true; });
+      fActive.paint();
+      $('btnFinalCheck').disabled = true;
+      $('btnFinalSkip').classList.add('hidden');
+      const cat = densityCategory(c.dens);
+      const fb = $('finalFeedback');
+      fb.className = 'feedback ' + (res.stars >= 3 ? 'ok' : 'err');
+      fb.innerHTML = `<div class="stars">${estrellas(res.stars)}</div>` +
+        (res.stars === 4 ? '¡Muy bien!' : esc(res.consejo || res.msg)) +
+        `<br>Solución: ${fmt(c.m2)} m² → ${fmtHa(c.ha)} ha → <strong>${fmt(c.dens, 1)} pies/ha</strong> (${cat.label.toLowerCase()}).`;
+      speak(res.stars === 4 ? '¡Muy bien!' : (res.consejo || res.msg), true);
+      $('btnFinalNext').textContent = fin.k < fin.cases.length - 1 ? 'Siguiente reto ➡️' : 'Ver mi nota 🏁';
+      $('btnFinalNext').classList.remove('hidden');
+      renderProgress();
+    }
+    $('btnFinalCheck').addEventListener('click', () => answerFinal(false));
+    $('btnFinalSkip').addEventListener('click', () => answerFinal(true));
+    ['fInpM2', 'fInpHa', 'fInpDens'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') answerFinal(false); }));
+    $('btnFinalNext').addEventListener('click', () => {
+      if (fin.k < fin.cases.length - 1) { fin.k++; showFinalCase(); try { window.scrollTo(0, 0); } catch (e) {} }
+      else showResult();
+    });
+    calcFinal = makeCalc($('calcFinal'), (r) => {
+      const t = $(fActive.get());
+      if (t && !t.disabled) { t.value = calcText(r); t.focus(); }
+    });
+
+    function respuestasTexto(c, r) {
+      if (c.direct) return r.raw.d ? `${r.raw.d} pies/ha` : '—';
+      const p = (v, u) => (v ? `${v} ${u}` : '—');
+      return `${p(r.raw.a, 'm²')} → ${p(r.raw.h, 'ha')} → ${p(r.raw.d, 'pies/ha')}`;
+    }
+
+    function showResult() {
+      const total = fin.results.reduce((s, r) => s + r.stars, 0);
+      const min = fin.cases.length, max = fin.cases.length * 4;
+      const nota = Math.round(((total - min) / (max - min)) * 10 * 100) / 100;
+      const medalla = total >= 18 ? '🥇' : total >= 14 ? '🥈' : total >= 10 ? '🥉' : '🌱';
+      const medTexto = { '🥇': 'Medalla de oro', '🥈': 'Medalla de plata', '🥉': 'Medalla de bronce', '🌱': 'Brote: sigue practicando' }[medalla];
+      Object.assign(fin, { total, nota, medalla });
+      $('resMedal').textContent = medalla;
+      $('resNota').textContent = `Nota: ${fmt(nota, 1)} / 10`;
+      $('resSub').textContent = `${total} de ${max} estrellas · ${medTexto}`;
+
+      // Lo que hizo bien: retos perfectos y pasos que domina
+      const perfectos = fin.cases.map((c, i) => fin.results[i].stars === 4 ? (c.direct ? 'nivel directo' : NOMBRE_TIPO[c.type].toLowerCase()) : null).filter(Boolean);
+      const guiados = fin.results.filter((r) => r.steps);
+      const pasoBien = [0, 1, 2].filter((i) => guiados.length && guiados.every((r) => r.steps[i].ok));
+      const nombresPaso = ['el área en m²', 'el paso a hectáreas', 'la división pies ÷ ha'];
+      let good = perfectos.length ? `Retos perfectos: ${perfectos.join(', ')}.` : '';
+      if (pasoBien.length && perfectos.length < fin.cases.length) good += ` Siempre hiciste bien ${pasoBien.map((i) => nombresPaso[i]).join(' y ')}.`;
+      if (!good.trim()) good = 'Has terminado el reto entero: eso ya cuenta. Ahora toca practicar un poco más.';
+      if (perfectos.length === fin.cases.length) good += ' ¡Todo exacto! 👏';
+      const mejoras = [];
+      fin.cases.forEach((c, i) => {
+        const r = fin.results[i];
+        if (r.stars < 4) mejoras.push(`Reto ${i + 1} (${c.direct ? 'nivel directo' : NOMBRE_TIPO[c.type].toLowerCase()}): ${r.msg} ${r.consejo || ''}`.trim());
+      });
+      fin.goodTxt = good.trim();
+      fin.mejoras = mejoras;
+      $('resGood').textContent = fin.goodTxt;
+      $('resBad').innerHTML = mejoras.length ? '<ul>' + mejoras.map((m) => `<li>${esc(m)}</li>`).join('') + '</ul>' : 'Nada que mejorar. Prueba el nivel «Directo» en Practica. 🌟';
+      $('resTable').innerHTML = fin.cases.map((c, i) => {
+        const r = fin.results[i];
+        return `<tr><td>${i + 1}. ${c.direct ? '⚡ Directo' : NOMBRE_TIPO[c.type]}</td><td>${esc(c.datos)}</td><td>${esc(respuestasTexto(c, r))}</td><td>${fmt(c.m2)} m² → ${fmtHa(c.ha)} ha → ${fmt(c.dens, 1)} pies/ha</td><td style="white-space:nowrap">${estrellas(r.stars)}</td></tr>`;
+      }).join('');
+      $('sendReady').classList.toggle('hidden', !ENDPOINT);
+      $('sendOff').classList.toggle('hidden', !!ENDPOINT);
+      $('btnSend').disabled = false;
+      $('btnSend').textContent = '📤 Enviar a mi profesor';
+      $('sendStatus').className = 'send-status';
+      $('sendStatus').textContent = '';
+      showFinalView('result');
+      speak(`Tu nota es ${fmt(nota, 1)} sobre 10. ${medTexto}.`, true);
+    }
+
+    function informeTexto() {
+      const ahora = new Date();
+      const fecha = ahora.toLocaleDateString('es-ES') + ' ' + ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      const l = [
+        'SIMULADOR DE DENSIDAD FORESTAL (PIES/HA) · RETO FINAL',
+        `Alumno/a: ${fin.nombre} · Grupo: ${GRUPO} · Nº lista: ${fin.lista} · Intento: ${fin.intento}`,
+        `Fecha: ${fecha}`, ''
+      ];
+      fin.cases.forEach((c, i) => {
+        const r = fin.results[i];
+        l.push(`Reto ${i + 1} · ${c.direct ? 'Directo' : NOMBRE_TIPO[c.type]} (${c.datos}): ${respuestasTexto(c, r)} · correcto ${fmt(c.m2)} m² → ${fmtHa(c.ha)} ha → ${fmt(c.dens, 1)} pies/ha · ${estrellas(r.stars)} ${r.msg}`);
+      });
+      l.push('', `TOTAL: ${fin.total}/20 estrellas · NOTA: ${fmt(fin.nota)} / 10 · Medalla: ${fin.medalla}`);
+      l.push(`Lo que hiciste bien: ${fin.goodTxt}`);
+      l.push(`Qué mejorar: ${fin.mejoras.length ? fin.mejoras.join(' | ') : 'nada'}`);
+      const datos = ['simulador=' + SIMULADOR, 'nombre=' + fin.nombre, 'grupo=' + GRUPO, 'lista=' + fin.lista, 'intento=' + fin.intento]
+        .concat(fin.results.map((r, i) => `r${i + 1}=${r.stars}`)).concat(['total=' + fin.total, 'nota=' + fmt(fin.nota)]);
+      l.push('', '[DATOS-CORRECCION] ' + datos.map((x) => x.replace(/\|/g, '/')).join('|') + ' [FIN]');
+      return l.join('\n');
+    }
+
+    $('btnSend').addEventListener('click', () => {
+      if (!ENDPOINT || fin.sent) return;
+      const btn = $('btnSend'), st = $('sendStatus');
+      btn.disabled = true;
+      btn.textContent = '⏳ Enviando…';
+      st.className = 'send-status';
+      st.textContent = '';
+      const detalle = fin.cases.map((c, i) => `R${i + 1} ${c.direct ? 'Directo' : NOMBRE_TIPO[c.type]} (${c.datos}): ${respuestasTexto(c, fin.results[i])} → ${fin.results[i].stars}★`).join(' · ');
+      const datos = {
+        simulador: SIMULADOR,
+        nombre: fin.nombre,
+        grupo: GRUPO,
+        lista: Number(fin.lista),
+        nota: fin.nota,
+        total: `${fin.total} / 20`,
+        medalla: fin.medalla,
+        estrellas: fin.results.map((r) => r.stars),
+        aciertos: `${fin.results.filter((r) => r.stars === 4).length} de ${fin.cases.length}`,
+        intento: fin.intento,
+        detalle,
+        informe: informeTexto()
+      };
+      fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(datos) })
+        .then(() => {
+          fin.sent = true;
+          const hora = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+          btn.textContent = '✅ Enviado';
+          st.className = 'send-status ok';
+          st.textContent = `Enviado a las ${hora}. No hace falta enviarlo otra vez.`;
+          speak('Enviado. Tu profesor ya tiene tu nota.', true);
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.textContent = '📤 Enviar a mi profesor';
+          st.className = 'send-status err';
+          st.textContent = '❌ No se ha podido enviar (¿hay Internet?). Pulsa otra vez o haz una captura de pantalla de tu nota.';
+        });
+    });
+    $('btnGoPractice').addEventListener('click', () => showTab(1));
+
+    /* ---------- Leer en voz alta ---------- */
+    $('btnReadHeader').addEventListener('click', () => speak('Bienvenido al Simulador de Densidad Forestal. Tres pasos: uno, calcula el área en metros cuadrados; dos, divide entre diez mil para pasar a hectáreas; tres, divide el número de pies entre las hectáreas. En Practica entrenas sin nota y en Reto final envías tu nota al profesor.'));
+    $('btnSpeakExplore').addEventListener('click', () => speak($('simSteps').innerText));
+    $('btnSpeakPractice').addEventListener('click', () => { if (pr.current) speak($('chText').innerText); });
+    $('btnSpeakFinalStart').addEventListener('click', () => speak('Reto final. Uno: escribe tu nombre y tu número de lista. Dos: calcula la densidad de cinco parcelas; solo hay un intento en cada una. Tres: mira tu nota y pulsa enviar a mi profesor.'));
+    $('btnSpeakFinal').addEventListener('click', () => speak($('finalText').innerText));
+    $('btnSpeakResult').addEventListener('click', () => speak($('resNota').textContent + '. ' + $('resSub').textContent + '. Lo que hiciste bien: ' + $('resGood').innerText + '. Qué mejorar: ' + $('resBad').innerText));
+
+    buildSimControls();
+    updateSim();
+  </script>
+</body>
+</html>

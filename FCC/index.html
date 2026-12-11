@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Fracción de Cabida Cubierta (FCC) · 2º ACMN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f7f2; --surface: #ffffff; --text: #1b2a1f; --muted: #4b5d50; --border: #d5e0d4;
+      --primary: #1f6f43; --primary-dark: #155231;
+      /* Código de colores de cada magnitud */
+      --c-total: #1971c2;   /* superficie total */
+      --c-copa: #2b8a3e;    /* copas / sombra */
+      --c-fcc: #be185d;     /* FCC % */
+      --c-esp: #e67700;     /* espesura */
+      --c-radio: #ea580c; --c-diam: #7c3aed; --c-base: #2563eb; --c-altura: #0d9488; --c-lado: #ca8a04;
+      --ok-bg: #e6fcf5; --ok-text: #087f5b; --err-bg: #fff5f5; --err-text: #c92a2a; --warn-bg: #fff9db; --warn-text: #8a5300;
+      --radius: 16px; --shadow: 0 6px 20px rgba(20, 50, 30, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; overflow-x: hidden; }
+    body { font-family: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; font-size: 16px; }
+    .app { max-width: 1120px; margin: 0 auto; padding: 12px; }
+    button { font-family: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
+
+    header { background: linear-gradient(135deg, #1b5e3a, #2d7a4d); color: #fff; border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow); }
+    .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .head-row > * { min-width: 0; }
+    header h1 { margin: 0; font-size: clamp(1.2rem, 2.4vw, 1.7rem); font-weight: 800; }
+    header p { margin: 2px 0 0; font-size: 0.92rem; opacity: 0.92; }
+    .head-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-voice { background: #fff; color: var(--primary-dark); border: none; border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 0.88rem; cursor: pointer; white-space: nowrap; }
+    .btn-voice.off { background: rgba(255,255,255,0.25); color: #fff; }
+    .reminders { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.2); }
+    .reminders span { background: rgba(10,45,25,0.55); border: 1.5px solid rgba(255,255,255,0.35); padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 0.9rem; }
+    .reminders b { color: #ffd43b; }
+
+    .mode-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    .mode-tab { border: 2px solid var(--border); background: var(--surface); color: var(--text); padding: 12px 10px; border-radius: var(--radius); font-size: 1.02rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.04); min-width: 0; overflow-wrap: anywhere; }
+    .mode-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: var(--shadow); }
+    .mode-tab.final { border-color: #f08c00; }
+    .mode-tab.final.active { background: #e67700; border-color: #e67700; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .howto { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .howto span { background: #fff; border: 2px solid var(--border); border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 0.93rem; }
+
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 14px; align-items: start; }
+    .grid-2 > * { min-width: 0; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+    .card { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); min-width: 0; overflow-wrap: anywhere; }
+    .card h2 { margin: 0 0 12px; font-size: 1.15rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .card h3 { margin: 14px 0 6px; font-size: 1rem; }
+    .card + .card { margin-top: 14px; }
+
+    .tag { display: inline-block; padding: 2px 9px; border-radius: 8px; font-weight: 800; font-size: 0.9rem; white-space: nowrap; }
+    .tag-total { background: #dbeafe; color: #1d4ed8; border: 1.5px solid #93c5fd; }
+    .tag-copa { background: #dcfce7; color: #166534; border: 1.5px solid #86efac; }
+    .tag-fcc { background: #fce7f3; color: #9d174d; border: 1.5px solid #f9a8d4; }
+    .tag-esp { background: #ffedd5; color: #9a3412; border: 1.5px solid #fdba74; }
+    .tag-radio { background: #ffedd5; color: #c2410c; border: 1.5px solid #fdba74; }
+    .tag-diam { background: #f3e8ff; color: #6d28d9; border: 1.5px solid #c4b5fd; }
+    .tag-base { background: #dbeafe; color: #1d4ed8; border: 1.5px solid #93c5fd; }
+    .tag-altura { background: #ccfbf1; color: #0f766e; border: 1.5px solid #5eead4; }
+    .tag-lado { background: #fef9c3; color: #854d0e; border: 1.5px solid #fde047; }
+    .tag-sup { background: #e0f2fe; color: #075985; border: 1.5px solid #7dd3fc; }
+    .t-total { color: var(--c-total); } .t-copa { color: var(--c-copa); } .t-fcc { color: var(--c-fcc); } .t-esp { color: var(--c-esp); }
+    .t-radio { color: var(--c-radio); } .t-diam { color: var(--c-diam); }
+    .sp-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 4px; border: 2px solid; }
+    .sp0 { background: rgba(64,192,87,0.55); border-color: #2b8a3e; }
+    .sp1 { background: rgba(250,176,5,0.55); border-color: #c77700; }
+    .sp2 { background: rgba(21,170,191,0.5); border-color: #0b7285; }
+
+    /* ---------- Explora ---------- */
+    .type-selector { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 560px) { .type-selector { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .type-btn { border: 2px solid var(--border); background: #f9fbf8; border-radius: 12px; padding: 10px; font-size: 0.95rem; font-weight: 700; color: var(--text); cursor: pointer; text-align: left; }
+    .type-btn.active { border-color: var(--primary); background: #e8f5ee; color: var(--primary-dark); box-shadow: 0 0 0 3px #c5e0cd; }
+    .seg { display: inline-flex; background: #eef1ee; padding: 3px; border-radius: 12px; gap: 3px; flex-wrap: wrap; }
+    .seg button { border: none; background: transparent; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 0.92rem; color: var(--muted); cursor: pointer; }
+    .seg button.active { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+    .row-flex { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+
+    .control-group { background: #f8faf7; border: 2px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+    .control-group.sp-box { border-left-width: 6px; }
+    .control-group.sp-box.sp0b { border-left-color: #2b8a3e; }
+    .control-group.sp-box.sp1b { border-left-color: #c77700; }
+    .control-group.sp-box.sp2b { border-left-color: #0b7285; }
+    .sp-title { font-weight: 800; margin-bottom: 4px; }
+    .control-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
+    .control-header .val { font-size: 1.08rem; font-weight: 800; white-space: nowrap; }
+    .slider-row { display: flex; align-items: center; gap: 10px; }
+    .slider-row + .control-header { margin-top: 8px; }
+    .step-btn { width: 42px; height: 42px; flex: 0 0 auto; border-radius: 10px; border: 2px solid var(--border); background: #fff; font-size: 1.3rem; font-weight: 800; cursor: pointer; color: var(--text); }
+    .step-btn:hover { background: #edf5ef; }
+    input[type="range"] { flex: 1; min-width: 0; height: 28px; cursor: pointer; accent-color: var(--primary); }
+
+    .svg-box { background: #eef5ec; border: 2px solid #c5e0cd; border-radius: 14px; padding: 6px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    .svg-box svg { display: block; width: 100%; max-width: 440px; height: auto; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: center; font-size: 0.88rem; font-weight: 600; padding: 4px; }
+
+    .steps-box { display: flex; flex-direction: column; gap: 8px; }
+    .step-card { border-radius: 12px; padding: 9px 12px; }
+    .step-card .st { font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; margin-bottom: 2px; }
+    .sc-total { background: #eff6ff; border-left: 6px solid var(--c-total); } .sc-total .st { color: var(--c-total); }
+    .sc-copa { background: #f0fdf4; border-left: 6px solid var(--c-copa); } .sc-copa .st { color: var(--c-copa); }
+    .sc-fcc { background: #fdf2f8; border-left: 6px solid var(--c-fcc); } .sc-fcc .st { color: var(--c-fcc); }
+    .sc-esp { background: #fff7ed; border-left: 6px solid var(--c-esp); } .sc-esp .st { color: var(--c-esp); }
+    .fcc-banner { background: linear-gradient(90deg, #fdf2f8, #fff7ed); border: 2px solid var(--c-fcc); border-radius: 14px; padding: 12px; text-align: center; }
+    .fcc-banner .main-val { font-size: 1.8rem; font-weight: 800; color: var(--c-fcc); }
+    .fcc-banner .esp { font-size: 1.25rem; font-weight: 800; color: var(--c-esp); }
+
+    /* Regleta de espesura */
+    .gauge-wrap { margin: 34px 10px 6px; }
+    .gauge { position: relative; display: flex; height: 22px; border-radius: 999px; overflow: visible; border: 2px solid #c9d3c8; }
+    .gauge .g { height: 100%; }
+    .gauge .g:first-child { border-radius: 999px 0 0 999px; }
+    .gauge .g:last-child { border-radius: 0 999px 999px 0; }
+    .gmark { position: absolute; top: -9px; width: 4px; height: 36px; background: var(--c-fcc); border-radius: 2px; transform: translateX(-2px); }
+    .gmark span { position: absolute; top: -22px; left: 50%; transform: translateX(-50%); background: var(--c-fcc); color: #fff; font-size: 0.75rem; font-weight: 800; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+    .gscale { position: relative; height: 18px; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+    .gscale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+    .gscale span.last { transform: translateX(-100%); }
+    .esp-table td, .esp-table th { padding: 5px 8px; }
+    .esp-table tr.on td { background: #ffe8cc; font-weight: 800; }
+    .gc-rasa { background: #f1f3f5; } .gc-clara { background: #d3f9d8; } .gc-abierta { background: #8ce99a; }
+    .gc-defectiva { background: #51cf66; } .gc-completa { background: #2f9e44; } .gc-trabada { background: #1b5e20; }
+
+    /* ---------- Practica / Reto ---------- */
+    .filters-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .filters-bar > * { min-width: 0; max-width: 100%; }
+    select, .answer-input, .text-input { font-family: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--border); background: #fff; color: var(--text); max-width: 100%; }
+    .btn { border: none; border-radius: 12px; padding: 11px 16px; font-size: 0.98rem; font-weight: 700; cursor: pointer; }
+    .btn:hover { opacity: 0.92; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-orange { background: #e67700; color: #fff; }
+    .btn-secondary { background: #e9ecef; color: var(--text); }
+    .btn-warn { background: #fff3bf; color: #7c4d00; border: 2px solid #ffe066; }
+    .btn-total { background: var(--c-total); color: #fff; } .btn-copa { background: var(--c-copa); color: #fff; }
+    .btn-fcc { background: var(--c-fcc); color: #fff; } .btn-esp { background: var(--c-esp); color: #fff; }
+    .btn-link { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 0.9rem; padding: 6px; }
+    .btn-small { padding: 6px 12px; font-size: 0.85rem; }
+    .btn-big { padding: 14px 22px; font-size: 1.08rem; }
+
+    .ch-tag { display: inline-block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; background: #e2f0e6; color: var(--primary-dark); }
+    .challenge-prompt { background: #f2f8f3; border: 2px solid #c3dec8; border-radius: 14px; padding: 12px 14px; font-size: 1.04rem; margin: 10px 0 12px; }
+    .sp-table { margin-top: 8px; background: #fff; border-radius: 10px; overflow: hidden; }
+    .sp-table th { background: #e2f0e6; }
+
+    .gstep { border-radius: 14px; padding: 10px 12px; margin-top: 10px; border: 2px solid; }
+    .gstep.total { border-color: #bfdbfe; background: #f5f9ff; }
+    .gstep.copa { border-color: #bbf7d0; background: #f4fdf7; }
+    .gstep.fcc { border-color: #fbcfe8; background: #fff7fb; }
+    .gstep.esp { border-color: #fed7aa; background: #fffaf3; }
+    .gstep.locked { opacity: 0.55; }
+    .gstep label { display: block; font-weight: 700; margin-bottom: 6px; }
+    .small-note { font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+    .answer-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .answer-wrap { flex: 1 1 170px; min-width: 0; position: relative; }
+    .answer-input { width: 100%; font-size: 1.18rem; font-weight: 700; padding-right: 52px; }
+    .answer-unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-weight: 800; color: var(--muted); pointer-events: none; }
+    .answer-input.active-input { border-color: #ffd43b; box-shadow: 0 0 0 3px #fff3bf; }
+    .esp-select { flex: 1 1 170px; font-size: 1.1rem; font-weight: 700; }
+    .mark { font-weight: 800; font-size: 0.95rem; margin-top: 6px; }
+    .mark.ok { color: var(--ok-text); } .mark.bad { color: var(--err-text); }
+
+    .feedback { border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-weight: 600; display: none; }
+    .feedback.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 2px solid #63e6be; }
+    .feedback.err { display: block; background: var(--err-bg); color: var(--err-text); border: 2px solid #ffa8a8; }
+    .feedback.hint { display: block; background: var(--warn-bg); color: var(--warn-text); border: 2px solid #ffe066; }
+    .feedback .stars { font-size: 1.4rem; letter-spacing: 2px; }
+    .hint-box { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .hint-box div { border-radius: 10px; padding: 8px 12px; font-size: 0.95rem; border: 1.5px solid; }
+    .hc1 { background: #eff6ff; border-color: #bfdbfe !important; } .hc2 { background: #f0fdf4; border-color: #bbf7d0 !important; }
+    .hc3 { background: #fdf2f8; border-color: #fbcfe8 !important; } .hc4 { background: #fff7ed; border-color: #fed7aa !important; }
+    .row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 2px solid #f0f3ef; }
+    .row-btns .push { margin-left: auto; }
+    .score-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .score-pill { background: #fff; border: 2px solid var(--border); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 0.95rem; }
+    .medals { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .medal { padding: 5px 12px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; background: #e9ecef; color: #6c757d; }
+    .medal.unlocked { background: #fff3bf; color: #7c4d00; border: 2px solid #fcc419; }
+
+    .calc-box { background: #f8faf7; border: 2px solid var(--border); border-radius: 14px; padding: 12px; }
+    .calc-display { width: 100%; background: #0f3d24; color: #b2f2bb; font-family: ui-monospace, Consolas, monospace; font-size: 1.3rem; text-align: right; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; min-height: 48px; overflow-x: auto; white-space: nowrap; }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .calc-btn { padding: 11px 4px; border-radius: 10px; border: 2px solid var(--border); background: #fff; font-size: 1.1rem; font-weight: 700; cursor: pointer; color: var(--text); }
+    .calc-btn:hover { background: #edf5ef; }
+    .calc-btn.op { background: #e8f0fe; color: #1e40af; }
+    .calc-btn.clr { background: #ffe3e3; color: #c92a2a; }
+    .calc-btn.pi { background: #fff3bf; color: #7c4d00; border-color: #ffd43b; font-size: 0.95rem; }
+    .calc-btn.eq { background: var(--primary); color: #fff; border-color: var(--primary); grid-column: span 2; }
+    .calc-use { width: 100%; margin-top: 8px; }
+    .chuleta { margin-top: 12px; background: #fff9db; border: 2px solid #ffe066; border-radius: 14px; padding: 10px 14px; }
+    .chuleta h3 { margin: 0 0 6px; font-size: 1rem; }
+    .chuleta ul { margin: 0; padding-left: 18px; }
+    .chuleta li { margin: 2px 0; }
+
+    .steps3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
+    .steps3 div { background: #f8faf7; border: 2px solid var(--border); border-radius: 12px; padding: 10px; font-weight: 600; }
+    .steps3 b { display: block; font-size: 1.4rem; }
+    @media (max-width: 620px) { .steps3 { grid-template-columns: minmax(0, 1fr); } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+    th, td { border-bottom: 2px solid #edf2ec; padding: 7px 6px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    th { background: #f2f8f3; font-weight: 800; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    .form-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; margin: 12px 0; }
+    .form-grid label { font-weight: 700; display: block; margin-bottom: 4px; }
+    .form-grid .text-input, .form-grid select { width: 100%; font-size: 1.1rem; }
+    @media (max-width: 620px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
+    .form-msg { color: var(--err-text); font-weight: 700; min-height: 1.4em; }
+    .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-weight: 800; }
+    .dot { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.85rem; background: #e9ecef; color: #6c757d; border: 2px solid transparent; }
+    .dot.now { border-color: #e67700; background: #fff3bf; color: #7c4d00; }
+    .dot.s4 { background: #2b8a3e; color: #fff; } .dot.s3 { background: #94d82d; color: #1b2a1f; }
+    .dot.s2 { background: #fcc419; color: #1b2a1f; } .dot.s1, .dot.s0 { background: #fa5252; color: #fff; }
+    .who { margin-left: auto; font-weight: 600; color: var(--muted); font-size: 0.92rem; }
+    .nota-box { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: #e8f5ee; border: 3px solid #2b8a3e; border-radius: 18px; padding: 16px; }
+    .nota-box .medalla { font-size: 3.4rem; line-height: 1; }
+    .nota-box .nota { font-size: 2.2rem; font-weight: 800; color: var(--primary-dark); }
+    .nota-box .sub { color: var(--muted); font-weight: 600; }
+    .fb-block { border-radius: 12px; padding: 10px 14px; margin-top: 10px; }
+    .fb-good { background: var(--ok-bg); border: 2px solid #63e6be; }
+    .fb-bad { background: var(--warn-bg); border: 2px solid #ffe066; }
+    .fb-block ul { margin: 4px 0 0; padding-left: 20px; }
+    .send-box { margin-top: 14px; background: #f8faf7; border: 2px dashed #b7ccb5; border-radius: 14px; padding: 14px; text-align: center; }
+    .send-status { margin-top: 8px; font-weight: 700; }
+    .send-status.ok { color: var(--ok-text); } .send-status.err { color: var(--err-text); }
+    .small { font-size: 0.88rem; color: var(--muted); }
+
+    @media (max-width: 560px) {
+      .app { padding: 8px; }
+      header { padding: 10px 12px; }
+      header p { font-size: 0.8rem; }
+      .btn-voice, .reminders span { font-size: 0.8rem; padding: 4px 10px; }
+      .howto span { font-size: 0.82rem; padding: 4px 10px; }
+      .card { padding: 12px; }
+      .score-pill { font-size: 0.85rem; padding: 4px 10px; }
+      .mode-tab { font-size: 0.9rem; padding: 10px 6px; }
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="head-row">
+        <div>
+          <h1>🌳 Simulador de Fracción de Cabida Cubierta (FCC)</h1>
+          <p>2º Aprovechamiento y Conservación del Medio Natural (ACMN)</p>
+        </div>
+        <div class="head-btns">
+          <button class="btn-voice" id="btnReadHeader" type="button">🔊 Leer ayuda</button>
+          <button class="btn-voice" id="btnVoiceToggle" type="button" aria-pressed="true">🗣️ Voz automática: Sí</button>
+        </div>
+      </div>
+      <div class="reminders">
+        <span>π = <b>3,14</b></span>
+        <span>Copa = <b>3,14 × r × r</b> (r = d ÷ 2)</span>
+        <span>FCC = <b>sombreada ÷ total × 100</b></span>
+      </div>
+    </header>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab active" id="tabExplore" type="button" role="tab" aria-selected="true">🔍 1. Explora</button>
+      <button class="mode-tab" id="tabPractice" type="button" role="tab" aria-selected="false">🎯 2. Practica</button>
+      <button class="mode-tab final" id="tabFinal" type="button" role="tab" aria-selected="false">🏁 3. Reto final (nota)</button>
+    </div>
+
+    <!-- ===================== 1. EXPLORA ===================== -->
+    <section class="panel active" id="panelExplore" role="tabpanel">
+      <div class="howto"><span>1️⃣ Elige la parcela y las especies</span><span>2️⃣ Cambia pies, copas y medidas</span><span>3️⃣ Mira la FCC y la espesura</span></div>
+      <div class="card">
+        <h2><span>Elige la parcela</span></h2>
+        <div class="type-selector">
+          <button class="type-btn active" data-type="circle_r" type="button">🟠 Circular (radio)</button>
+          <button class="type-btn" data-type="circle_d" type="button">🟣 Circular (diámetro)</button>
+          <button class="type-btn" data-type="square" type="button">🟡 Cuadrada</button>
+          <button class="type-btn" data-type="rect" type="button">🔵 Rectangular</button>
+          <button class="type-btn" data-type="direct_m2" type="button">📐 Superficie en m²</button>
+          <button class="type-btn" data-type="direct_ha" type="button">🌍 Superficie en ha</button>
+        </div>
+        <div class="row-flex">
+          <strong>Especies:</strong>
+          <div class="seg" role="group" aria-label="Número de especies">
+            <button class="active" data-nsp="1" type="button">1 especie (pies iguales)</button>
+            <button data-nsp="2" type="button">2 especies</button>
+            <button data-nsp="3" type="button">3 especies</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card">
+          <h2><span>Vista desde arriba (copas a escala)</span></h2>
+          <div class="svg-box"><svg id="simSvg" viewBox="0 0 440 300" aria-label="Parcela vista desde arriba con las copas"></svg><div class="legend" id="simLegend"></div></div>
+          <div id="simControls"></div>
+        </div>
+        <div class="card">
+          <h2><span>Cálculo paso a paso</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakExplore" type="button">🔊 Leer pasos</button></h2>
+          <div class="steps-box" id="simSteps"></div>
+          <div class="gauge-wrap" id="simGauge"></div>
+          <h3>📋 Tabla de espesura</h3>
+          <div class="table-wrap" id="simEspTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2. PRACTICA ===================== -->
+    <section class="panel" id="panelPractice" role="tabpanel">
+      <div class="howto"><span>1️⃣ Lee el reto</span><span>2️⃣ Calcula (tienes calculadora)</span><span>3️⃣ Comprueba e interpreta. Sin nota</span></div>
+      <div class="score-bar">
+        <div class="score-pill">✅ Aciertos: <span id="statHits">0</span></div>
+        <div class="score-pill">🔥 Racha: <span id="statStreak">0</span></div>
+        <div class="score-pill">📝 Intentos: <span id="statAttempts">0</span></div>
+      </div>
+      <div class="medals">
+        <span class="medal" id="medal1">🌱 3 aciertos · Auxiliar de Inventario</span>
+        <span class="medal" id="medal2">🌲 5 en racha · Técnico de Espesura</span>
+        <span class="medal" id="medal3">🏆 10 aciertos · Maestro/a Selvícola</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="filters-bar">
+            <select id="filterType" aria-label="Tipo de parcela">
+              <option value="all">Todas las parcelas</option>
+              <option value="circle_r">Circular (radio)</option>
+              <option value="circle_d">Circular (diámetro)</option>
+              <option value="square">Cuadrada</option>
+              <option value="rect">Rectangular</option>
+              <option value="direct_m2">Superficie en m²</option>
+              <option value="direct_ha">Superficie en ha</option>
+            </select>
+            <select id="filterSp" aria-label="Especies">
+              <option value="mix">1 o varias especies</option>
+              <option value="1">1 especie</option>
+              <option value="2">2 especies</option>
+              <option value="3">3 especies</option>
+            </select>
+            <div class="seg" role="group" aria-label="Nivel">
+              <button id="modeGuided" class="active" type="button">Guiado (4 pasos)</button>
+              <button id="modeDirect" type="button">Directo (FCC y espesura)</button>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+            <div><span class="ch-tag" id="chTag">Inventario</span></div>
+            <button class="btn btn-secondary btn-small" id="btnSpeakPractice" type="button">🔊 Escuchar</button>
+          </div>
+          <div class="challenge-prompt" id="chText"></div>
+          <div class="svg-box"><svg id="chSvg" viewBox="0 0 440 260" aria-label="Parcela del reto"></svg><div class="legend" id="chLegend"></div></div>
+
+          <div id="zoneGuided">
+            <div class="gstep total" id="pStep1">
+              <label for="pInpA">Paso 1 · <span class="tag tag-total">Superficie total</span> de la parcela</label>
+              <div class="answer-row">
+                <div class="answer-wrap"><input class="answer-input" id="pInpA" type="text" inputmode="decimal" autocomplete="off" /><span class="answer-unit">m²</span></div>
+                <button class="btn btn-total" id="pBtn1" type="button">Validar</button>
+              </div>
+            </div>
+            <div class="gstep copa locked" id="pStep2">
+              <label for="pInpS">Paso 2 · <span class="tag tag-copa">Superficie sombreada</span> por todas las copas <span class="small-note">(pies × copa, y suma las especies)</span></label>
+              <div class="answer-row">
+                <div class="answer-wrap"><input class="answer-input" id="pInpS" type="text" inputmode="decimal" autocomplete="off" disabled /><span class="answer-unit">m²</span></div>
+                <button class="btn btn-copa" id="pBtn2" type="button" disabled>Validar</button>
+              </div>
+            </div>
+            <div class="gstep fcc locked" id="pStep3">
+              <label for="pInpF">Paso 3 · <span class="tag tag-fcc">FCC</span> <span class="small-note">(sombreada ÷ total × 100)</span></label>
+              <div class="answer-row">
+                <div class="answer-wrap"><input class="answer-input" id="pInpF" type="text" inputmode="decimal" autocomplete="off" disabled /><span class="answer-unit">%</span></div>
+                <button class="btn btn-fcc" id="pBtn3" type="button" disabled>Validar</button>
+              </div>
+            </div>
+            <div class="gstep esp locked" id="pStep4">
+              <label for="pSelE">Paso 4 · Interpreta: <span class="tag tag-esp">Espesura</span> de la masa</label>
+              <div class="answer-row">
+                <select class="esp-select" id="pSelE" disabled></select>
+                <button class="btn btn-esp" id="pBtn4" type="button" disabled>Comprobar</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="zoneDirect" class="hidden">
+            <div class="gstep fcc">
+              <label for="pInpFD"><span class="tag tag-fcc">FCC</span> de la masa</label>
+              <div class="answer-wrap"><input class="answer-input" id="pInpFD" type="text" inputmode="decimal" autocomplete="off" /><span class="answer-unit">%</span></div>
+            </div>
+            <div class="gstep esp">
+              <label for="pSelED"><span class="tag tag-esp">Espesura</span> de la masa</label>
+              <div class="answer-row">
+                <select class="esp-select" id="pSelED"></select>
+                <button class="btn btn-fcc" id="pBtnDirect" type="button">Comprobar</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="row-btns">
+            <button class="btn btn-warn" id="btnHint" type="button">💡 Pedir pista (1/4)</button>
+            <button class="btn btn-primary push" id="btnNewChallenge" type="button">🔄 Nuevo reto</button>
+          </div>
+          <div class="hint-box" id="hintBox"></div>
+          <div class="feedback" id="pFeedback" aria-live="polite"></div>
+        </div>
+        <div class="card">
+          <h2>🧮 Calculadora de apoyo</h2>
+          <p class="small" style="margin-top:0;">Puedes escribir toda la cuenta seguida: 400 × π × 1,6 × 1,6 + 600 × π × 6 × 6. El resultado va a la casilla marcada en amarillo.</p>
+          <div class="calc-box" id="calcPractice"></div>
+          <h3>📋 Tabla de espesura</h3>
+          <div class="table-wrap" id="pEspTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 3. RETO FINAL ===================== -->
+    <section class="panel" id="panelFinal" role="tabpanel">
+      <div id="finalStart">
+        <div class="card">
+          <h2><span>🏁 Reto final: tu nota (20 minutos)</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakFinalStart" type="button">🔊 Leer</button></h2>
+          <div class="steps3">
+            <div><b>1️⃣</b>Escribe tu nombre y tu número de lista.</div>
+            <div><b>2️⃣</b>Calcula la FCC de 5 masas e interpreta la espesura. <u>Solo hay un intento</u> en cada una.</div>
+            <div><b>3️⃣</b>Mira tu nota y pulsa «Enviar a mi profesor».</div>
+          </div>
+          <div class="form-grid">
+            <div><label for="finalName">Nombre y apellidos</label>
+              <input class="text-input" id="finalName" type="text" autocomplete="off" maxlength="60" placeholder="Ejemplo: Lucía Martínez" /></div>
+            <div><label for="finalList">Nº de lista</label><select id="finalList"></select></div>
+          </div>
+          <div class="form-msg" id="finalFormMsg" aria-live="polite"></div>
+          <button class="btn btn-orange btn-big" id="btnStartFinal" type="button">▶️ Empezar el reto</button>
+        </div>
+        <div class="card">
+          <h2>📋 Así se puntúa</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Reto</th><th>Qué calculas</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>🟠 Parcela circular con el radio · 1 especie</td></tr>
+                <tr><td>2</td><td>🟡 Parcela cuadrada · 1 especie</td></tr>
+                <tr><td>3</td><td>🟣 Parcela circular con el diámetro · 1 especie</td></tr>
+                <tr><td>4</td><td>🔵 Parcela rectangular · 2 especies</td></tr>
+                <tr><td>5</td><td>⚡ Nivel directo: masa en hectáreas con 2 especies (solo FCC y espesura)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin:10px 0 4px;"><strong>Estrellas en cada reto:</strong> ganas ★ por cada paso bien hecho:</p>
+          <div class="table-wrap">
+            <table>
+              <tbody>
+                <tr><td><span class="tag tag-total">Paso 1</span></td><td>Superficie total en m²</td></tr>
+                <tr><td><span class="tag tag-copa">Paso 2</span></td><td>Superficie sombreada por las copas en m²</td></tr>
+                <tr><td><span class="tag tag-fcc">Paso 3</span></td><td>FCC en %</td></tr>
+                <tr><td><span class="tag tag-esp">Paso 4</span></td><td>Espesura de la masa (interpretación)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small">Si un paso sale mal, los siguientes se corrigen con tu número: un fallo no te quita todo. En el reto 5, tu FCC dice qué paso falló.</p>
+          <p class="small" style="margin-bottom:0;">Máximo 20 estrellas. Nota = estrellas ÷ 20 × 10. 🥇 18 o más · 🥈 14 o más · 🥉 10 o más · 🌱 menos de 10.</p>
+        </div>
+      </div>
+
+      <div id="finalPlay" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <div class="progress" id="finalProgress"></div>
+            <h2><span id="finalTitle">Reto 1 de 5</span>
+              <button class="btn btn-secondary btn-small" id="btnSpeakFinal" type="button">🔊 Leer reto</button></h2>
+            <div class="challenge-prompt" id="finalText" style="margin-top:0;"></div>
+            <div class="svg-box"><svg id="finalSvg" viewBox="0 0 440 260"></svg><div class="legend" id="finalLegend"></div></div>
+            <div class="gstep total" id="fStep1">
+              <label for="fInpA">Paso 1 · <span class="tag tag-total">Superficie total</span></label>
+              <div class="answer-wrap"><input class="answer-input" id="fInpA" type="text" inputmode="decimal" autocomplete="off" /><span class="answer-unit">m²</span></div>
+              <div class="mark" id="fMark1"></div>
+            </div>
+            <div class="gstep copa" id="fStep2">
+              <label for="fInpS">Paso 2 · <span class="tag tag-copa">Superficie sombreada</span> por las copas</label>
+              <div class="answer-wrap"><input class="answer-input" id="fInpS" type="text" inputmode="decimal" autocomplete="off" /><span class="answer-unit">m²</span></div>
+              <div class="mark" id="fMark2"></div>
+            </div>
+            <div class="gstep fcc" id="fStep3">
+              <label for="fInpF">Paso 3 · <span class="tag tag-fcc">FCC</span></label>
+              <div class="answer-wrap"><input class="answer-input" id="fInpF" type="text" inputmode="decimal" autocomplete="off" /><span class="answer-unit">%</span></div>
+              <div class="mark" id="fMark3"></div>
+            </div>
+            <div class="gstep esp" id="fStep4">
+              <label for="fSelE">Paso 4 · <span class="tag tag-esp">Espesura</span></label>
+              <select class="esp-select" id="fSelE" style="width:100%"></select>
+              <div class="mark" id="fMark4"></div>
+            </div>
+            <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button class="btn btn-orange btn-big" id="btnFinalCheck" type="button">✔️ Comprobar</button>
+              <button class="btn-link" id="btnFinalSkip" type="button">No lo sé, pasar al siguiente</button>
+            </div>
+            <div class="feedback" id="finalFeedback" aria-live="polite"></div>
+            <div style="margin-top:12px;"><button class="btn btn-primary btn-big hidden" id="btnFinalNext" type="button">Siguiente reto ➡️</button></div>
+          </div>
+          <div class="card">
+            <h2>🧮 Calculadora</h2>
+            <p class="small" style="margin-top:0;">El resultado va a la casilla marcada en amarillo.</p>
+            <div class="calc-box" id="calcFinal"></div>
+            <div class="chuleta" id="finalChuleta">
+              <h3>📘 Fórmulas</h3>
+              <ul>
+                <li>🟠 Círculo: 3,14 × r × r · 🟣 con diámetro: r = d ÷ 2</li>
+                <li>🟡 Cuadrado: lado × lado · 🔵 Rectángulo: base × altura</li>
+                <li>🌍 De ha a m²: × 10.000</li>
+                <li>🌳 Copa: r = diámetro de copa ÷ 2 → 3,14 × r × r</li>
+                <li>🌲 Sombreada = pies × copa (+ otras especies)</li>
+                <li>📊 FCC = sombreada ÷ total × 100</li>
+              </ul>
+            </div>
+            <h3>📋 Tabla de espesura</h3>
+            <div class="table-wrap" id="fEspTable"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="finalResult" class="hidden">
+        <div class="card">
+          <h2><span>🏁 Tu resultado</span>
+            <button class="btn btn-secondary btn-small" id="btnSpeakResult" type="button">🔊 Leer</button></h2>
+          <div class="nota-box">
+            <div class="medalla" id="resMedal">🥈</div>
+            <div><div class="nota" id="resNota"></div><div class="sub" id="resSub"></div></div>
+          </div>
+          <div class="fb-block fb-good"><strong>✅ Lo que hiciste bien</strong><div id="resGood"></div></div>
+          <div class="fb-block fb-bad"><strong>🔧 Qué mejorar</strong><div id="resBad"></div></div>
+          <div class="send-box">
+            <div id="sendReady">
+              <button class="btn btn-orange btn-big" id="btnSend" type="button">📤 Enviar a mi profesor</button>
+              <div class="send-status" id="sendStatus" aria-live="polite"></div>
+            </div>
+            <div id="sendOff" class="hidden small">📸 El envío todavía no está activado. Haz una captura de pantalla de tu nota y entrégasela a tu profesor.</div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>🔎 Reto a reto</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Reto</th><th>Tus respuestas</th><th>Correcto</th><th>★</th></tr></thead>
+              <tbody id="resTable"></tbody>
+            </table>
+          </div>
+          <p style="margin-bottom:0;"><button class="btn btn-secondary" id="btnGoPractice" type="button">🎯 Practicar más</button></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* =========================================================
+       CONFIGURACIÓN: lo único que puede hacer falta cambiar
+       ========================================================= */
+    const ENDPOINT = ''; // Receptor de notas (acaba en /exec)
+    const SIMULADOR = 'Fracción de cabida cubierta (FCC)';  // Nombre con el que sale en la hoja
+    const GRUPO = '2º ACMN';
+    const NUM_ALUMNOS = 30;
+    const CHULETA_EN_RETO = true;                            // false = sin fórmulas a la vista en el reto final
+    /* ========================================================= */
+
+    const PI = 3.14;
+    const $ = (id) => document.getElementById(id);
+    // Números en español: coma decimal y punto de miles desde 10.000
+    const fmt = (n, dec = 2) => Number.isFinite(n) ? n.toLocaleString('es-ES', { maximumFractionDigits: dec }) : '—';
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    /* ---------- Voz ---------- */
+    let vozAuto = true;
+    function speak(text, auto = false) {
+      if (auto && !vozAuto) return;
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const t = String(text).replace(/π/g, 'pi').replace(/m²/g, 'metros cuadrados').replace(/\bha\b/g, 'hectáreas').replace(/FCC/g, 'fracción de cabida cubierta').replace(/%/g, ' por ciento');
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = 'es-ES'; u.rate = 0.94;
+        const voz = window.speechSynthesis.getVoices().find((v) => /^es/i.test(v.lang));
+        if (voz) u.voice = voz;
+        window.speechSynthesis.speak(u);
+      } catch (e) { /* sin voz */ }
+    }
+    function stopVoice() { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    $('btnVoiceToggle').addEventListener('click', () => {
+      vozAuto = !vozAuto;
+      const b = $('btnVoiceToggle');
+      b.textContent = vozAuto ? '🗣️ Voz automática: Sí' : '🔇 Voz automática: No';
+      b.classList.toggle('off', !vozAuto);
+      b.setAttribute('aria-pressed', String(vozAuto));
+      if (!vozAuto) stopVoice();
+    });
+
+    /* =========================================================
+       Espesura según la FCC
+       ========================================================= */
+    const CLASES = [
+      { id: 'rasa', name: 'Rasa', rango: '0 – 10 %', txt: 'Casi no hay copas: el suelo está casi todo al sol.' },
+      { id: 'clara', name: 'Clara', rango: '10 – 40 %', txt: 'Copas muy separadas: hay mucho suelo descubierto.' },
+      { id: 'abierta', name: 'Abierta', rango: '40 – 70 %', txt: 'Copas separadas, con huecos grandes entre ellas.' },
+      { id: 'defectiva', name: 'Defectiva', rango: '70 – 85 %', txt: 'Las copas casi se juntan, pero quedan huecos.' },
+      { id: 'completa', name: 'Completa', rango: '85 – 100 %', txt: 'Las copas cubren casi todo el suelo.' },
+      { id: 'trabada', name: 'Trabada', rango: 'más de 100 %', txt: 'Las copas se tocan y se montan unas sobre otras.' }
+    ];
+    const LIMITES = [10, 40, 70, 85, 100];
+    const claseDe = (F) => F < 10 ? 'rasa' : F < 40 ? 'clara' : F < 70 ? 'abierta' : F < 85 ? 'defectiva' : F <= 100 ? 'completa' : 'trabada';
+    const claseObj = (id) => CLASES.find((c) => c.id === id);
+    function clasesValidas(F) {
+      // Justo en un límite (±0,5 %) valen las dos clases
+      const s = new Set([claseDe(F)]);
+      LIMITES.forEach((l) => { if (Math.abs(F - l) <= 0.5) { s.add(claseDe(l - 0.01)); s.add(claseDe(l + 0.01)); } });
+      return s;
+    }
+    function espTableHTML(activeId) {
+      const rows = CLASES.slice().reverse().map((c) => `<tr class="${c.id === activeId ? 'on' : ''}"><td><span class="sp-dot gc-${c.id}" style="border-color:#2b8a3e"></span>${c.name}</td><td>${c.rango}</td></tr>`).join('');
+      return `<table class="esp-table"><thead><tr><th>Espesura</th><th>FCC (%)</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+    function gaugeHTML(F) {
+      const MAX = 150;
+      const segs = [['rasa', 10], ['clara', 30], ['abierta', 30], ['defectiva', 15], ['completa', 15], ['trabada', 50]];
+      const pos = clamp(F, 0, MAX) / MAX * 100;
+      const ticks = [10, 40, 70, 85, 100, 150].map((t) => `<span class="${t === 150 ? 'last' : ''}" style="left:${t / MAX * 100}%">${t === 150 ? '150 % o más' : t}</span>`).join('');
+      return `<div class="gauge">${segs.map(([id, w]) => `<div class="g gc-${id}" style="flex:${w}" title="${claseObj(id).name}"></div>`).join('')}
+        <div class="gmark" style="left:${pos}%"><span>${fmt(F, 1)} %</span></div></div><div class="gscale">${ticks}</div>`;
+    }
+    function fillEspSelect(sel) {
+      sel.innerHTML = '<option value="">Elige…</option>' + CLASES.map((c) => `<option value="${c.id}">${c.name} (${c.rango})</option>`).join('');
+    }
+
+    /* =========================================================
+       Geometría y cálculo
+       ========================================================= */
+    const NOMBRE_TIPO = { circle_r: 'Circular (radio)', circle_d: 'Circular (diámetro)', square: 'Cuadrada', rect: 'Rectangular', direct_m2: 'Superficie en m²', direct_ha: 'Superficie en ha' };
+    function areaOf(type, d, pi = PI) {
+      if (type === 'circle_r') return pi * d.r * d.r;
+      if (type === 'circle_d') return pi * (d.d / 2) * (d.d / 2);
+      if (type === 'square') return d.l * d.l;
+      if (type === 'rect') return d.b * d.h;
+      if (type === 'direct_m2') return d.m2;
+      return d.ha * 10000;
+    }
+    const copaDe = (dc, pi = PI) => pi * (dc / 2) * (dc / 2);
+    function compute(type, dims, sp) {
+      const A = areaOf(type, dims);
+      const copas = sp.map((s) => copaDe(s.dc));
+      const parts = sp.map((s, i) => s.n * copas[i]);
+      const S = parts.reduce((a, b) => a + b, 0);
+      const F = S / A * 100;
+      return { A, copas, parts, S, F, cls: claseDe(F) };
+    }
+
+    /* ---------- Dibujo: vista desde arriba con las copas a escala ---------- */
+    function halton(i, b) { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; }
+    let clipN = 0;
+    function renderFCC(svg, legendEl, type, dims, sp, big) {
+      const W = 440, H = big ? 300 : 260;
+      const cy = (H - 34) / 2 + 4, cx = W / 2;
+      let shape = '', labels = '', s = 1, geo;
+      if (type === 'circle_r' || type === 'circle_d') {
+        const R = big ? 118 : 100;
+        const rm = type === 'circle_r' ? dims.r : dims.d / 2;
+        s = R / rm;
+        geo = { kind: 'circle', cx, cy, R };
+        shape = `<circle cx="${cx}" cy="${cy}" r="${R}"/>`;
+        if (type === 'circle_r') {
+          labels += `<line x1="${cx}" y1="${cy}" x2="${cx + R}" y2="${cy}" stroke="#ea580c" stroke-width="4"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#ea580c"/>`;
+          labels += `<rect x="${cx + R / 2 - 44}" y="${cy - 32}" width="88" height="26" rx="7" fill="#ffedd5" stroke="#ea580c" stroke-width="1.8"/><text x="${cx + R / 2}" y="${cy - 14}" text-anchor="middle" fill="#c2410c" font-size="15" font-weight="800">r = ${fmt(dims.r)} m</text>`;
+        } else {
+          labels += `<line x1="${cx - R}" y1="${cy}" x2="${cx + R}" y2="${cy}" stroke="#7c3aed" stroke-width="4"/>`;
+          labels += `<rect x="${cx - 50}" y="${cy - 32}" width="100" height="26" rx="7" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.8"/><text x="${cx}" y="${cy - 14}" text-anchor="middle" fill="#6d28d9" font-size="15" font-weight="800">d = ${fmt(dims.d)} m</text>`;
+        }
+      } else {
+        let w, h;
+        const maxW = 280, maxH = big ? 220 : 186;
+        if (type === 'rect') {
+          const k = Math.min(maxW / dims.b, maxH / dims.h);
+          w = dims.b * k; h = dims.h * k; s = k;
+        } else {
+          w = h = Math.min(maxH, 210);
+          const lado = type === 'square' ? dims.l : Math.sqrt(areaOf(type, dims));
+          s = w / lado;
+        }
+        const x0 = cx - w / 2 - (type === 'rect' ? 16 : 0), y0 = cy - h / 2;
+        geo = { kind: 'rect', x0, y0, w, h };
+        shape = `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="4"/>`;
+        if (type === 'square') {
+          labels += `<line x1="${x0}" y1="${y0 + h + 10}" x2="${x0 + w}" y2="${y0 + h + 10}" stroke="#ca8a04" stroke-width="4"/><text x="${x0 + w / 2}" y="${y0 + h + 30}" text-anchor="middle" fill="#854d0e" font-size="15" font-weight="800">Lado = ${fmt(dims.l)} m</text>`;
+        } else if (type === 'rect') {
+          labels += `<line x1="${x0}" y1="${y0 + h + 10}" x2="${x0 + w}" y2="${y0 + h + 10}" stroke="#2563eb" stroke-width="4"/><text x="${x0 + w / 2}" y="${y0 + h + 30}" text-anchor="middle" fill="#1d4ed8" font-size="15" font-weight="800">Base = ${fmt(dims.b)} m</text>`;
+          labels += `<line x1="${x0 + w + 10}" y1="${y0}" x2="${x0 + w + 10}" y2="${y0 + h}" stroke="#0d9488" stroke-width="4"/><text x="${x0 + w + 18}" y="${y0 + h / 2 + 5}" fill="#0f766e" font-size="15" font-weight="800">h = ${fmt(dims.h)} m</text>`;
+        } else {
+          const t = type === 'direct_ha' ? `Superficie = ${fmt(dims.ha)} ha` : `Superficie = ${fmt(dims.m2)} m²`;
+          labels += `<rect x="${cx - 95}" y="${y0 + h + 6}" width="190" height="28" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.8"/><text x="${cx}" y="${y0 + h + 25}" text-anchor="middle" fill="#075985" font-size="15" font-weight="800">${t}</text>`;
+        }
+      }
+      // Árboles: si hay muchos se dibuja una muestra con copas más grandes, que tapan lo mismo
+      const N = sp.reduce((a, b) => a + b.n, 0);
+      const MAXD = 160;
+      const ks = sp.map((x) => N <= MAXD ? x.n : Math.max(1, Math.round(MAXD * x.n / N)));
+      const muestra = N > MAXD;
+      const list = [];
+      sp.forEach((x, i) => {
+        const rc = s * x.dc / 2 * Math.sqrt(x.n / ks[i]);
+        for (let m = 0; m < ks[i]; m++) list.push({ i, rc, key: (m + 0.5) / ks[i] + i * 1e-6 });
+      });
+      list.sort((a, b) => a.key - b.key);
+      let crowns = '', trunks = '';
+      list.forEach((t, j) => {
+        const u = halton(j + 1, 2), v = halton(j + 1, 3);
+        let x, y;
+        if (geo.kind === 'circle') {
+          const rmax = Math.max(0, geo.R - t.rc * 0.9);
+          const rho = Math.sqrt(u) * rmax, th = 2 * Math.PI * v;
+          x = geo.cx + rho * Math.cos(th); y = geo.cy + rho * Math.sin(th);
+        } else {
+          const mx = Math.min(t.rc * 0.9, geo.w / 2), my = Math.min(t.rc * 0.9, geo.h / 2);
+          x = geo.x0 + mx + u * (geo.w - 2 * mx); y = geo.y0 + my + v * (geo.h - 2 * my);
+        }
+        crowns += `<circle class="crown sp${t.i}c" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${t.rc.toFixed(1)}"/>`;
+        trunks += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.8" fill="#5c3d2e"/>`;
+      });
+      const id = 'clip' + (++clipN);
+      svg.innerHTML = `<defs><clipPath id="${id}">${shape}</clipPath><style>
+          .sp0c{fill:rgba(64,192,87,0.55);stroke:#2b8a3e;stroke-width:1.2}
+          .sp1c{fill:rgba(250,176,5,0.55);stroke:#c77700;stroke-width:1.2}
+          .sp2c{fill:rgba(21,170,191,0.5);stroke:#0b7285;stroke-width:1.2}</style></defs>
+        <g fill="#f6eedb" stroke="none">${shape}</g>
+        <g clip-path="url(#${id})">${crowns}${trunks}</g>
+        <g fill="none" stroke="#1f6f43" stroke-width="3.5">${shape}</g>${labels}
+        ${muestra ? `<text x="${W - 6}" y="${H - 4}" text-anchor="end" font-size="11" fill="#4b5d50">Dibujo orientativo: cada copa dibujada = varios árboles</text>` : ''}`;
+      if (legendEl) legendEl.innerHTML = sp.map((x, i) => `<span><span class="sp-dot sp${i}"></span>${esc(x.name)}: ${fmt(x.n, 0)} pies · copa ${fmt(x.dc, 1)} m</span>`).join('') + '<span><span class="sp-dot" style="background:#f6eedb;border-color:#b7a27a"></span>suelo al sol</span>';
+    }
+
+    /* =========================================================
+       1. EXPLORA
+       ========================================================= */
+    const NOMBRES_DEF = ['Pino carrasco', 'Encina', 'Sabina'];
+    const DEF_SP = {
+      small: [{ n: 20, dc: 6 }, { n: 10, dc: 4 }, { n: 8, dc: 3 }],
+      direct_m2: [{ n: 78, dc: 17 }, { n: 40, dc: 8 }, { n: 30, dc: 5 }],     // ejemplo 1 del examen
+      direct_ha: [{ n: 400, dc: 3.2 }, { n: 600, dc: 12 }, { n: 300, dc: 6 }] // ejemplo 2 del examen
+    };
+    const grupoDe = (t) => t === 'direct_m2' || t === 'direct_ha' ? t : 'small';
+    const sim = { type: 'circle_r', dims: { r: 15, d: 30, l: 30, b: 40, h: 25, m2: 22000, ha: 20 }, nsp: 1, sp: DEF_SP.small.map((x, i) => ({ ...x, name: NOMBRES_DEF[i] })) };
+    const PCTRL = {
+      r: { label: '🟠 Radio de la parcela (r)', unit: 'm', tag: 'tag-radio', min: 5, max: 30, step: 1 },
+      d: { label: '🟣 Diámetro de la parcela (d)', unit: 'm', tag: 'tag-diam', min: 10, max: 60, step: 2 },
+      l: { label: '🟡 Lado (l)', unit: 'm', tag: 'tag-lado', min: 10, max: 60, step: 1 },
+      b: { label: '🔵 Base (b)', unit: 'm', tag: 'tag-base', min: 10, max: 80, step: 1 },
+      h: { label: '🟢 Altura (h)', unit: 'm', tag: 'tag-altura', min: 10, max: 60, step: 1 },
+      m2: { label: '📐 Superficie', unit: 'm²', tag: 'tag-sup', min: 1000, max: 50000, step: 500 },
+      ha: { label: '🌍 Superficie', unit: 'ha', tag: 'tag-sup', min: 1, max: 30, step: 1 }
+    };
+    const PKEYS = { circle_r: ['r'], circle_d: ['d'], square: ['l'], rect: ['b', 'h'], direct_m2: ['m2'], direct_ha: ['ha'] };
+    const NMAX = { small: [1, 150, 1], direct_m2: [1, 2000, 1], direct_ha: [10, 20000, 10] };
+    const simControls = $('simControls');
+
+    function sliderHTML(key, label, unit, tag, min, max, step, val, extraCls = '') {
+      return `<div class="control-header ${extraCls}"><span class="tag ${tag}">${label}</span><span class="val" id="val-${key}">${fmt(val, 1)} ${unit}</span></div>
+        <div class="slider-row">
+          <button class="step-btn" data-key="${key}" data-delta="-1" type="button" aria-label="Menos">−</button>
+          <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-slider="${key}" aria-label="${label}" />
+          <button class="step-btn" data-key="${key}" data-delta="1" type="button" aria-label="Más">+</button>
+        </div>`;
+    }
+    function ctrlInfo(key) {
+      if (PCTRL[key]) return { ...PCTRL[key], get: () => sim.dims[key], set: (v) => { sim.dims[key] = v; } };
+      const [kind, idx] = key.split('-');
+      const i = Number(idx);
+      if (kind === 'n') { const [mn, mx, st] = NMAX[grupoDe(sim.type)]; return { unit: 'pies', min: mn, max: mx, step: st, get: () => sim.sp[i].n, set: (v) => { sim.sp[i].n = v; } }; }
+      return { unit: 'm', min: 1, max: 20, step: 0.1, btn: 0.5, get: () => sim.sp[i].dc, set: (v) => { sim.sp[i].dc = Math.round(v * 10) / 10; } };
+    }
+    // Los controles se dibujan solo al cambiar de parcela o de especies: así el deslizador se arrastra sin cortarse
+    function buildSimControls() {
+      let html = '<div class="control-group">' + PKEYS[sim.type].map((k) => { const c = PCTRL[k]; return sliderHTML(k, c.label, c.unit, c.tag, c.min, c.max, c.step, sim.dims[k]); }).join('') + '</div>';
+      const [mn, mx, st] = NMAX[grupoDe(sim.type)];
+      for (let i = 0; i < sim.nsp; i++) {
+        const x = sim.sp[i];
+        html += `<div class="control-group sp-box sp${i}b"><div class="sp-title"><span class="sp-dot sp${i}"></span>${esc(x.name)}</div>
+          ${sliderHTML('n-' + i, '🌲 Nº de pies', 'pies', 'tag-copa', mn, mx, st, x.n)}
+          ${sliderHTML('dc-' + i, '🌳 Diámetro de copa', 'm', 'tag-copa', 1, 20, 0.1, x.dc)}</div>`;
+      }
+      simControls.innerHTML = html;
+    }
+    simControls.addEventListener('input', (e) => {
+      const k = e.target.dataset && e.target.dataset.slider;
+      if (!k) return;
+      ctrlInfo(k).set(Number(e.target.value));
+      updateSim();
+    });
+    simControls.addEventListener('click', (e) => {
+      const btn = e.target.closest('.step-btn');
+      if (!btn) return;
+      const k = btn.dataset.key, c = ctrlInfo(k);
+      c.set(clamp(c.get() + Number(btn.dataset.delta) * (c.btn || c.step), c.min, c.max));
+      const sl = simControls.querySelector(`[data-slider="${k}"]`);
+      if (sl) sl.value = c.get();
+      updateSim();
+    });
+
+    function paso1Texto(type, d, A) {
+      if (type === 'circle_r') return `Área = 3,14 × <b class="t-radio">r</b> × <b class="t-radio">r</b> = 3,14 × ${fmt(d.r)} × ${fmt(d.r)} = <strong class="t-total">${fmt(A)} m²</strong>`;
+      if (type === 'circle_d') return `r = <b class="t-diam">d</b> ÷ 2 = ${fmt(d.d)} ÷ 2 = <b class="t-radio">${fmt(d.d / 2)} m</b> → 3,14 × ${fmt(d.d / 2)} × ${fmt(d.d / 2)} = <strong class="t-total">${fmt(A)} m²</strong>`;
+      if (type === 'square') return `Área = lado × lado = ${fmt(d.l)} × ${fmt(d.l)} = <strong class="t-total">${fmt(A)} m²</strong>`;
+      if (type === 'rect') return `Área = base × altura = ${fmt(d.b)} × ${fmt(d.h)} = <strong class="t-total">${fmt(A)} m²</strong>`;
+      if (type === 'direct_m2') return `Dato directo: <strong class="t-total">${fmt(A)} m²</strong>`;
+      return `${fmt(d.ha)} ha × 10.000 = <strong class="t-total">${fmt(A)} m²</strong>`;
+    }
+
+    function updateSim() {
+      const sp = sim.sp.slice(0, sim.nsp);
+      PKEYS[sim.type].forEach((k) => { const el = $('val-' + k); if (el) el.textContent = `${fmt(sim.dims[k], 1)} ${PCTRL[k].unit}`; });
+      sp.forEach((x, i) => {
+        const a = $('val-n-' + i); if (a) a.textContent = `${fmt(x.n, 0)} pies`;
+        const b = $('val-dc-' + i); if (b) b.textContent = `${fmt(x.dc, 1)} m`;
+      });
+      const r = compute(sim.type, sim.dims, sp);
+      renderFCC($('simSvg'), $('simLegend'), sim.type, sim.dims, sp, true);
+      const copasTxt = sp.map((x, i) => `<div><span class="sp-dot sp${i}"></span>${esc(x.name)}: r = ${fmt(x.dc, 1)} ÷ 2 = ${fmt(x.dc / 2, 2)} m → 3,14 × ${fmt(x.dc / 2, 2)} × ${fmt(x.dc / 2, 2)} = <b>${fmt(r.copas[i])} m²</b></div>`).join('');
+      const sombraTxt = sp.map((x, i) => `${fmt(x.n, 0)} × ${fmt(r.copas[i])}`).join(' + ');
+      const cl = claseObj(r.cls);
+      $('simSteps').innerHTML = `
+        <div class="step-card sc-total"><div class="st">Paso 1 · Superficie total</div>${paso1Texto(sim.type, sim.dims, r.A)}</div>
+        <div class="step-card sc-copa"><div class="st">Paso 2 · Superficie de una copa</div>${copasTxt}</div>
+        <div class="step-card sc-copa"><div class="st">Paso 3 · Superficie sombreada (pies × copa)</div>${sombraTxt} = <strong class="t-copa">${fmt(r.S)} m²</strong></div>
+        <div class="step-card sc-fcc"><div class="st">Paso 4 · FCC</div>FCC = <b class="t-copa">${fmt(r.S)}</b> ÷ <b class="t-total">${fmt(r.A)}</b> × 100 = <strong class="t-fcc">${fmt(r.F)} %</strong></div>
+        <div class="fcc-banner"><div class="main-val">FCC = ${fmt(r.F, 1)} %</div><div class="esp">Espesura ${cl.name.toUpperCase()}</div><div class="small">${cl.txt}</div></div>`;
+      $('simGauge').innerHTML = gaugeHTML(r.F);
+      $('simEspTable').innerHTML = espTableHTML(r.cls);
+    }
+
+    document.querySelectorAll('.type-btn').forEach((btn) => btn.addEventListener('click', () => {
+      document.querySelectorAll('.type-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const antes = grupoDe(sim.type);
+      sim.type = btn.dataset.type;
+      const ahora = grupoDe(sim.type);
+      if (antes !== ahora) sim.sp = DEF_SP[ahora].map((x, i) => ({ ...x, name: NOMBRES_DEF[i] }));
+      buildSimControls(); updateSim();
+    }));
+    document.querySelectorAll('[data-nsp]').forEach((btn) => btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-nsp]').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      sim.nsp = Number(btn.dataset.nsp);
+      buildSimControls(); updateSim();
+    }));
+
+    /* =========================================================
+       Pestañas
+       ========================================================= */
+    const TABS = [['tabExplore', 'panelExplore'], ['tabPractice', 'panelPractice'], ['tabFinal', 'panelFinal']];
+    function showTab(i) {
+      stopVoice();
+      TABS.forEach(([t, p], j) => {
+        $(t).classList.toggle('active', i === j);
+        $(t).setAttribute('aria-selected', String(i === j));
+        $(p).classList.toggle('active', i === j);
+      });
+      if (i === 1 && !pr.current) newChallenge();
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+    TABS.forEach(([t], i) => $(t).addEventListener('click', () => showTab(i)));
+
+    /* =========================================================
+       Casos (iguales en Practica y Reto final)
+       ========================================================= */
+    const ESPECIES = ['Pino carrasco', 'Encina', 'Pino resinero', 'Sabina', 'Pino laricio', 'Alcornoque'];
+    const LUGARES = ['un pinar de repoblación', 'un encinar', 'un monte mixto', 'una ladera repoblada', 'un rodal antes de la clara', 'un monte público'];
+    const BANDAS = { rasa: [3, 8], clara: [14, 36], abierta: [44, 66], defectiva: [73, 82], completa: [88, 97], trabada: [110, 170] };
+
+    function genCase(rnd, type, nsp, target) {
+      const ri = (a, b) => Math.floor(rnd() * (b - a + 1)) + a;
+      const big = type === 'direct_m2' || type === 'direct_ha';
+      let last = null;
+      for (let t = 0; t < 400; t++) {
+        const dims = {};
+        if (type === 'circle_r') dims.r = ri(8, 20);
+        else if (type === 'circle_d') dims.d = ri(8, 20) * 2;
+        else if (type === 'square') dims.l = ri(15, 40);
+        else if (type === 'rect') { dims.b = ri(20, 50); dims.h = ri(12, 35); }
+        else if (type === 'direct_m2') dims.m2 = ri(4, 60) * 500;
+        else dims.ha = ri(5, 30);
+        const A = areaOf(type, dims);
+        const nombres = [];
+        while (nombres.length < nsp) { const n = ESPECIES[ri(0, ESPECIES.length - 1)]; if (!nombres.includes(n)) nombres.push(n); }
+        const dcs = nombres.map(() => big ? ri(25, 150) / 10 : ri(5, 16) / 2);
+        if (nsp > 1 && new Set(dcs).size < nsp) continue;
+        const [lo, hi] = BANDAS[target];
+        const Ft = lo + rnd() * (hi - lo);
+        const St = Ft * A / 100;
+        let shares = nombres.map(() => 0.3 + rnd());
+        const sum = shares.reduce((a, b) => a + b, 0);
+        shares = shares.map((x) => x / sum);
+        const sp = nombres.map((name, i) => ({ name, dc: dcs[i], n: Math.round(shares[i] * St / copaDe(dcs[i])) }));
+        const minN = target === 'rasa' ? 1 : 2;
+        if (sp.some((x) => x.n < minN || (!big && x.n > 200))) continue;
+        const r = compute(type, dims, sp);
+        last = { type, dims, sp, ...r };
+        if (r.cls !== target) continue;
+        if (LIMITES.some((l) => Math.abs(r.F - l) < 2)) continue;
+        return last;
+      }
+      return last;
+    }
+
+    function casoTexto(c, lugar) {
+      const d = c.dims;
+      let t = '';
+      if (c.type === 'circle_r') t = `En ${lugar} replanteas una <strong>parcela circular</strong> de <strong class="t-radio">radio ${fmt(d.r)} m</strong>.`;
+      else if (c.type === 'circle_d') t = `En ${lugar} marcas una <strong>parcela circular</strong>. Con la cinta mides su <strong class="t-diam">diámetro: ${fmt(d.d)} m</strong>.`;
+      else if (c.type === 'square') t = `En ${lugar} delimitas una <strong>parcela cuadrada</strong> de <strong>${fmt(d.l)} m de lado</strong>.`;
+      else if (c.type === 'rect') t = `En ${lugar} marcas una <strong>parcela rectangular</strong> de <strong>${fmt(d.b)} m de base</strong> y <strong>${fmt(d.h)} m de altura</strong>.`;
+      else if (c.type === 'direct_m2') t = `En ${lugar} tienes una <strong>parcela de ${fmt(d.m2)} m²</strong>.`;
+      else t = `En el inventario de <strong>${fmt(d.ha)} ha</strong> de ${lugar} se han contado estos árboles.`;
+      if (c.sp.length === 1) {
+        const x = c.sp[0];
+        t += ` Hay <strong>${fmt(x.n, 0)} pies idénticos de ${x.name}</strong> con un <strong class="t-copa">diámetro medio de copa de ${fmt(x.dc, 1)} m</strong>.`;
+      } else {
+        t += ` Datos de las especies:<table class="sp-table"><thead><tr><th>Especie</th><th>Nº de pies</th><th>Diámetro de copa</th></tr></thead><tbody>` +
+          c.sp.map((x, i) => `<tr><td><span class="sp-dot sp${i}"></span>${x.name}</td><td>${fmt(x.n, 0)}</td><td>${fmt(x.dc, 1)} m</td></tr>`).join('') + '</tbody></table>';
+      }
+      return t + ' <br>Calcula la <strong class="t-fcc">FCC</strong> e <strong class="t-esp">interpreta la espesura</strong>.';
+    }
+    function datosCorto(c) {
+      const d = c.dims;
+      const parc = { circle_r: `r ${fmt(d.r)} m`, circle_d: `d ${fmt(d.d)} m`, square: `lado ${fmt(d.l)} m`, rect: `${fmt(d.b)} × ${fmt(d.h)} m`, direct_m2: `${fmt(d.m2)} m²`, direct_ha: `${fmt(d.ha)} ha` }[c.type];
+      return parc + '; ' + c.sp.map((x) => `${fmt(x.n, 0)} ${x.name} copa ${fmt(x.dc, 1)} m`).join(' + ');
+    }
+
+    /* =========================================================
+       Corrección
+       ========================================================= */
+    function parseAnswer(str, expected) {
+      let s = String(str).trim().replace(/\s+/g, '').replace(/(m²|m2|ha|%)$/i, '');
+      if (!s) return NaN;
+      if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+      else if (/^\d{1,3}(\.\d{3})+$/.test(s) && Number.isFinite(expected)) {
+        const a = Number(s), b = Number(s.replace(/\./g, ''));
+        return Math.abs(b - expected) < Math.abs(a - expected) ? b : a;
+      }
+      if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+      return Number(s);
+    }
+    const tolM2 = (x) => Math.max(0.5, Math.abs(x) * 0.005);
+    const tolF = (x) => Math.max(0.2, Math.abs(x) * 0.01);
+    const near = (v, x, t) => Number.isFinite(v) && Number.isFinite(x) && Math.abs(v - x) <= t;
+
+    function areaVariants(c) {
+      const d = c.dims, out = [{ v: c.A, ok: true, msg: '' }];
+      if (c.type === 'circle_r' || c.type === 'circle_d') out.push({ v: areaOf(c.type, d, Math.PI), ok: true, msg: '(Has usado π con más decimales; en clase usamos 3,14.)' });
+      if (c.type === 'circle_r') {
+        out.push({ v: 2 * PI * d.r, ok: false, msg: 'Has calculado el perímetro de la parcela (2 × π × r), no su área.' });
+        out.push({ v: PI * d.r, ok: false, msg: 'En la parcela te ha faltado hacer r × r.' });
+        out.push({ v: d.r * d.r, ok: false, msg: 'En la parcela te ha faltado multiplicar por π (3,14).' });
+      }
+      if (c.type === 'circle_d') {
+        out.push({ v: PI * d.d * d.d, ok: false, msg: `Has usado el diámetro de la parcela como radio. Primero r = ${fmt(d.d)} ÷ 2 = ${fmt(d.d / 2)} m.` });
+        out.push({ v: PI * d.d, ok: false, msg: 'Has calculado el perímetro de la parcela, no su área.' });
+        out.push({ v: (d.d / 2) * (d.d / 2), ok: false, msg: 'En la parcela te ha faltado multiplicar por π (3,14).' });
+      }
+      if (c.type === 'square') {
+        out.push({ v: 4 * d.l, ok: false, msg: 'Has calculado el perímetro (4 × lado), no el área.' });
+        out.push({ v: 2 * d.l, ok: false, msg: 'Has sumado lado + lado; hay que multiplicar.' });
+      }
+      if (c.type === 'rect') {
+        out.push({ v: d.b + d.h, ok: false, msg: 'Has sumado base + altura; hay que multiplicar.' });
+        out.push({ v: 2 * (d.b + d.h), ok: false, msg: 'Has calculado el perímetro, no el área.' });
+      }
+      if (c.type === 'direct_ha') {
+        out.push({ v: d.ha, ok: false, msg: 'No pasaste las hectáreas a m² (× 10.000).' });
+        out.push({ v: d.ha * 1000, ok: false, msg: 'Para pasar de ha a m² multiplicaste por 1.000; es × 10.000.' });
+        out.push({ v: d.ha * 100, ok: false, msg: 'Para pasar de ha a m² multiplicaste por 100; es × 10.000.' });
+      }
+      return out;
+    }
+    function sombraVariants(c) {
+      const sp = c.sp, sum = (f) => sp.reduce((a, x, i) => a + f(x, i), 0);
+      const out = [{ v: c.S, ok: true, msg: '' }, { v: sum((x) => x.n * copaDe(x.dc, Math.PI)), ok: true, msg: '(Has usado π con más decimales; en clase usamos 3,14.)' }];
+      out.push({ v: sum((x) => x.n * PI * x.dc * x.dc), ok: false, msg: 'Has usado el diámetro de copa como radio. Primero r = diámetro de copa ÷ 2.' });
+      out.push({ v: sum((x) => copaDe(x.dc)), ok: false, msg: 'Has calculado una sola copa: multiplica por el número de pies.' });
+      out.push({ v: sum((x) => x.n * (x.dc / 2) * (x.dc / 2)), ok: false, msg: 'En las copas te ha faltado multiplicar por π (3,14).' });
+      out.push({ v: sum((x) => x.n * PI * (x.dc / 2)), ok: false, msg: 'En las copas te ha faltado hacer r × r.' });
+      out.push({ v: sum((x) => x.n * PI * x.dc), ok: false, msg: 'Has calculado el perímetro de las copas (π × d), no su superficie.' });
+      if (sp.length > 1) {
+        const nTot = sum((x) => x.n), dMed = sum((x) => x.dc) / sp.length;
+        out.push({ v: nTot * copaDe(dMed), ok: false, msg: 'Has hecho la media de los diámetros. Calcula cada especie por separado y luego suma.' });
+        sp.forEach((x, i) => {
+          const sinEsta = c.S - x.n * copaDe(x.dc);
+          out.push({ v: sinEsta, ok: false, msg: `Te faltó sumar las copas de ${x.name}.` });
+        });
+      }
+      return out;
+    }
+    function fccVariants(S, A) {
+      return [
+        { v: S / A * 100, ok: true, msg: '' },
+        { v: S / A, ok: false, msg: 'Te faltó multiplicar por 100 para tenerla en %.' },
+        { v: A / S * 100, ok: false, msg: 'Dividiste al revés: es sombreada ÷ total.' }
+      ];
+    }
+
+    function checkA(c, a) {
+      if (!Number.isFinite(a)) return { ok: false, msg: 'Sin respuesta.' };
+      const hit = areaVariants(c).find((x) => near(a, x.v, tolM2(x.v)));
+      if (hit && hit.ok) return { ok: true, msg: ('Superficie total bien. ' + hit.msg).trim() };
+      return { ok: false, msg: hit ? hit.msg : 'La superficie total no es correcta.' };
+    }
+    function checkS(c, s) {
+      if (!Number.isFinite(s)) return { ok: false, msg: 'Sin respuesta.' };
+      const hit = sombraVariants(c).find((x) => near(s, x.v, tolM2(x.v)));
+      if (hit && hit.ok) return { ok: true, msg: ('Superficie sombreada bien. ' + hit.msg).trim() };
+      return { ok: false, msg: hit ? hit.msg : 'La superficie sombreada no es correcta: copa = 3,14 × r × r, por los pies, y suma las especies.' };
+    }
+    function checkF(baseS, baseA, f) {
+      if (!Number.isFinite(f)) return { ok: false, msg: 'Sin respuesta.' };
+      const t = baseS / baseA * 100;
+      if (near(f, t, tolF(t))) return { ok: true, msg: 'FCC bien calculada.' };
+      const hit = fccVariants(baseS, baseA).slice(1).find((x) => near(f, x.v, tolF(x.v)));
+      return { ok: false, msg: hit ? hit.msg : 'La FCC no es correcta: sombreada ÷ total × 100.' };
+    }
+    function checkE(baseF, trueF, e) {
+      if (!e) return { ok: false, msg: 'Sin respuesta.' };
+      const validas = new Set([...clasesValidas(baseF), ...clasesValidas(trueF)]);
+      if (validas.has(e)) return { ok: true, msg: `Bien interpretado: espesura ${claseObj(e).name.toLowerCase()}.` };
+      const cl = claseObj(claseDe(baseF));
+      return { ok: false, msg: `Con ${fmt(baseF, 1)} % la espesura es ${cl.name.toLowerCase()} (${cl.rango}).` };
+    }
+
+    // Con arrastre: cada paso se corrige con el número que escribió el alumno en el anterior
+    function gradeGuided(c, a, s, f, e) {
+      const s1 = checkA(c, a), s2 = checkS(c, s);
+      const baseA = Number.isFinite(a) && a > 0 ? a : c.A;
+      const baseS = Number.isFinite(s) && s > 0 ? s : c.S;
+      const s3 = checkF(baseS, baseA, f);
+      if (s3.ok && (!s1.ok || !s2.ok) && Number.isFinite(a) && Number.isFinite(s)) s3.msg = 'Con tus números, la FCC está bien calculada.';
+      const s4 = checkE(Number.isFinite(f) ? f : c.F, c.F, e);
+      const steps = [s1, s2, s3, s4];
+      return { stars: steps.filter((x) => x.ok).length, steps };
+    }
+
+    // Solo FCC y espesura: se buscan los fallos típicos para saber qué paso falló
+    function gradeDirect(c, f, e) {
+      const res = { steps: [], stars: 0, msg: '' };
+      const espRes = checkE(Number.isFinite(f) ? f : c.F, c.F, e);
+      if (!Number.isFinite(f)) {
+        res.steps = [{ ok: false, msg: 'Sin FCC.' }, { ok: false, msg: '' }, { ok: false, msg: '' }, espRes];
+        res.stars = espRes.ok ? 1 : 0;
+        res.msg = 'Sin FCC.';
+        return res;
+      }
+      let best = null;
+      if (near(f, c.F, tolF(c.F))) best = { rel: 0, parts: [{ ok: true, msg: '' }, { ok: true, msg: '' }, { ok: true, msg: '' }] };
+      if (!best) {
+        areaVariants(c).forEach((a) => sombraVariants(c).forEach((s) => fccVariants(s.v, a.v).forEach((op) => {
+          const rel = Math.abs(f - op.v) / Math.abs(op.v);
+          const okN = [a, s, op].filter((x) => x.ok).length;
+          if (rel <= 0.01 && (!best || rel < best.rel - 1e-9 || (Math.abs(rel - best.rel) < 1e-9 && okN > best.okN))) best = { rel, okN, parts: [a, s, op] };
+        })));
+      }
+      let numOk;
+      if (best) {
+        numOk = best.parts.map((x) => x.ok);
+        const fallos = best.parts.filter((x) => !x.ok).map((x) => x.msg);
+        res.msg = fallos.length ? fallos.join(' ') : `FCC bien: ${fmt(c.F, 1)} %.`;
+      } else {
+        const rel = Math.abs(f - c.F) / c.F;
+        if (rel <= 0.05) { numOk = [true, true, false]; res.msg = 'Casi: hay un fallo pequeño en la cuenta o en el redondeo.'; }
+        else if (rel <= 0.15) { numOk = [true, false, false]; res.msg = 'La FCC tiene un fallo en la cuenta. Repite los pasos con la calculadora.'; }
+        else { numOk = [false, false, false]; res.msg = 'La FCC no es correcta. Sigue los pasos: superficie total, copas, sombreada y FCC.'; }
+      }
+      res.steps = [{ ok: numOk[0], msg: '' }, { ok: numOk[1], msg: '' }, { ok: numOk[2], msg: res.msg }, espRes];
+      res.stars = numOk.filter(Boolean).length + (espRes.ok ? 1 : 0);
+      return res;
+    }
+
+    /* ---------- Calculadora ---------- */
+    function evalExpr(s) {
+      if (!s) return null;
+      const toks = s.match(/\d+\.\d*|\.\d+|\d+|[+\-*/]/g);
+      if (!toks || toks.join('') !== s) return null;
+      const nums = [], ops = [];
+      let esperaNum = true, neg = false;
+      for (const t of toks) {
+        if (esperaNum) {
+          if (t === '-') { neg = !neg; continue; }
+          if ('+*/'.indexOf(t) >= 0) return null;
+          nums.push((neg ? -1 : 1) * parseFloat(t)); neg = false; esperaNum = false;
+        } else { ops.push(t); esperaNum = true; }
+      }
+      if (esperaNum) { if (ops.length) ops.pop(); else return null; }
+      const n2 = [nums[0]], o2 = [];
+      for (let i = 0; i < ops.length; i++) {
+        const o = ops[i], b = nums[i + 1];
+        if (o === '*') n2[n2.length - 1] *= b;
+        else if (o === '/') { if (b === 0) return null; n2[n2.length - 1] /= b; }
+        else { o2.push(o); n2.push(b); }
+      }
+      let r = n2[0];
+      for (let i = 0; i < o2.length; i++) r = o2[i] === '+' ? r + n2[i + 1] : r - n2[i + 1];
+      return Number.isFinite(r) ? r : null;
+    }
+    const redondea = (r) => String(Number(r.toFixed(Math.abs(r) < 1 ? 6 : 4)));
+    function makeCalc(root, onUse) {
+      const keys = [
+        ['C', 'C', 'clr'], ['DEL', '⌫', 'op'], ['PI', 'π (3,14)', 'pi'], ['/', '÷', 'op'],
+        ['7', '7'], ['8', '8'], ['9', '9'], ['*', '×', 'op'],
+        ['4', '4'], ['5', '5'], ['6', '6'], ['-', '−', 'op'],
+        ['1', '1'], ['2', '2'], ['3', '3'], ['+', '+', 'op'],
+        ['0', '0'], ['.', ','], ['=', '=', 'eq']
+      ];
+      root.innerHTML = `<div class="calc-display" aria-live="polite">0</div>
+        <div class="calc-grid">${keys.map(([v, t, cls]) => `<button class="calc-btn ${cls || ''}" data-calc="${v}" type="button">${t}</button>`).join('')}</div>
+        <button class="btn btn-secondary calc-use" type="button">⬆️ Pasar resultado a la casilla amarilla</button>`;
+      const disp = root.querySelector('.calc-display');
+      let expr = '', recien = false, trasPi = false;
+      const show = () => { disp.textContent = expr ? expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/\./g, ',') : '0'; };
+      function press(v) {
+        const ultimo = expr.slice(-1);
+        if (v === 'C') { expr = ''; recien = false; trasPi = false; }
+        else if (v === 'DEL') { expr = recien ? '' : expr.slice(0, -1); recien = false; trasPi = false; }
+        else if (v === '=') { const r = evalExpr(expr); if (r !== null) { expr = redondea(r); recien = true; trasPi = false; } }
+        else if (v === 'PI') { recien = false; if (expr && /[\d.]/.test(ultimo)) expr += '*'; expr += '3.14'; trasPi = true; }
+        else if ('+-*/'.indexOf(v) >= 0) {
+          if (expr === '' && v !== '-') return;
+          if (ultimo && '+-*/'.indexOf(ultimo) >= 0) expr = expr.slice(0, -1);
+          expr += v; recien = false; trasPi = false;
+        } else if (v === '.') {
+          if (recien) { expr = ''; recien = false; }
+          if (trasPi) { expr += '*'; trasPi = false; }
+          const actual = expr.split(/[+\-*/]/).pop();
+          if (actual.indexOf('.') >= 0) return;
+          if (actual === '') expr += '0';
+          expr += '.';
+        } else {
+          if (recien) { expr = ''; recien = false; }
+          if (trasPi) { expr += '*'; trasPi = false; }
+          expr += v;
+        }
+        show();
+      }
+      root.querySelector('.calc-grid').addEventListener('click', (e) => { const b = e.target.closest('[data-calc]'); if (b) press(b.dataset.calc); });
+      root.querySelector('.calc-use').addEventListener('click', () => {
+        const r = evalExpr(expr);
+        if (r === null) return;
+        expr = redondea(r); recien = true; trasPi = false; show();
+        onUse(Number(expr));
+      });
+      return { reset() { expr = ''; recien = false; trasPi = false; show(); } };
+    }
+    function makeActiveTracker(ids) {
+      let active = ids[0];
+      const paint = () => ids.forEach((id) => $(id).classList.toggle('active-input', id === active && !$(id).disabled));
+      ids.forEach((id) => $(id).addEventListener('focus', () => { active = id; paint(); }));
+      return { get: () => active, set: (id) => { active = id; paint(); }, paint };
+    }
+    const calcText = (r) => String(r).replace('.', ',');
+
+    /* =========================================================
+       2. PRACTICA (sin nota)
+       ========================================================= */
+    const pr = { mode: 'guided', current: null, hintStep: 0, hits: 0, streak: 0, attempts: 0 };
+    const prActive = makeActiveTracker(['pInpA', 'pInpS', 'pInpF', 'pInpFD']);
+    [$('pSelE'), $('pSelED'), $('fSelE')].forEach(fillEspSelect);
+    $('pEspTable').innerHTML = espTableHTML(null);
+    $('fEspTable').innerHTML = espTableHTML(null);
+
+    function setMode(mode) {
+      pr.mode = mode;
+      $('modeGuided').classList.toggle('active', mode === 'guided');
+      $('modeDirect').classList.toggle('active', mode === 'direct');
+      $('zoneGuided').classList.toggle('hidden', mode !== 'guided');
+      $('zoneDirect').classList.toggle('hidden', mode !== 'direct');
+      if (pr.current) resetPractice();
+    }
+    $('modeGuided').addEventListener('click', () => setMode('guided'));
+    $('modeDirect').addEventListener('click', () => setMode('direct'));
+
+    function newChallenge() {
+      stopVoice();
+      const ri = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+      const tipos = ['circle_r', 'circle_d', 'square', 'rect', 'direct_m2', 'direct_ha'];
+      const f = $('filterType').value;
+      const type = f === 'all' ? tipos[ri(0, tipos.length - 1)] : f;
+      const fs = $('filterSp').value;
+      const nsp = fs === 'mix' ? [1, 1, 2, 2, 3][ri(0, 4)] : Number(fs);
+      let c = null;
+      for (let t = 0; t < 10 && (!c || c.cls === undefined); t++) {
+        const target = CLASES[ri(0, CLASES.length - 1)].id;
+        const g = genCase(Math.random, type, nsp, target);
+        if (g && g.cls === target) c = g;
+      }
+      if (!c) c = genCase(Math.random, type, nsp, 'abierta');
+      c.lugar = LUGARES[ri(0, LUGARES.length - 1)];
+      c.solved = false;
+      pr.current = c;
+      $('chTag').textContent = `${NOMBRE_TIPO[type]} · ${nsp === 1 ? '1 especie' : nsp + ' especies'}`;
+      $('chText').innerHTML = casoTexto(c, c.lugar);
+      renderFCC($('chSvg'), $('chLegend'), type, c.dims, c.sp, false);
+      resetPractice();
+    }
+    const STEPS_P = [null, ['pInpA', 'pBtn1', 'pStep1'], ['pInpS', 'pBtn2', 'pStep2'], ['pInpF', 'pBtn3', 'pStep3'], ['pSelE', 'pBtn4', 'pStep4']];
+    function lockStep(n, locked) { const [a, b, s] = STEPS_P[n]; $(a).disabled = locked; $(b).disabled = locked; $(s).classList.toggle('locked', locked); }
+    function resetPractice() {
+      ['pInpA', 'pInpS', 'pInpF', 'pInpFD'].forEach((id) => { $(id).value = ''; });
+      $('pSelE').value = ''; $('pSelED').value = '';
+      lockStep(1, false); lockStep(2, true); lockStep(3, true); lockStep(4, true);
+      $('pInpFD').disabled = false; $('pSelED').disabled = false; $('pBtnDirect').disabled = false;
+      pr.hintStep = 0;
+      $('hintBox').innerHTML = '';
+      $('btnHint').disabled = false;
+      $('btnHint').textContent = '💡 Pedir pista (1/4)';
+      $('pFeedback').className = 'feedback'; $('pFeedback').innerHTML = '';
+      $('pEspTable').innerHTML = espTableHTML(null);
+      prActive.set(pr.mode === 'guided' ? 'pInpA' : 'pInpFD');
+    }
+    function pFeedback(kind, html) { const b = $('pFeedback'); b.className = 'feedback ' + kind; b.innerHTML = html; }
+
+    function practiceStep(n) {
+      const c = pr.current;
+      if (!c) return;
+      if (n === 1) {
+        const a = parseAnswer($('pInpA').value, c.A);
+        if (!Number.isFinite(a)) return pFeedback('hint', 'Escribe un número para la superficie total.');
+        const r = checkA(c, a);
+        if (r.ok) { lockStep(1, true); lockStep(2, false); prActive.set('pInpS'); pFeedback('ok', `✅ <strong>¡Paso 1 correcto!</strong> La parcela mide <strong>${fmt(c.A)} m²</strong>. Ahora calcula la sombra de las copas.`); }
+        else { pFeedback('err', `🧭 ${esc(r.msg)}`); speak(r.msg, true); }
+      } else if (n === 2) {
+        const s = parseAnswer($('pInpS').value, c.S);
+        if (!Number.isFinite(s)) return pFeedback('hint', 'Escribe un número para la superficie sombreada.');
+        const r = checkS(c, s);
+        if (r.ok) { lockStep(2, true); lockStep(3, false); prActive.set('pInpF'); pFeedback('ok', `✅ <strong>¡Paso 2 correcto!</strong> Las copas tapan <strong>${fmt(c.S)} m²</strong>. Ahora: ${fmt(c.S)} ÷ ${fmt(c.A)} × 100.`); }
+        else { pFeedback('err', `🧭 ${esc(r.msg)}`); speak(r.msg, true); }
+      } else if (n === 3) {
+        const f = parseAnswer($('pInpF').value, c.F);
+        if (!Number.isFinite(f)) return pFeedback('hint', 'Escribe un número para la FCC.');
+        const r = checkF(c.S, c.A, f);
+        if (r.ok) { lockStep(3, true); lockStep(4, false); pFeedback('ok', `✅ <strong>¡Paso 3 correcto!</strong> FCC = <strong>${fmt(c.F, 1)} %</strong>. Ahora interpreta: ¿qué espesura es? Mira la tabla.`); }
+        else { pFeedback('err', `🧭 ${esc(r.msg)}`); speak(r.msg, true); }
+      } else {
+        const e = $('pSelE').value;
+        if (!e) return pFeedback('hint', 'Elige una espesura en el desplegable.');
+        const r = checkE(c.F, c.F, e);
+        finishPractice(r.ok, r.msg, ['pSelE', 'pBtn4']);
+      }
+    }
+    function practiceDirect() {
+      const c = pr.current;
+      if (!c) return;
+      const f = parseAnswer($('pInpFD').value, c.F);
+      const e = $('pSelED').value;
+      if (!Number.isFinite(f)) return pFeedback('hint', 'Escribe un número para la FCC.');
+      if (!e) return pFeedback('hint', 'Elige la espesura en el desplegable.');
+      const g = gradeDirect(c, f, e);
+      const fccBien = g.steps[0].ok && g.steps[1].ok && g.steps[2].ok;
+      const msg = [fccBien ? '' : g.msg, g.steps[3].ok ? '' : g.steps[3].msg].filter(Boolean).join(' ');
+      finishPractice(g.stars === 4, msg, ['pInpFD', 'pSelED', 'pBtnDirect']);
+    }
+    function finishPractice(ok, msg, toLock) {
+      const c = pr.current;
+      if (c.solved) return;
+      pr.attempts++;
+      if (ok) {
+        c.solved = true; pr.hits++; pr.streak++;
+        toLock.forEach((id) => { $(id).disabled = true; });
+        const cl = claseObj(c.cls);
+        pFeedback('ok', `🎉 <strong>¡Excelente! FCC = ${fmt(c.F, 1)} % → espesura ${cl.name.toLowerCase()}</strong><br>${cl.txt}<br>Pulsa «🔄 Nuevo reto» para seguir.`);
+        $('pEspTable').innerHTML = espTableHTML(c.cls);
+        speak(`¡Excelente! Espesura ${cl.name}.`, true);
+      } else {
+        pr.streak = 0;
+        pFeedback('err', `<strong>¡Inténtalo de nuevo!</strong> ${esc(msg)} Si te atascas, pide una pista.`);
+        speak(msg, true);
+      }
+      updateStats();
+    }
+    function updateStats() {
+      $('statHits').textContent = pr.hits; $('statStreak').textContent = pr.streak; $('statAttempts').textContent = pr.attempts;
+      if (pr.hits >= 3) $('medal1').classList.add('unlocked');
+      if (pr.streak >= 5) $('medal2').classList.add('unlocked');
+      if (pr.hits >= 10) $('medal3').classList.add('unlocked');
+    }
+    function showHint() {
+      const c = pr.current;
+      if (!c) return;
+      pr.hintStep++;
+      let html = '';
+      if (pr.hintStep === 1) {
+        html = `<div class="hc1"><strong>💡 Pista 1 (superficie total):</strong> ${paso1Texto(c.type, c.dims, c.A)}</div>`;
+      } else if (pr.hintStep === 2) {
+        html = `<div class="hc2"><strong>💡 Pista 2 (copas):</strong> ` + c.sp.map((x, i) => `${x.name}: r = ${fmt(x.dc, 1)} ÷ 2 = ${fmt(x.dc / 2, 2)} m → copa = ${fmt(c.copas[i])} m² → × ${fmt(x.n, 0)} pies = ${fmt(c.parts[i])} m²`).join('<br>') + (c.sp.length > 1 ? `<br>Suma: <strong>${fmt(c.S)} m²</strong>` : '') + '</div>';
+      } else if (pr.hintStep === 3) {
+        html = `<div class="hc3"><strong>💡 Pista 3 (FCC):</strong> ${fmt(c.S)} ÷ ${fmt(c.A)} × 100 = <strong>${fmt(c.F, 1)} %</strong></div>`;
+      } else {
+        const cl = claseObj(c.cls);
+        html = `<div class="hc4"><strong>💡 Pista 4 (espesura):</strong> busca ${fmt(c.F, 1)} % en la tabla: está en el rango ${cl.rango}.</div>`;
+        $('btnHint').disabled = true;
+      }
+      $('btnHint').textContent = pr.hintStep < 4 ? `💡 Pedir pista (${pr.hintStep + 1}/4)` : '✓ Pistas usadas';
+      $('hintBox').insertAdjacentHTML('beforeend', html);
+      speak($('hintBox').lastElementChild.innerText, true);
+    }
+    [1, 2, 3, 4].forEach((n) => $('pBtn' + n).addEventListener('click', () => practiceStep(n)));
+    [['pInpA', 1], ['pInpS', 2], ['pInpF', 3]].forEach(([id, n]) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') practiceStep(n); }));
+    $('pBtnDirect').addEventListener('click', practiceDirect);
+    $('pInpFD').addEventListener('keydown', (e) => { if (e.key === 'Enter') practiceDirect(); });
+    $('btnHint').addEventListener('click', showHint);
+    $('btnNewChallenge').addEventListener('click', newChallenge);
+    $('filterType').addEventListener('change', newChallenge);
+    $('filterSp').addEventListener('change', newChallenge);
+    makeCalc($('calcPractice'), (r) => { const t = $(prActive.get()); if (t && !t.disabled) { t.value = calcText(r); t.focus(); } });
+
+    /* =========================================================
+       3. RETO FINAL (con nota y envío)
+       ========================================================= */
+    const fin = { nombre: '', lista: '', intento: 1, cases: [], k: 0, results: [], sent: false, nota: 0, total: 0, medalla: '' };
+    const fActive = makeActiveTracker(['fInpA', 'fInpS', 'fInpF']);
+    for (let i = 1; i <= NUM_ALUMNOS; i++) $('finalList').insertAdjacentHTML('beforeend', `<option value="${i}">${i}</option>`);
+    $('finalList').insertAdjacentHTML('afterbegin', '<option value="" selected>Elige…</option>');
+    if (!CHULETA_EN_RETO) $('finalChuleta').classList.add('hidden');
+
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    // Datos distintos según el nº de lista y el intento; cada alumno ve 5 espesuras distintas
+    function finalCases(lista, intento) {
+      const rnd = mulberry32(Number(lista) * 3089 + intento * 173 + 4111);
+      const objetivos = ['clara', 'abierta', 'defectiva', 'completa', 'trabada'];
+      for (let i = objetivos.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [objetivos[i], objetivos[j]] = [objetivos[j], objetivos[i]]; }
+      const plan = [['circle_r', 1], ['square', 1], ['circle_d', 1], ['rect', 2], ['direct_ha', 2]];
+      return plan.map(([type, nsp], i) => {
+        let c = genCase(rnd, type, nsp, objetivos[i]);
+        for (let t = 0; t < 5 && (!c || c.cls !== objetivos[i]); t++) c = genCase(rnd, type, nsp, objetivos[i]) || c;
+        c.lugar = LUGARES[Math.floor(rnd() * LUGARES.length)];
+        if (i === 4) c.direct = true;
+        return c;
+      });
+    }
+    function leerIntento(lista) {
+      try {
+        const clave = 'fcc_intento_' + lista;
+        const n = (parseInt(window.localStorage.getItem(clave), 10) || 0) + 1;
+        window.localStorage.setItem(clave, String(n));
+        return n;
+      } catch (e) { return 1; }
+    }
+    function showFinalView(v) {
+      $('finalStart').classList.toggle('hidden', v !== 'start');
+      $('finalPlay').classList.toggle('hidden', v !== 'play');
+      $('finalResult').classList.toggle('hidden', v !== 'result');
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+    function startFinal() {
+      const nombre = $('finalName').value.trim().replace(/\s+/g, ' ');
+      const lista = $('finalList').value;
+      const msg = $('finalFormMsg');
+      if (nombre.length < 3) { msg.textContent = '✋ Escribe tu nombre y apellidos.'; $('finalName').focus(); return; }
+      if (!lista) { msg.textContent = '✋ Elige tu número de lista.'; $('finalList').focus(); return; }
+      msg.textContent = '';
+      Object.assign(fin, { nombre, lista, intento: leerIntento(lista), k: 0, results: [], sent: false });
+      fin.cases = finalCases(lista, fin.intento);
+      showFinalView('play');
+      showFinalCase();
+    }
+    $('btnStartFinal').addEventListener('click', startFinal);
+    $('finalName').addEventListener('keydown', (e) => { if (e.key === 'Enter') startFinal(); });
+
+    function renderProgress() {
+      const dots = fin.cases.map((c, i) => { const r = fin.results[i]; return `<span class="dot ${r ? 's' + r.stars : (i === fin.k ? 'now' : '')}">${i + 1}</span>`; }).join('');
+      $('finalProgress').innerHTML = dots + `<span class="who">👤 ${esc(fin.nombre)} · nº ${esc(fin.lista)}</span>`;
+    }
+    let calcFinal = null;
+    function showFinalCase() {
+      const c = fin.cases[fin.k];
+      $('finalTitle').textContent = `Reto ${fin.k + 1} de ${fin.cases.length} · ${c.direct ? '⚡ Nivel directo' : NOMBRE_TIPO[c.type]}`;
+      $('finalText').innerHTML = casoTexto(c, c.lugar) + (c.direct ? '<br><strong>⚡ Ahora sin pasos: escribe solo la FCC y la espesura.</strong>' : '');
+      renderFCC($('finalSvg'), $('finalLegend'), c.type, c.dims, c.sp, false);
+      $('fStep1').classList.toggle('hidden', !!c.direct);
+      $('fStep2').classList.toggle('hidden', !!c.direct);
+      ['fInpA', 'fInpS', 'fInpF'].forEach((id) => { $(id).value = ''; $(id).disabled = false; });
+      $('fSelE').value = ''; $('fSelE').disabled = false;
+      [1, 2, 3, 4].forEach((n) => { $('fMark' + n).className = 'mark'; $('fMark' + n).textContent = ''; });
+      $('btnFinalCheck').disabled = false;
+      $('btnFinalSkip').classList.remove('hidden');
+      $('btnFinalNext').classList.add('hidden');
+      $('finalFeedback').className = 'feedback'; $('finalFeedback').innerHTML = '';
+      $('fEspTable').innerHTML = espTableHTML(null);
+      if (calcFinal) calcFinal.reset();
+      fActive.set(c.direct ? 'fInpF' : 'fInpA');
+      renderProgress();
+    }
+    const estrellas = (n) => '★'.repeat(n) + '☆'.repeat(4 - n);
+    function setMark(id, r) { if (!r.msg && !r.ok) { $(id).textContent = ''; return; } $(id).className = 'mark ' + (r.ok ? 'ok' : 'bad'); $(id).textContent = (r.ok ? '✔ ' : '✘ ') + (r.msg || 'Bien.'); }
+
+    function answerFinal(skip) {
+      if (fin.results[fin.k]) return;
+      const c = fin.cases[fin.k];
+      const raw = { a: $('fInpA').value.trim(), s: $('fInpS').value.trim(), f: $('fInpF').value.trim(), e: $('fSelE').value };
+      const a = parseAnswer(raw.a, c.A), s = parseAnswer(raw.s, c.S), f = parseAnswer(raw.f, c.F);
+      if (!skip) {
+        const nums = c.direct ? [[raw.f, f]] : [[raw.a, a], [raw.s, s], [raw.f, f]];
+        if (nums.some(([r, v]) => r && !Number.isFinite(v))) { $('finalFeedback').className = 'feedback hint'; $('finalFeedback').textContent = '✋ Escribe solo números. Ejemplo: 706,5 o 80,4.'; return; }
+        if (nums.some(([r]) => !r) || !raw.e) { $('finalFeedback').className = 'feedback hint'; $('finalFeedback').textContent = '✋ Rellena todas las casillas y elige la espesura. Si no sabes, pulsa «No lo sé».'; return; }
+      }
+      let g;
+      if (skip) g = { stars: 0, steps: [0, 1, 2, 3].map(() => ({ ok: false, msg: 'Sin responder.' })) };
+      else g = c.direct ? gradeDirect(c, f, raw.e) : gradeGuided(c, a, s, f, raw.e);
+      g.steps.forEach((st, i) => setMark('fMark' + (i + 1), st));
+      if (c.direct && !skip) setMark('fMark3', { ok: g.steps[2].ok && g.steps[0].ok && g.steps[1].ok, msg: g.msg });
+      const nombresPaso = ['Superficie total', 'Sombreada', 'FCC', 'Espesura'];
+      const fallos = c.direct
+        ? [g.steps[2].ok && g.steps[0].ok && g.steps[1].ok ? null : `FCC: ${g.msg}`, g.steps[3].ok ? null : `Espesura: ${g.steps[3].msg}`].filter(Boolean)
+        : g.steps.map((st, i) => st.ok ? null : `${nombresPaso[i]}: ${st.msg}`).filter(Boolean);
+      fin.results[fin.k] = { stars: g.stars, steps: g.steps.map((x) => x.ok), msg: fallos.join(' '), raw };
+      ['fInpA', 'fInpS', 'fInpF'].forEach((id) => { $(id).disabled = true; });
+      $('fSelE').disabled = true;
+      fActive.paint();
+      $('btnFinalCheck').disabled = true;
+      $('btnFinalSkip').classList.add('hidden');
+      const cl = claseObj(c.cls);
+      $('fEspTable').innerHTML = espTableHTML(c.cls);
+      const fb = $('finalFeedback');
+      fb.className = 'feedback ' + (g.stars >= 3 ? 'ok' : 'err');
+      fb.innerHTML = `<div class="stars">${estrellas(g.stars)}</div>${g.stars === 4 ? '¡Muy bien!' : 'Revisa lo marcado en rojo.'}<br>Solución: ${fmt(c.A)} m² · sombra ${fmt(c.S)} m² · <strong>FCC ${fmt(c.F, 1)} % → espesura ${cl.name.toLowerCase()}</strong>.`;
+      speak(g.stars === 4 ? '¡Muy bien!' : `Solución: fracción de cabida cubierta ${fmt(c.F, 1)} por ciento, espesura ${cl.name}.`, true);
+      $('btnFinalNext').textContent = fin.k < fin.cases.length - 1 ? 'Siguiente reto ➡️' : 'Ver mi nota 🏁';
+      $('btnFinalNext').classList.remove('hidden');
+      renderProgress();
+    }
+    $('btnFinalCheck').addEventListener('click', () => answerFinal(false));
+    $('btnFinalSkip').addEventListener('click', () => answerFinal(true));
+    ['fInpA', 'fInpS', 'fInpF'].forEach((id) => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') answerFinal(false); }));
+    $('btnFinalNext').addEventListener('click', () => {
+      if (fin.k < fin.cases.length - 1) { fin.k++; showFinalCase(); try { window.scrollTo(0, 0); } catch (e) {} }
+      else showResult();
+    });
+    calcFinal = makeCalc($('calcFinal'), (r) => { const t = $(fActive.get()); if (t && !t.disabled) { t.value = calcText(r); t.focus(); } });
+
+    function respuestasTexto(c, r) {
+      const p = (v, u) => (v ? `${v} ${u}` : '—');
+      const e = r.raw.e ? claseObj(r.raw.e).name : '—';
+      return c.direct ? `${p(r.raw.f, '%')} · ${e}` : `${p(r.raw.a, 'm²')} · ${p(r.raw.s, 'm²')} · ${p(r.raw.f, '%')} · ${e}`;
+    }
+    function nombreReto(c) { return c.direct ? 'Directo (ha, 2 especies)' : `${NOMBRE_TIPO[c.type]} · ${c.sp.length === 1 ? '1 especie' : c.sp.length + ' especies'}`; }
+
+    function showResult() {
+      const total = fin.results.reduce((s, r) => s + r.stars, 0);
+      const max = fin.cases.length * 4;
+      const nota = Math.round(total / max * 10 * 100) / 100;
+      const medalla = total >= 18 ? '🥇' : total >= 14 ? '🥈' : total >= 10 ? '🥉' : '🌱';
+      const medTexto = { '🥇': 'Medalla de oro', '🥈': 'Medalla de plata', '🥉': 'Medalla de bronce', '🌱': 'Brote: sigue practicando' }[medalla];
+      Object.assign(fin, { total, nota, medalla });
+      $('resMedal').textContent = medalla;
+      $('resNota').textContent = `Nota: ${fmt(nota, 1)} / 10`;
+      $('resSub').textContent = `${total} de ${max} estrellas · ${medTexto}`;
+      const perfectos = fin.cases.map((c, i) => fin.results[i].stars === 4 ? `reto ${i + 1}` : null).filter(Boolean);
+      const nombresPaso = ['la superficie total', 'la superficie sombreada', 'la FCC', 'la espesura'];
+      const siempre = [0, 1, 2, 3].filter((i) => fin.results.every((r) => r.steps[i]));
+      let good = perfectos.length ? `Perfectos: ${perfectos.join(', ')}.` : '';
+      if (siempre.length && perfectos.length < fin.cases.length) good += ` Siempre hiciste bien ${siempre.map((i) => nombresPaso[i]).join(', ')}.`;
+      if (!good.trim()) good = 'Has terminado el reto entero: eso ya cuenta. Ahora toca practicar un poco más.';
+      if (perfectos.length === fin.cases.length) good += ' ¡Todo exacto! 👏';
+      const mejoras = fin.cases.map((c, i) => fin.results[i].stars < 4 ? `Reto ${i + 1} (${nombreReto(c).toLowerCase()}): ${fin.results[i].msg}` : null).filter(Boolean);
+      fin.goodTxt = good.trim(); fin.mejoras = mejoras;
+      $('resGood').textContent = fin.goodTxt;
+      $('resBad').innerHTML = mejoras.length ? '<ul>' + mejoras.map((m) => `<li>${esc(m)}</li>`).join('') + '</ul>' : 'Nada que mejorar. Prueba el nivel «Directo» en Practica. 🌟';
+      $('resTable').innerHTML = fin.cases.map((c, i) => {
+        const r = fin.results[i];
+        return `<tr><td>${i + 1}. ${esc(nombreReto(c))}<br><span class="small">${esc(datosCorto(c))}</span></td><td>${esc(respuestasTexto(c, r))}</td><td>${fmt(c.A)} m² · ${fmt(c.S)} m² · ${fmt(c.F, 1)} % · ${claseObj(c.cls).name}</td><td style="white-space:nowrap">${estrellas(r.stars)}</td></tr>`;
+      }).join('');
+      $('sendReady').classList.toggle('hidden', !ENDPOINT);
+      $('sendOff').classList.toggle('hidden', !!ENDPOINT);
+      $('btnSend').disabled = false;
+      $('btnSend').textContent = '📤 Enviar a mi profesor';
+      $('sendStatus').className = 'send-status'; $('sendStatus').textContent = '';
+      showFinalView('result');
+      speak(`Tu nota es ${fmt(nota, 1)} sobre 10. ${medTexto}.`, true);
+    }
+
+    function informeTexto() {
+      const ahora = new Date();
+      const fecha = ahora.toLocaleDateString('es-ES') + ' ' + ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+      const l = ['SIMULADOR DE FRACCIÓN DE CABIDA CUBIERTA (FCC) · RETO FINAL', `Alumno/a: ${fin.nombre} · Grupo: ${GRUPO} · Nº lista: ${fin.lista} · Intento: ${fin.intento}`, `Fecha: ${fecha}`, ''];
+      fin.cases.forEach((c, i) => {
+        const r = fin.results[i];
+        l.push(`Reto ${i + 1} · ${nombreReto(c)} (${datosCorto(c)}): ${respuestasTexto(c, r)} · correcto ${fmt(c.A)} m² · ${fmt(c.S)} m² · ${fmt(c.F, 1)} % · ${claseObj(c.cls).name} · ${estrellas(r.stars)} ${r.msg}`);
+      });
+      l.push('', `TOTAL: ${fin.total}/20 estrellas · NOTA: ${fmt(fin.nota)} / 10 · Medalla: ${fin.medalla}`);
+      l.push(`Lo que hiciste bien: ${fin.goodTxt}`);
+      l.push(`Qué mejorar: ${fin.mejoras.length ? fin.mejoras.join(' | ') : 'nada'}`);
+      const datos = ['simulador=' + SIMULADOR, 'nombre=' + fin.nombre, 'grupo=' + GRUPO, 'lista=' + fin.lista, 'intento=' + fin.intento]
+        .concat(fin.results.map((r, i) => `r${i + 1}=${r.stars}`)).concat(['total=' + fin.total, 'nota=' + fmt(fin.nota)]);
+      l.push('', '[DATOS-CORRECCION] ' + datos.map((x) => x.replace(/\|/g, '/')).join('|') + ' [FIN]');
+      return l.join('\n');
+    }
+
+    $('btnSend').addEventListener('click', () => {
+      if (!ENDPOINT || fin.sent) return;
+      const btn = $('btnSend'), st = $('sendStatus');
+      btn.disabled = true; btn.textContent = '⏳ Enviando…';
+      st.className = 'send-status'; st.textContent = '';
+      const detalle = fin.cases.map((c, i) => `R${i + 1} ${nombreReto(c)}: ${respuestasTexto(c, fin.results[i])} → ${fin.results[i].stars}★`).join(' · ');
+      const datos = {
+        simulador: SIMULADOR, nombre: fin.nombre, grupo: GRUPO, lista: Number(fin.lista),
+        nota: fin.nota, total: `${fin.total} / 20`, medalla: fin.medalla,
+        estrellas: fin.results.map((r) => r.stars),
+        aciertos: `${fin.results.filter((r) => r.stars === 4).length} de ${fin.cases.length}`,
+        intento: fin.intento, detalle, informe: informeTexto()
+      };
+      fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(datos) })
+        .then(() => {
+          fin.sent = true;
+          const hora = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+          btn.textContent = '✅ Enviado';
+          st.className = 'send-status ok';
+          st.textContent = `Enviado a las ${hora}. No hace falta enviarlo otra vez.`;
+          speak('Enviado. Tu profesor ya tiene tu nota.', true);
+        })
+        .catch(() => {
+          btn.disabled = false; btn.textContent = '📤 Enviar a mi profesor';
+          st.className = 'send-status err';
+          st.textContent = '❌ No se ha podido enviar (¿hay Internet?). Pulsa otra vez o haz una captura de pantalla de tu nota.';
+        });
+    });
+    $('btnGoPractice').addEventListener('click', () => showTab(1));
+
+    /* ---------- Leer en voz alta ---------- */
+    $('btnReadHeader').addEventListener('click', () => speak('Bienvenido al simulador de fracción de cabida cubierta. La FCC es la parte del suelo que tapan las copas. Uno: calcula la superficie total. Dos: calcula la sombra de las copas: tres coma catorce por radio por radio, por el número de pies, y suma las especies. Tres: divide la sombra entre la superficie total y multiplica por cien. Cuatro: busca el resultado en la tabla de espesura.'));
+    $('btnSpeakExplore').addEventListener('click', () => speak($('simSteps').innerText));
+    $('btnSpeakPractice').addEventListener('click', () => { if (pr.current) speak($('chText').innerText); });
+    $('btnSpeakFinalStart').addEventListener('click', () => speak('Reto final. Uno: escribe tu nombre y tu número de lista. Dos: calcula la fracción de cabida cubierta de cinco masas e interpreta la espesura; solo hay un intento en cada una. Tres: mira tu nota y pulsa enviar a mi profesor.'));
+    $('btnSpeakFinal').addEventListener('click', () => speak($('finalText').innerText));
+    $('btnSpeakResult').addEventListener('click', () => speak($('resNota').textContent + '. ' + $('resSub').textContent + '. Lo que hiciste bien: ' + $('resGood').innerText + '. Qué mejorar: ' + $('resBad').innerText));
+
+    buildSimControls();
+    updateSim();
+  </script>
+</body>
+</html>
