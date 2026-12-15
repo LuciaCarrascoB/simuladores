@@ -349,6 +349,26 @@ const SIMULADORES = [
     para: "Móvil y ordenador",
     icono: "⚖️"
   },
+  {
+    titulo: "Lluvia sobre la ladera: erosión del suelo",
+    descripcion: "Observa cómo la lluvia erosiona una ladera de olivar según la pendiente y la cubierta del suelo.",
+    ciclos: ["agroecologica", "medio-natural"],
+    modulo: ["0832", "0408"],
+    enlace: "simuladores/comunes/erosion-suelo/index.html",
+    tipo: "Simulador visual",
+    para: "Móvil y ordenador",
+    icono: "🌧️"
+  },
+  {
+    titulo: "Bingo botánico forestal",
+    descripcion: "Reconoce especies forestales jugando al bingo con sus rasgos de identificación.",
+    ciclos: ["medio-natural"],
+    modulo: ["0404", "0832"],
+    enlace: "simuladores/medio-natural/0832-repoblaciones-selvicultura/bingo-botanico/index.html",
+    tipo: "Juego",
+    para: "Móvil y ordenador",
+    icono: "🎲"
+  },
   /* Plantilla para añadir uno nuevo (cópiala encima de esta línea):
   {
     titulo: "Nombre del simulador",
