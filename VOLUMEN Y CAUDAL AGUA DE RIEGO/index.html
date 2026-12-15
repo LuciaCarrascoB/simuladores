@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Visual de Riego Agrícola: Volumen y Caudal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Atkinson Hyperlegible & Lexend (ideales para lectura fácil y TEA) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Lexend:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti para refuerzo positivo suave -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* Estilos base accesibles para lectura fácil y TEA */
+        body {
+            font-family: 'Atkinson Hyperlegible', 'Lexend', sans-serif;
+            background-color: #F4F7F6; /* Fondo neutro muy suave, sin brillos molestos */
+            color: #1E293B; /* Contraste alto pero suave (Slate 800) */
+            line-height: 1.6;
+            letter-spacing: 0.015em;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Lexend', sans-serif;
+        }
+
+        /* Animación de agua subiendo */
+        .water-fill {
+            transition: height 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* Animación de gota cayendo */
+        @keyframes dropFall {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            80% { transform: translateY(65px) scale(0.9); opacity: 1; }
+            100% { transform: translateY(75px) scale(1.3, 0.4); opacity: 0; }
+        }
+        .animate-drop {
+            animation: dropFall var(--drop-speed, 1.2s) infinite ease-in;
+        }
+
+        /* Animación de chorro de aspersor */
+        @keyframes sprayPulse {
+            0%, 100% { transform: scaleX(1); opacity: 0.85; }
+            50% { transform: scaleX(1.06); opacity: 1; }
+        }
+        .animate-spray {
+            animation: sprayPulse var(--spray-speed, 0.6s) infinite ease-in-out;
+        }
+
+        /* Animación de flujo en tubería */
+        @keyframes pipeFlow {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 0; }
+        }
+        .pipe-stream {
+            background-image: linear-gradient(
+                90deg,
+                #0284C7 0%,
+                #38BDF8 50%,
+                #0284C7 100%
+            );
+            background-size: 40px 100%;
+            animation: pipeFlow var(--pipe-speed, 0.8s) linear infinite;
+        }
+
+        /* Estilo personalizado para los sliders grandes y táctiles */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 36px;
+            width: 36px;
+            border-radius: 50%;
+            background: #0369A1;
+            border: 4px solid #FFFFFF;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.25);
+            cursor: pointer;
+            margin-top: -12px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 12px;
+            cursor: pointer;
+            background: #CBD5E1;
+            border-radius: 999px;
+        }
+        input[type=range]:focus {
+            outline: none;
+        }
+
+        /* Ocultar flechas estándar en inputs numéricos para usar botones grandes */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+
+        /* Transición suave de pestañas */
+        .tab-panel {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-200 selection:text-sky-900">
+
+    <!-- CABECERA CLARA Y PREDECIBLE -->
+    <header class="bg-white border-b-4 border-emerald-600 shadow-sm sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-100 text-emerald-800 p-3 rounded-2xl border-2 border-emerald-300">
+                    <i data-lucide="sprout" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
+                        1º Grado Medio · Producción Agropecuaria
+                    </span>
+                    <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+                        El Agua en el Riego: Volumen y Caudal
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Indicador de progreso visual sencillo -->
+            <div class="flex items-center gap-2 bg-slate-100 px-4 py-2 rounded-2xl border-2 border-slate-200">
+                <span class="text-sm font-bold text-slate-600">Tu avance:</span>
+                <div class="flex gap-1.5" id="progress-dots">
+                    <span id="dot-1" class="w-4 h-4 rounded-full bg-sky-600 ring-2 ring-sky-300"></span>
+                    <span id="dot-2" class="w-4 h-4 rounded-full bg-slate-300"></span>
+                    <span id="dot-3" class="w-4 h-4 rounded-full bg-slate-300"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- NAVEGACIÓN EN 3 PASOS GRANDES Y NUMERADOS -->
+        <nav class="max-w-6xl mx-auto px-4 pb-3 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="tablist">
+                <button onclick="switchTab(1)" id="tab-btn-1" role="tab" aria-selected="true"
+                    class="flex items-center justify-center sm:justify-start gap-3 p-3.5 rounded-2xl border-3 font-bold text-left transition-all bg-sky-600 text-white border-sky-700 shadow-md">
+                    <span class="w-9 h-9 rounded-xl bg-white text-sky-700 flex items-center justify-center font-extrabold text-lg shrink-0">1</span>
+                    <div>
+                        <div class="text-xs uppercase opacity-90">Paso 1 · Volumen</div>
+                        <div class="text-base sm:text-lg leading-tight">¿Qué es 1 Metro Cúbico?</div>
+                    </div>
+                </button>
+
+                <button onclick="switchTab(2)" id="tab-btn-2" role="tab" aria-selected="false"
+                    class="flex items-center justify-center sm:justify-start gap-3 p-3.5 rounded-2xl border-2 font-bold text-left transition-all bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+                    <span class="w-9 h-9 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-extrabold text-lg shrink-0">2</span>
+                    <div>
+                        <div class="text-xs uppercase text-slate-500">Paso 2 · Movimiento</div>
+                        <div class="text-base sm:text-lg leading-tight">Caudal en el Riego</div>
+                    </div>
+                </button>
+
+                <button onclick="switchTab(3)" id="tab-btn-3" role="tab" aria-selected="false"
+                    class="flex items-center justify-center sm:justify-start gap-3 p-3.5 rounded-2xl border-2 font-bold text-left transition-all bg-white text-slate-700 border-slate-300 hover:bg-slate-50">
+                    <span class="w-9 h-9 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-extrabold text-lg shrink-0">3</span>
+                    <div>
+                        <div class="text-xs uppercase text-slate-500">Paso 3 · Práctica</div>
+                        <div class="text-base sm:text-lg leading-tight">Cambiar Unidades y Reto</div>
+                    </div>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- PASO 1: ¿CUÁNTO OCUPA 1 METRO CÚBICO (1 m³)?                           -->
+        <!-- ===================================================================== -->
+        <section id="panel-1" class="tab-panel space-y-6">
+            
+            <!-- Tarjeta de Idea Clave (Lectura Fácil) -->
+            <div class="bg-sky-50 border-l-8 border-sky-600 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="bg-sky-600 text-white p-3 rounded-xl shrink-0 mt-0.5">
+                        <i data-lucide="box" class="w-7 h-7"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-sky-950">
+                            Idea Clave: 1 Metro Cúbico (1 m³) = 1.000 Litros
+                        </h2>
+                        <p class="text-lg text-slate-800">
+                            Un <strong>metro cúbico (1 m³)</strong> es una caja que mide <strong>1 metro de largo</strong>, <strong>1 metro de ancho</strong> y <strong>1 metro de alto</strong>.
+                        </p>
+                        <p class="text-lg text-slate-800">
+                            En el campo es igual que <strong>1 depósito IBC blanco</strong> lleno de agua.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zona Interactiva Principal del Paso 1 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Izquierda/Centro: Visualización del Depósito IBC + Silueta Humana -->
+                <div class="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h3 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="eye" class="w-5 h-5 text-sky-600"></i>
+                            Tamaño real en la finca
+                        </h3>
+                        <span id="ibc-status-badge" class="px-3.5 py-1.5 rounded-full text-sm font-extrabold bg-sky-100 text-sky-900 border border-sky-300">
+                            Llenado: 50% (500 Litros)
+                        </span>
+                    </div>
+
+                    <!-- Escena SVG Escalada: Silueta Humana (1,75m) vs Depósito IBC (1m x 1m x 1m) -->
+                    <div class="relative bg-gradient-to-b from-slate-50 to-emerald-50/60 rounded-2xl border-2 border-slate-200 p-4 flex items-end justify-center min-h-[340px] sm:min-h-[380px] overflow-hidden">
+                        
+                        <!-- Suelo de la finca -->
+                        <div class="absolute bottom-0 inset-x-0 h-6 bg-emerald-700/20 border-t-2 border-emerald-600/30"></div>
+
+                        <svg viewBox="0 0 520 340" class="w-full max-w-[500px] h-auto z-10" aria-label="Comparación de tamaño entre una persona de 1,75 metros y un depósito de 1 metro cúbico">
+                            <!-- Definición de patrones para la rejilla metálica del IBC -->
+                            <defs>
+                                <pattern id="ibc-cage" width="40" height="40" patternUnits="userSpaceOnUse">
+                                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#64748B" stroke-width="2.5"/>
+                                </pattern>
+                                <clipPath id="tank-clip">
+                                    <rect x="210" y="135" width="170" height="170" rx="12" />
+                                </clipPath>
+                            </defs>
+
+                            <!-- SILUETA HUMANA (1,75 m de altura -> ~297px de alto) -->
+                            <g transform="translate(55, 8)">
+                                <!-- Línea de cota altura persona -->
+                                <line x1="15" y1="5" x2="15" y2="302" stroke="#475569" stroke-width="2" stroke-dasharray="4 4"/>
+                                <line x1="8" y1="5" x2="22" y2="5" stroke="#475569" stroke-width="2"/>
+                                <line x1="8" y1="302" x2="22" y2="302" stroke="#475569" stroke-width="2"/>
+                                <rect x="-12" y="135" width="54" height="26" rx="6" fill="#334155"/>
+                                <text x="15" y="153" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold">1,75 m</text>
+
+                                <!-- Cuerpo silueta agricultor/a con gorra -->
+                                <g fill="#475569" transform="translate(42, 0)">
+                                    <!-- Cabeza y gorra -->
+                                    <circle cx="32" cy="28" r="18" />
+                                    <path d="M 14 22 Q 32 8 50 22 L 62 24 L 14 24 Z" fill="#1E293B"/>
+                                    <!-- Torso -->
+                                    <rect x="12" y="50" width="40" height="105" rx="14" />
+                                    <!-- Brazos -->
+                                    <rect x="0" y="54" width="11" height="92" rx="5.5" />
+                                    <rect x="53" y="54" width="11" height="92" rx="5.5" />
+                                    <!-- Piernas -->
+                                    <rect x="14" y="150" width="15" height="145" rx="7" />
+                                    <rect x="35" y="150" width="15" height="145" rx="7" />
+                                    <!-- Botas -->
+                                    <rect x="12" y="288" width="21" height="14" rx="4" fill="#1E293B"/>
+                                    <rect x="33" y="288" width="21" height="14" rx="4" fill="#1E293B"/>
+                                </g>
+                                <text x="74" y="324" text-anchor="middle" fill="#334155" font-size="14" font-weight="bold">Persona</text>
+                            </g>
+
+                            <!-- DEPÓSITO CÚBICO IBC (1m x 1m x 1m -> 170px x 170px) -->
+                            <g>
+                                <!-- Palé inferior -->
+                                <rect x="206" y="305" width="178" height="12" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="2"/>
+                                <rect x="212" y="307" width="35" height="8" fill="#475569"/>
+                                <rect x="278" y="307" width="35" height="8" fill="#475569"/>
+                                <rect x="344" y="307" width="35" height="8" fill="#475569"/>
+
+                                <!-- Tapón superior rojo -->
+                                <rect x="278" y="125" width="34" height="10" rx="3" fill="#DC2626"/>
+
+                                <!-- Fondo interior del depósito blanco -->
+                                <rect x="210" y="135" width="170" height="170" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3"/>
+
+                                <!-- AGUA INTERIOR ANIMADA -->
+                                <g clip-path="url(#tank-clip)">
+                                    <rect id="svg-ibc-water" x="210" y="220" width="170" height="85" fill="#0EA5E9" opacity="0.85"/>
+                                    <!-- Superficie del agua -->
+                                    <line id="svg-ibc-water-line" x1="210" y1="220" x2="380" y2="220" stroke="#0369A1" stroke-width="3"/>
+                                </g>
+
+                                <!-- Jaula metálica exterior IBC -->
+                                <rect x="210" y="135" width="170" height="170" rx="12" fill="url(#ibc-cage)" stroke="#475569" stroke-width="3.5"/>
+
+                                <!-- Texto grande dentro del cubo -->
+                                <rect x="240" y="198" width="110" height="44" rx="10" fill="rgba(255,255,255,0.92)" stroke="#0284C7" stroke-width="2"/>
+                                <text id="svg-ibc-liters-text" x="295" y="226" text-anchor="middle" fill="#0369A1" font-size="20" font-weight="800">500 L</text>
+
+                                <!-- Cota ALTO (1 metro) -->
+                                <line x1="398" y1="135" x2="398" y2="305" stroke="#0369A1" stroke-width="2.5"/>
+                                <line x1="391" y1="135" x2="405" y2="135" stroke="#0369A1" stroke-width="2.5"/>
+                                <line x1="391" y1="305" x2="405" y2="305" stroke="#0369A1" stroke-width="2.5"/>
+                                <rect x="406" y="207" width="84" height="26" rx="6" fill="#0369A1"/>
+                                <text x="448" y="225" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold">1 m ALTO</text>
+
+                                <!-- Cota ANCHO (1 metro) -->
+                                <line x1="210" y1="115" x2="380" y2="115" stroke="#0369A1" stroke-width="2.5"/>
+                                <line x1="210" y1="108" x2="210" y2="122" stroke="#0369A1" stroke-width="2.5"/>
+                                <line x1="380" y1="108" x2="380" y2="122" stroke="#0369A1" stroke-width="2.5"/>
+                                <rect x="245" y="84" width="100" height="25" rx="6" fill="#0369A1"/>
+                                <text x="295" y="101" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold">1 m ANCHO</text>
+
+                                <text x="295" y="334" text-anchor="middle" fill="#0F172A" font-size="15" font-weight="bold">Depósito IBC (1 m³)</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- Control Slider y Botones Rápidos para Llenar el Cubo -->
+                    <div class="mt-5 bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <label for="slider-ibc" class="font-extrabold text-slate-800 text-base sm:text-lg">
+                                Mueve para llenar el depósito:
+                            </label>
+                            <span id="ibc-m3-display" class="text-lg font-extrabold text-sky-700 bg-sky-100 px-3 py-1 rounded-xl">
+                                0,50 m³
+                            </span>
+                        </div>
+                        
+                        <input type="range" id="slider-ibc" min="0" max="1000" step="50" value="500" oninput="updateIBC(this.value)">
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                            <button onclick="setIBC(0)" class="py-2.5 px-3 rounded-xl font-bold text-sm bg-white border-2 border-slate-300 hover:border-sky-500 text-slate-700 transition">
+                                Vacío (0 L)
+                            </button>
+                            <button onclick="setIBC(250)" class="py-2.5 px-3 rounded-xl font-bold text-sm bg-white border-2 border-slate-300 hover:border-sky-500 text-slate-700 transition">
+                                1/4 (250 L)
+                            </button>
+                            <button onclick="setIBC(500)" class="py-2.5 px-3 rounded-xl font-bold text-sm bg-white border-2 border-slate-300 hover:border-sky-500 text-slate-700 transition">
+                                Mitad (500 L)
+                            </button>
+                            <button onclick="setIBC(1000)" class="py-2.5 px-3 rounded-xl font-bold text-sm bg-sky-600 border-2 border-sky-700 text-white hover:bg-sky-700 transition shadow-sm">
+                                ¡Lleno! (1 m³)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Derecha: Equivalencias Visuales (Envases que caben dentro) -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm flex-1 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
+                                <i data-lucide="layers" class="w-5 h-5 text-emerald-600"></i>
+                                ¿Cuántos envases hay dentro ahora?
+                            </h3>
+                            <p class="text-base text-slate-600 mb-4">
+                                Mira a qué equivale el agua que tienes ahora en el depósito:
+                            </p>
+
+                            <div class="space-y-3.5">
+                                <!-- Equivalencia 1: Litros / Bricks -->
+                                <div class="p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 flex items-center gap-4">
+                                    <div class="w-14 h-14 rounded-2xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                                        <i data-lucide="milk" class="w-8 h-8"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-2xl sm:text-3xl font-extrabold text-sky-950" id="eq-liters">500 Litros</div>
+                                        <div class="text-sm sm:text-base font-bold text-sky-800">500 botellas de 1 Litro</div>
+                                    </div>
+                                </div>
+
+                                <!-- Equivalencia 2: Garrafas de 5 Litros -->
+                                <div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 flex items-center gap-4">
+                                    <div class="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                                        <i data-lucide="container" class="w-8 h-8"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-2xl sm:text-3xl font-extrabold text-emerald-950" id="eq-jugs5">100 Garrafas</div>
+                                        <div class="text-sm sm:text-base font-bold text-emerald-800">Garrafas grandes de 5 Litros</div>
+                                    </div>
+                                </div>
+
+                                <!-- Equivalencia 3: Garrafas de 20 Litros (fitosanitarios/abono) -->
+                                <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 flex items-center gap-4">
+                                    <div class="w-14 h-14 rounded-2xl bg-amber-600 text-white flex items-center justify-center shrink-0">
+                                        <i data-lucide="package" class="w-8 h-8"></i>
+                                    </div>
+                                    <div>
+                                        <div class="text-2xl sm:text-3xl font-extrabold text-amber-950" id="eq-jugs20">25 Bidones</div>
+                                        <div class="text-sm sm:text-base font-bold text-amber-800">Garrafas de campo de 20 Litros</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cuadro resumen fijo -->
+                        <div class="mt-5 p-4 rounded-2xl bg-slate-800 text-white">
+                            <div class="text-xs uppercase tracking-wider text-sky-300 font-bold mb-1">Recuerda siempre</div>
+                            <div class="text-lg font-extrabold flex items-center justify-between">
+                                <span>1 m³ = 1.000 L</span>
+                                <span class="text-sky-300">= 200 garrafas de 5L</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botón Siguiente Paso -->
+                    <button onclick="switchTab(2)" class="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-3 transition">
+                        <span>Entendido · Ir al Paso 2: Caudal</span>
+                        <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PASO 2: UNIDADES DE CAUDAL EN RIEGO (AGUA EN MOVIMIENTO)              -->
+        <!-- ===================================================================== -->
+        <section id="panel-2" class="tab-panel hidden space-y-6">
+            
+            <!-- Tarjeta de Idea Clave -->
+            <div class="bg-emerald-50 border-l-8 border-emerald-600 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-start gap-4">
+                    <div class="bg-emerald-600 text-white p-3 rounded-xl shrink-0 mt-0.5">
+                        <i data-lucide="waves" class="w-7 h-7"></i>
+                    </div>
+                    <div class="space-y-1">
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-emerald-950">
+                            Idea Clave: ¿Qué es el Caudal?
+                        </h2>
+                        <p class="text-lg text-slate-800">
+                            El <strong>Caudal</strong> es la <strong>cantidad de agua</strong> que sale por un tubo o gotero <strong>en un tiempo</strong> (1 segundo, 1 minuto o 1 hora).
+                        </p>
+                        <p class="text-base font-bold text-emerald-800">
+                            Toca un botón para ver 3 ejemplos reales de nuestra finca:
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Botones de Escenarios Reales -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button onclick="selectScenario('dripper')" id="scen-btn-dripper"
+                    class="p-5 rounded-3xl border-4 border-sky-600 bg-sky-50 text-left transition-all shadow-sm flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-2xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                        <i data-lucide="droplet" class="w-9 h-9"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700 bg-white px-2.5 py-0.5 rounded-md border border-sky-200">Caudal Pequeño</span>
+                        <h3 class="text-xl font-extrabold text-slate-900 mt-1">1. Gotero</h3>
+                        <p class="text-base font-bold text-sky-800">4 Litros / hora (L/h)</p>
+                    </div>
+                </button>
+
+                <button onclick="selectScenario('sprinkler')" id="scen-btn-sprinkler"
+                    class="p-5 rounded-3xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-left transition-all flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="cloud-rain" class="w-9 h-9"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md">Caudal Mediano</span>
+                        <h3 class="text-xl font-extrabold text-slate-900 mt-1">2. Aspersor</h3>
+                        <p class="text-base font-bold text-slate-600">1.200 Litros / hora (1,2 m³/h)</p>
+                    </div>
+                </button>
+
+                <button onclick="selectScenario('pump')" id="scen-btn-pump"
+                    class="p-5 rounded-3xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-left transition-all flex items-center gap-4">
+                    <div class="w-16 h-16 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="gauge" class="w-9 h-9"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md">Caudal Grande</span>
+                        <h3 class="text-xl font-extrabold text-slate-900 mt-1">3. Bomba Principal</h3>
+                        <p class="text-base font-bold text-slate-600">10 Litros / segundo (36 m³/h)</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Panel Visual de Animación y Simulación en Tiempo Real -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Izquierda: Animación del Emisor + Reloj + Recipiente -->
+                <div class="lg:col-span-7 bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h3 id="scen-title" class="text-xl font-extrabold text-slate-900">
+                            Gotero de Riego Localizado
+                        </h3>
+                        <span id="scen-unit-badge" class="px-3.5 py-1.5 rounded-xl bg-sky-100 text-sky-900 font-extrabold text-sm border border-sky-300">
+                            Unidad usada: Litros por hora (L/h)
+                        </span>
+                    </div>
+
+                    <!-- Escena Animada -->
+                    <div class="relative bg-slate-50 rounded-2xl border-2 border-slate-200 p-5 min-h-[290px] flex flex-col justify-between overflow-hidden">
+                        
+                        <!-- Reloj visual en la esquina -->
+                        <div class="flex items-center justify-between z-10">
+                            <div class="flex items-center gap-2.5 bg-white px-3.5 py-2 rounded-2xl border-2 border-slate-200 shadow-sm">
+                                <i data-lucide="clock" class="w-6 h-6 text-amber-600"></i>
+                                <div>
+                                    <div class="text-xs font-bold text-slate-500 uppercase">Tiempo</div>
+                                    <div id="scen-time-label" class="text-base font-extrabold text-slate-900">En 1 Hora</div>
+                                </div>
+                            </div>
+
+                            <div class="bg-sky-600 text-white px-4 py-2 rounded-2xl shadow-sm text-right">
+                                <div class="text-xs font-bold uppercase opacity-90">Caudal actual</div>
+                                <div id="scen-flow-main" class="text-xl font-extrabold">4 L/h</div>
+                            </div>
+                        </div>
+
+                        <!-- Contenedor dinámico de las 3 animaciones -->
+                        <div class="my-4 flex-1 flex items-center justify-center relative">
+                            
+                            <!-- ANIMACIÓN A: GOTERO -->
+                            <div id="anim-dripper" class="w-full flex flex-col items-center">
+                                <!-- Tubería marrón de goteo -->
+                                <div class="w-64 h-6 bg-amber-900 rounded-full relative flex items-center justify-center shadow">
+                                    <div class="w-8 h-4 bg-red-600 rounded-b-lg absolute -bottom-2"></div>
+                                </div>
+                                <!-- Gota cayendo -->
+                                <div class="h-20 relative flex justify-center">
+                                    <div id="drop-element" class="w-4 h-5 bg-sky-500 rounded-full animate-drop mt-2" style="border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;"></div>
+                                </div>
+                                <!-- Vaso medidor -->
+                                <div class="w-36 h-28 border-4 border-t-0 border-slate-400 rounded-b-2xl bg-white/80 relative overflow-hidden flex items-end justify-center">
+                                    <div id="dripper-cup-water" class="w-full bg-sky-400/80 water-fill" style="height: 40%;"></div>
+                                    <span id="dripper-cup-text" class="absolute inset-0 flex items-center justify-center font-extrabold text-slate-900 text-base">4 Litros</span>
+                                </div>
+                            </div>
+
+                            <!-- ANIMACIÓN B: ASPERSOR -->
+                            <div id="anim-sprinkler" class="hidden w-full flex flex-col items-center">
+                                <div class="relative flex flex-col items-center">
+                                    <!-- Chorros de agua -->
+                                    <div id="spray-arcs" class="flex items-end gap-1 mb-1 animate-spray">
+                                        <div class="w-24 h-12 border-t-4 border-dashed border-sky-500 rounded-tl-full"></div>
+                                        <div class="w-24 h-12 border-t-4 border-dashed border-sky-500 rounded-tr-full"></div>
+                                    </div>
+                                    <!-- Cabeza del aspersor -->
+                                    <div class="w-10 h-6 bg-amber-500 rounded-t-lg border-2 border-amber-700"></div>
+                                    <div class="w-4 h-16 bg-slate-700"></div>
+                                    <div class="w-48 h-4 bg-emerald-600 rounded-full"></div>
+                                </div>
+                            </div>
+
+                            <!-- ANIMACIÓN C: BOMBA / TUBERÍA PRINCIPAL -->
+                            <div id="anim-pump" class="hidden w-full flex flex-col items-center">
+                                <div class="flex items-center justify-center w-full max-w-md gap-2">
+                                    <!-- Motor bomba -->
+                                    <div class="w-20 h-20 rounded-2xl bg-emerald-700 border-4 border-emerald-900 text-white flex flex-col items-center justify-center shrink-0 shadow">
+                                        <i data-lucide="settings" class="w-8 h-8 animate-spin" style="animation-duration: 3s;"></i>
+                                        <span class="text-xs font-bold mt-1">BOMBA</span>
+                                    </div>
+                                    <!-- Tubería con flujo animado -->
+                                    <div class="flex-1 h-10 bg-slate-300 border-y-4 border-slate-600 relative overflow-hidden flex items-center">
+                                        <div id="pipe-stream-bar" class="w-full h-6 pipe-stream"></div>
+                                    </div>
+                                    <!-- Salida de agua hacia depósito -->
+                                    <div class="w-20 h-24 border-4 border-slate-500 rounded-xl bg-white relative overflow-hidden flex items-end shrink-0">
+                                        <div class="w-full h-4/5 bg-sky-500 animate-pulse"></div>
+                                        <span class="absolute inset-0 flex items-center justify-center font-extrabold text-xs text-slate-900 bg-white/70 m-1 rounded">IBC</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Frase explicativa directa abajo -->
+                        <div id="scen-bottom-desc" class="bg-white p-3 rounded-xl border border-slate-200 text-center font-bold text-slate-800 text-base">
+                            En 1 hora, este gotero llena 4 botellas de 1 litro.
+                        </div>
+                    </div>
+
+                    <!-- Control Deslizante (Slider) para variar el caudal -->
+                    <div class="mt-5 bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="slider-flow" class="font-extrabold text-slate-800 text-base">
+                                Prueba a subir o bajar el caudal:
+                            </label>
+                            <span id="slider-flow-val" class="font-extrabold text-sky-700 text-lg">4 L/h</span>
+                        </div>
+                        <input type="range" id="slider-flow" min="1" max="12" step="1" value="4" oninput="updateScenarioFlow(this.value)">
+                        <div class="flex justify-between text-xs font-bold text-slate-500">
+                            <span id="slider-flow-min">Mínimo: 1 L/h</span>
+                            <span id="slider-flow-max">Máximo: 12 L/h</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Derecha: Traducción a Tiempo de Llenado de 1 m³ -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm flex-1 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+                                <i data-lucide="timer" class="w-6 h-6 text-amber-600"></i>
+                                ¿Cuánto tarda en llenar 1 depósito (1 m³)?
+                            </h3>
+
+                            <!-- Tarjeta grande de resultado de tiempo -->
+                            <div class="p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-center space-y-2 mb-4">
+                                <div class="text-sm font-bold uppercase text-amber-800">Tiempo para llenar 1.000 Litros (1 m³)</div>
+                                <div id="scen-fill-time" class="text-3xl sm:text-4xl font-extrabold text-amber-950">
+                                    250 horas
+                                </div>
+                                <div id="scen-fill-sub" class="text-base font-bold text-amber-900">
+                                    (Más de 10 días seguidos regando)
+                                </div>
+                            </div>
+
+                            <!-- Equivalencias en las otras unidades -->
+                            <h4 class="text-sm font-extrabold uppercase text-slate-500 mb-2">Este mismo caudal escrito de otras formas:</h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200">
+                                    <div class="text-xs font-bold text-slate-500">En Litros / hora</div>
+                                    <div id="scen-eq-lh" class="text-xl font-extrabold text-slate-900 mt-0.5">4 L/h</div>
+                                </div>
+                                <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-200">
+                                    <div class="text-xs font-bold text-slate-500">En Metros³ / hora</div>
+                                    <div id="scen-eq-m3h" class="text-xl font-extrabold text-sky-700 mt-0.5">0,004 m³/h</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Consejo visual para el campo -->
+                        <div class="mt-5 p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200">
+                            <div class="font-extrabold text-emerald-900 text-base flex items-center gap-2 mb-1">
+                                <i data-lucide="lightbulb" class="w-5 h-5 text-emerald-600 shrink-0"></i>
+                                Truco de campo:
+                            </div>
+                            <p id="scen-tip" class="text-sm sm:text-base text-emerald-950">
+                                Los <strong>goteros</strong> se miden en <strong>L/h</strong> porque echan poca agua. Las <strong>bombas grandes</strong> se miden en <strong>m³/h</strong> o <strong>L/s</strong>.
+                            </p>
+                        </div>
+                    </div>
+
+                    <button onclick="switchTab(3)" class="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-lg shadow-md flex items-center justify-center gap-3 transition">
+                        <span>Ir al Paso 3: Conversor y Reto</span>
+                        <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PASO 3: CONVERSOR VISUAL PASO A PASO + MINI-RETO PRÁCTICO             -->
+        <!-- ===================================================================== -->
+        <section id="panel-3" class="tab-panel hidden space-y-8">
+            
+            <!-- BLOQUE A: MÁQUINA DE CONVERSIÓN VISUAL -->
+            <div class="bg-white rounded-3xl border-2 border-slate-200 p-5 sm:p-6 shadow-sm space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-100 pb-4">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg border border-sky-200">Herramienta de Campo</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+                            Máquina Visual para Cambiar Unidades
+                        </h2>
+                        <p class="text-base text-slate-600">
+                            Escribe un número o usa los botones <strong>+</strong> y <strong>-</strong> en cualquier caja. Las demás cambian solas.
+                        </p>
+                    </div>
+                    <button onclick="resetConverter()" class="self-start sm:self-center px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm flex items-center gap-2 border border-slate-300 transition">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        Poner ejemplo (10 L/s)
+                    </button>
+                </div>
+
+                <!-- 4 CAJAS CONECTADAS CON REGLAS VISUALES -->
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                    
+                    <!-- CAJA 1: L/s -->
+                    <div class="p-4 rounded-2xl bg-sky-50 border-3 border-sky-500 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold uppercase bg-sky-600 text-white px-2.5 py-0.5 rounded-md">1. Por Segundo</span>
+                                <i data-lucide="zap" class="w-5 h-5 text-sky-600"></i>
+                            </div>
+                            <label for="conv-ls" class="block text-lg font-extrabold text-slate-900 mt-2">
+                                Litros / segundo (L/s)
+                            </label>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button onclick="stepConverter('ls', -1)" aria-label="Restar 1 litro por segundo"
+                                class="w-12 h-12 rounded-xl bg-white border-2 border-sky-300 hover:bg-sky-100 font-extrabold text-2xl text-sky-800 flex items-center justify-center shrink-0">-</button>
+                            <input type="number" id="conv-ls" value="10" step="any" min="0" oninput="convertFrom('ls')"
+                                class="w-full h-12 text-center text-2xl font-extrabold text-slate-900 bg-white border-2 border-sky-400 rounded-xl focus:ring-4 focus:ring-sky-200 focus:outline-none">
+                            <button onclick="stepConverter('ls', 1)" aria-label="Sumar 1 litro por segundo"
+                                class="w-12 h-12 rounded-xl bg-white border-2 border-sky-300 hover:bg-sky-100 font-extrabold text-2xl text-sky-800 flex items-center justify-center shrink-0">+</button>
+                        </div>
+
+                        <div class="bg-white/90 p-2.5 rounded-xl border border-sky-200 text-xs font-bold text-sky-900 flex items-center gap-2">
+                            <i data-lucide="arrow-right" class="w-4 h-4 text-sky-600 shrink-0"></i>
+                            <span>Para pasar a <strong>L/min</strong>: multiplica <strong>× 60</strong> (segundos en 1 minuto).</span>
+                        </div>
+                    </div>
+
+                    <!-- CAJA 2: L/min -->
+                    <div class="p-4 rounded-2xl bg-teal-50 border-3 border-teal-500 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold uppercase bg-teal-600 text-white px-2.5 py-0.5 rounded-md">2. Por Minuto</span>
+                                <i data-lucide="clock" class="w-5 h-5 text-teal-600"></i>
+                            </div>
+                            <label for="conv-lmin" class="block text-lg font-extrabold text-slate-900 mt-2">
+                                Litros / minuto (L/min)
+                            </label>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button onclick="stepConverter('lmin', -60)" aria-label="Restar 60 litros por minuto"
+                                class="w-12 h-12 rounded-xl bg-white border-2 border-teal-300 hover:bg-teal-100 font-extrabold text-2xl text-teal-800 flex items-center justify-center shrink-0">-</button>
+                            <input type="number" id="conv-lmin" value="600" step="any" min="0" oninput="convertFrom('lmin')"
+                                class="w-full h-12 text-center text-2xl font-extrabold text-slate-900 bg-white border-2 border-teal-400 rounded-xl focus:ring-4 focus:ring-teal-200 focus:outline-none">
+                            <button onclick="stepConverter('lmin', 60)" aria-label="Sumar 60 litros por minuto"
+                                class="w-12 h-12 rounded-xl bg-white border-2 border-teal-300 hover:bg-teal-100 font-extrabold text-2xl text-teal-800 flex items-center justify-center shrink-0">+</button>
+                        </div>
+
+                        <div class="bg-white/90 p-2.5 rounded-xl border border-teal-200 text-xs font-bold text-teal-900 flex items-center gap-2">
+                            <i data-lucide="arrow-right" class="w-4 h-4 text-teal-600 shrink-0"></i>
+                            <span>Para pasar a <strong>L/h</strong>: multiplica <strong>× 60</strong> (minutos en 1 hora).</span>
+                        </div>
+                    </div>
+
+                    <!-- CAJA 3: L/h -->
+                    <div class="p-4 rounded-2xl bg-emerald-50 border-3 border-emerald-500 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold uppercase bg-emerald-600 text-white px-2.5 py-0.5 rounded-md">3. Por Hora (Litros)</span>
+                                <i data-lucide="droplets" class="w-5 h-5 text-emerald-600"></i>
+                            </div>
+                            <label for="conv-lh" class="block text-lg font-extrabold text-slate-900 mt-2">
+                                Litros / hora (L/h)
+                            </label>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button onclick="stepConverter('lh', -1000)" aria-label="Restar 1000 litros por hora"
+                                class="w-12 h-12 rounded-xl bg-white border-2 border-emerald-300 hover:bg-emerald-100 font-extrabold text-2xl text-emerald-800 flex items-center justify-center shrink-0">-</button>
+                            <input type="number" id="conv-lh" value="36000" step="any" min="0" oninput="convertFrom('lh')"
+                                class="w-full h-12 text-center text-2xl font-extrabold text-slate-900 bg-white border-2 border-emerald-400 rounded-xl focus:ring-4 focus:ring-emerald-200 focus:outline-none">
+                            <button onclick="stepConverter('lh', 1000)" aria-label="Sumar 1000 litros por hora"
+                                class="w-12 h-12 rounded-xl bg-white border-2 border-emerald-300 hover:bg-emerald-100 font-extrabold text-2xl text-emerald-800 flex items-center justify-center shrink-0">+</button>
+                        </div>
+
+                        <div class="bg-white/90 p-2.5 rounded-xl border border-emerald-200 text-xs font-bold text-emerald-900 flex items-center gap-2">
+                            <i data-lucide="arrow-right" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                            <span>Para pasar a <strong>m³/h</strong>: divide <strong>÷ 1.000</strong> (quita 3 ceros).</span>
+                        </div>
+                    </div>
+
+                    <!-- CAJA 4: m³/h -->
+                    <div class="p-4 rounded-2xl bg-indigo-50 border-3 border-indigo-500 flex flex-col justify-between space-y-3">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold uppercase bg-indigo-600 text-white px-2.5 py-0.5 rounded-md">4. Por Hora (Cubos)</span>
+                                <i data-lucide="box" class="w-5 h-5 text-indigo-600"></i>
+                            </div>
+                            <label for="conv-m3h" class="block text-lg font-extrabold text-slate-900 mt-2">
+                                Metros³ / hora (m³/h)
+                            </label>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button onclick="stepConverter('m3h', -1)" aria-label="Restar 1 metro cúbico por hora"
+                                class="w-12 h-12 rounded-xl bg-white border-2 border-indigo-300 hover:bg-indigo-100 font-extrabold text-2xl text-indigo-800 flex items-center justify-center shrink-0">-</button>
+                            <input type="number" id="conv-m3h" value="36" step="any" min="0" oninput="convertFrom('m3h')"
+                                class="w-full h-12 text-center text-2xl font-extrabold text-slate-900 bg-white border-2 border-indigo-400 rounded-xl focus:ring-4 focus:ring-indigo-200 focus:outline-none">
+                            <button onclick="stepConverter('m3h', 1)" aria-label="Sumar 1 metro cúbico por hora"
+                                class="w-12 h-12 rounded-xl bg-white border-2 border-indigo-300 hover:bg-indigo-100 font-extrabold text-2xl text-indigo-800 flex items-center justify-center shrink-0">+</button>
+                        </div>
+
+                        <div class="bg-white/90 p-2.5 rounded-xl border border-indigo-200 text-xs font-bold text-indigo-900 flex items-center gap-2">
+                            <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                            <span>Son los <strong>depósitos IBC de 1.000 L</strong> que llenas en 1 hora.</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ESQUEMA VISUAL RESUMEN DE REGLAS (CHULETA GRÁFICA) -->
+                <div class="bg-slate-800 text-white rounded-2xl p-4 sm:p-5">
+                    <div class="text-sm font-extrabold uppercase tracking-wider text-amber-300 mb-3 flex items-center gap-2">
+                        <i data-lucide="map" class="w-5 h-5"></i>
+                        Chuleta Visual de Operaciones (Sin fórmulas difíciles)
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
+                        <div class="bg-slate-700/80 p-3.5 rounded-xl border border-slate-600">
+                            <div class="text-xs text-slate-300 font-bold">De Litros/segundo a Litros/hora</div>
+                            <div class="text-lg font-extrabold text-sky-300 mt-1">L/s  ×  3.600  =  L/h</div>
+                            <div class="text-xs text-slate-300 mt-1">(1 hora tiene 3.600 segundos)</div>
+                        </div>
+                        <div class="bg-slate-700/80 p-3.5 rounded-xl border border-slate-600">
+                            <div class="text-xs text-slate-300 font-bold">De Litros/hora a Metros³/hora</div>
+                            <div class="text-lg font-extrabold text-emerald-300 mt-1">L/h  ÷  1.000  =  m³/h</div>
+                            <div class="text-xs text-slate-300 mt-1">(Quita 3 ceros o mueve la coma 3 lugares)</div>
+                        </div>
+                        <div class="bg-slate-700/80 p-3.5 rounded-xl border border-slate-600">
+                            <div class="text-xs text-slate-300 font-bold">De Metros³/hora a Litros/hora</div>
+                            <div class="text-lg font-extrabold text-amber-300 mt-1">m³/h  ×  1.000  =  L/h</div>
+                            <div class="text-xs text-slate-300 mt-1">(Añade 3 ceros)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BLOQUE B: MINI-RETO PRÁCTICO GAMIFICADO (3 PREGUNTAS SIN TIEMPO) -->
+            <div class="bg-white rounded-3xl border-3 border-emerald-500 p-5 sm:p-6 shadow-sm space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-100 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="bg-emerald-100 text-emerald-800 p-3 rounded-2xl">
+                            <i data-lucide="award" class="w-7 h-7"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Sin prisas · Con pistas</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                                Mini-Reto de Finca (3 Casos Prácticos)
+                            </h2>
+                        </div>
+                    </div>
+
+                    <div id="quiz-score-badge" class="px-4 py-2 rounded-2xl bg-emerald-50 border-2 border-emerald-200 font-extrabold text-emerald-900">
+                        Pregunta 1 de 3
+                    </div>
+                </div>
+
+                <!-- Contenedor de la pregunta actual -->
+                <div id="quiz-container" class="space-y-5">
+                    <!-- Enunciado claro -->
+                    <div class="bg-slate-50 p-5 rounded-2xl border-2 border-slate-200">
+                        <p id="quiz-question" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
+                            Cargando pregunta...
+                        </p>
+                        
+                        <!-- Botón para pedir pista visual -->
+                        <div class="mt-3">
+                            <button onclick="toggleQuizHint()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm border border-amber-300 transition">
+                                <i data-lucide="help-circle" class="w-4 h-4"></i>
+                                Ver pista visual
+                            </button>
+                            <div id="quiz-hint-box" class="hidden mt-3 p-3.5 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-950 font-bold text-base">
+                                <!-- Texto de pista -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Opciones múltiples grandes -->
+                    <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <!-- Botones generados por JS -->
+                    </div>
+
+                    <!-- Feedback positivo e inmediato -->
+                    <div id="quiz-feedback" class="hidden p-5 rounded-2xl border-2 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <div id="quiz-feedback-icon" class="p-2.5 rounded-xl shrink-0"></div>
+                            <div>
+                                <div id="quiz-feedback-title" class="text-lg font-extrabold"></div>
+                                <div id="quiz-feedback-text" class="text-base"></div>
+                            </div>
+                        </div>
+                        <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shrink-0 transition">
+                            Siguiente pregunta →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pantalla final de felicitación -->
+                <div id="quiz-completed" class="hidden text-center py-6 space-y-4">
+                    <div class="w-20 h-20 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto border-4 border-emerald-300">
+                        <i data-lucide="trophy" class="w-10 h-10"></i>
+                    </div>
+                    <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                        ¡Muy bien trabajado! Has completado el simulador
+                    </h3>
+                    <p class="text-lg text-slate-700 max-w-xl mx-auto">
+                        Ya sabes cuánto ocupa <strong>1 metro cúbico (1.000 L)</strong> y cómo calcular el <strong>caudal de riego</strong> en el campo.
+                    </p>
+                    <div class="pt-2">
+                        <button onclick="restartQuiz()" class="px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-base shadow transition">
+                            Volver a practicar las 3 preguntas
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- PIE DE PÁGINA SENCILLO -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 mt-8 text-center text-sm text-slate-500">
+        Simulador Didáctico de Hidráulica Agrícola · Diseñado para Lectura Fácil y Accesibilidad Cognitiva
+    </footer>
+
+    <!-- LÓGICA INTERACTIVA EN JAVASCRIPT -->
+    <script>
+        // Inicializar iconos Lucide
+        lucide.createIcons();
+
+        // ==========================================
+        // NAVEGACIÓN ENTRE LOS 3 PASOS
+        // ==========================================
+        function switchTab(stepNumber) {
+            // Ocultar todos los paneles
+            for (let i = 1; i <= 3; i++) {
+                const panel = document.getElementById(`panel-${i}`);
+                const btn = document.getElementById(`tab-btn-${i}`);
+                const dot = document.getElementById(`dot-${i}`);
+                const badgeNum = btn.querySelector('span');
+                const subText = btn.querySelector('div > div:first-child');
+
+                if (i === stepNumber) {
+                    panel.classList.remove('hidden');
+                    btn.className = "flex items-center justify-center sm:justify-start gap-3 p-3.5 rounded-2xl border-3 font-bold text-left transition-all bg-sky-600 text-white border-sky-700 shadow-md";
+                    btn.setAttribute('aria-selected', 'true');
+                    badgeNum.className = "w-9 h-9 rounded-xl bg-white text-sky-700 flex items-center justify-center font-extrabold text-lg shrink-0";
+                    subText.className = "text-xs uppercase opacity-90";
+                    dot.className = "w-4 h-4 rounded-full bg-sky-600 ring-2 ring-sky-300";
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = "flex items-center justify-center sm:justify-start gap-3 p-3.5 rounded-2xl border-2 font-bold text-left transition-all bg-white text-slate-700 border-slate-300 hover:bg-slate-50";
+                    btn.setAttribute('aria-selected', 'false');
+                    badgeNum.className = "w-9 h-9 rounded-xl bg-slate-200 text-slate-700 flex items-center justify-center font-extrabold text-lg shrink-0";
+                    subText.className = "text-xs uppercase text-slate-500";
+                    dot.className = i < stepNumber ? "w-4 h-4 rounded-full bg-emerald-500" : "w-4 h-4 rounded-full bg-slate-300";
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // PASO 1: SIMULADOR DEL METRO CÚBICO (IBC)
+        // ==========================================
+        function setIBC(liters) {
+            const slider = document.getElementById('slider-ibc');
+            slider.value = liters;
+            updateIBC(liters);
+        }
+
+        function updateIBC(val) {
+            const liters = parseInt(val, 10);
+            const percent = Math.round((liters / 1000) * 100);
+            const m3 = (liters / 1000).toFixed(2).replace('.', ',');
+            const jugs5 = liters / 5;
+            const jugs20 = liters / 20;
+
+            // Actualizar etiquetas
+            document.getElementById('ibc-status-badge').textContent = `Llenado: ${percent}% (${liters.toLocaleString('es-ES')} Litros)`;
+            document.getElementById('ibc-m3-display').textContent = `${m3} m³`;
+            document.getElementById('svg-ibc-liters-text').textContent = `${liters.toLocaleString('es-ES')} L`;
+
+            // Actualizar equivalencias
+            document.getElementById('eq-liters').textContent = `${liters.toLocaleString('es-ES')} Litros`;
+            document.getElementById('eq-jugs5').textContent = `${jugs5.toLocaleString('es-ES')} Garrafas`;
+            document.getElementById('eq-jugs20').textContent = `${jugs20.toLocaleString('es-ES')} Bidones`;
+
+            // Actualizar nivel visual del agua en el SVG (altura total caja = 170px, y base = 305)
+            const maxHeight = 170;
+            const waterHeight = (liters / 1000) * maxHeight;
+            const waterY = 305 - waterHeight;
+
+            const waterRect = document.getElementById('svg-ibc-water');
+            const waterLine = document.getElementById('svg-ibc-water-line');
+
+            waterRect.setAttribute('y', waterY);
+            waterRect.setAttribute('height', waterHeight);
+            waterLine.setAttribute('y1', waterY);
+            waterLine.setAttribute('y2', waterY);
+        }
+
+        // ==========================================
+        // PASO 2: ESCENARIOS DE CAUDAL EN RIEGO
+        // ==========================================
+        const scenarios = {
+            dripper: {
+                title: "Gotero de Riego Localizado",
+                unitBadge: "Unidad usada: Litros por hora (L/h)",
+                timeLabel: "En 1 Hora",
+                min: 1,
+                max: 12,
+                step: 1,
+                defaultVal: 4,
+                unit: "L/h",
+                tip: "Los <strong>goteros</strong> se miden en <strong>L/h</strong> porque echan poca agua y muy despacio junto a la raíz."
+            },
+            sprinkler: {
+                title: "Aspersor de Riego",
+                unitBadge: "Unidad usada: L/h o m³/h",
+                timeLabel: "En 1 Hora",
+                min: 400,
+                max: 2400,
+                step: 200,
+                defaultVal: 1200,
+                unit: "L/h",
+                tip: "Un <strong>aspersor</strong> echa mucha más agua que un gotero. <strong>1.000 L/h</strong> es igual a <strong>1 m³/h</strong>."
+            },
+            pump: {
+                title: "Bomba de Riego / Tubería Principal",
+                unitBadge: "Unidad usada: Litros por segundo (L/s)",
+                timeLabel: "En 1 Segundo",
+                min: 2,
+                max: 30,
+                step: 2,
+                defaultVal: 10,
+                unit: "L/s",
+                tip: "Las <strong>bombas grandes</strong> mueven mucha agua cada segundo. Multiplica los <strong>L/s × 3,6</strong> para saber los <strong>m³/h</strong>."
+            }
+        };
+
+        let currentScenario = 'dripper';
+
+        function selectScenario(key) {
+            currentScenario = key;
+            const data = scenarios[key];
+
+            // Actualizar estilos de los 3 botones
+            ['dripper', 'sprinkler', 'pump'].forEach(k => {
+                const btn = document.getElementById(`scen-btn-${k}`);
+                const iconBox = btn.querySelector('div:first-child');
+                if (k === key) {
+                    btn.className = "p-5 rounded-3xl border-4 border-sky-600 bg-sky-50 text-left transition-all shadow-sm flex items-center gap-4";
+                    iconBox.className = "w-16 h-16 rounded-2xl bg-sky-600 text-white flex items-center justify-center shrink-0";
+                } else {
+                    btn.className = "p-5 rounded-3xl border-2 border-slate-300 bg-white hover:bg-slate-50 text-left transition-all flex items-center gap-4";
+                    iconBox.className = "w-16 h-16 rounded-2xl bg-slate-200 text-slate-700 flex items-center justify-center shrink-0";
+                }
+            });
+
+            // Mostrar la animación correspondiente
+            document.getElementById('anim-dripper').classList.toggle('hidden', key !== 'dripper');
+            document.getElementById('anim-sprinkler').classList.toggle('hidden', key !== 'sprinkler');
+            document.getElementById('anim-pump').classList.toggle('hidden', key !== 'pump');
+
+            // Configurar textos y slider
+            document.getElementById('scen-title').textContent = data.title;
+            document.getElementById('scen-unit-badge').textContent = data.unitBadge;
+            document.getElementById('scen-time-label').textContent = data.timeLabel;
+            document.getElementById('scen-tip').innerHTML = data.tip;
+
+            const slider = document.getElementById('slider-flow');
+            slider.min = data.min;
+            slider.max = data.max;
+            slider.step = data.step;
+            slider.value = data.defaultVal;
+
+            document.getElementById('slider-flow-min').textContent = `Mínimo: ${data.min.toLocaleString('es-ES')} ${data.unit}`;
+            document.getElementById('slider-flow-max').textContent = `Máximo: ${data.max.toLocaleString('es-ES')} ${data.unit}`;
+
+            updateScenarioFlow(data.defaultVal);
+        }
+
+        function updateScenarioFlow(rawVal) {
+            const val = parseFloat(rawVal);
+            const data = scenarios[currentScenario];
+            
+            document.getElementById('scen-flow-main').textContent = `${val.toLocaleString('es-ES')} ${data.unit}`;
+            document.getElementById('slider-flow-val').textContent = `${val.toLocaleString('es-ES')} ${data.unit}`;
+
+            // Calcular caudal en L/h y m³/h
+            let litersPerHour = 0;
+            if (currentScenario === 'pump') {
+                litersPerHour = val * 3600; // L/s -> L/h
+            } else {
+                litersPerHour = val;
+            }
+            const m3PerHour = litersPerHour / 1000;
+
+            // Actualizar equivalencias
+            document.getElementById('scen-eq-lh').textContent = `${litersPerHour.toLocaleString('es-ES')} L/h`;
+            document.getElementById('scen-eq-m3h').textContent = `${m3PerHour.toLocaleString('es-ES', { maximumFractionDigits: 3 })} m³/h`;
+
+            // Calcular tiempo para llenar 1 m³ (1.000 Litros)
+            const hoursToFill = 1000 / litersPerHour;
+            const fillTimeEl = document.getElementById('scen-fill-time');
+            const fillSubEl = document.getElementById('scen-fill-sub');
+
+            if (hoursToFill >= 1) {
+                const roundedHours = Number.isInteger(hoursToFill) ? hoursToFill : hoursToFill.toFixed(1).replace('.', ',');
+                fillTimeEl.textContent = `${roundedHours} horas`;
+                if (hoursToFill >= 24) {
+                    const days = (hoursToFill / 24).toFixed(1).replace('.', ',');
+                    fillSubEl.textContent = `(Equivale a ${days} días seguidos)`;
+                } else {
+                    const mins = Math.round(hoursToFill * 60);
+                    fillSubEl.textContent = `(Son ${mins} minutos)`;
+                }
+            } else {
+                const minutesToFill = hoursToFill * 60;
+                if (minutesToFill >= 1) {
+                    const roundedMins = Math.round(minutesToFill);
+                    fillTimeEl.textContent = `${roundedMins} minutos`;
+                    fillSubEl.textContent = `(Menos de 1 hora)`;
+                } else {
+                    const secondsToFill = Math.round(minutesToFill * 60);
+                    fillTimeEl.textContent = `${secondsToFill} segundos`;
+                    fillSubEl.textContent = `(¡Llena un depósito IBC en menos de 1 minuto!)`;
+                }
+            }
+
+            // Actualizar detalles visuales de cada animación
+            if (currentScenario === 'dripper') {
+                const speed = Math.max(0.3, 2.2 - (val * 0.15));
+                document.getElementById('drop-element').style.setProperty('--drop-speed', `${speed}s`);
+                const cupPercent = Math.min(100, Math.round((val / 12) * 100));
+                document.getElementById('dripper-cup-water').style.height = `${cupPercent}%`;
+                document.getElementById('dripper-cup-text').textContent = `${val} Litros`;
+                document.getElementById('scen-bottom-desc').textContent = `En 1 hora, este gotero llena ${val} botella${val > 1 ? 's' : ''} de 1 litro.`;
+            } else if (currentScenario === 'sprinkler') {
+                const speed = Math.max(0.2, 1.0 - (val / 3000));
+                document.getElementById('spray-arcs').style.setProperty('--spray-speed', `${speed}s`);
+                document.getElementById('scen-bottom-desc').textContent = `En 1 hora, este aspersor riega con ${val.toLocaleString('es-ES')} litros (${m3PerHour.toLocaleString('es-ES')} m³).`;
+            } else if (currentScenario === 'pump') {
+                const speed = Math.max(0.15, 1.2 - (val * 0.035));
+                document.getElementById('pipe-stream-bar').style.setProperty('--pipe-speed', `${speed}s`);
+                document.getElementById('scen-bottom-desc').textContent = `Cada segundo salen ${val} litros (como ${val / 2} garrafas de 2L cada segundo).`;
+            }
+        }
+
+        // ==========================================
+        // PASO 3: CONVERSOR VISUAL SINCRONIZADO
+        // ==========================================
+        function formatNumberClean(num) {
+            if (isNaN(num) || num === 0) return "0";
+            // Evitar decimales infinitos raros
+            const rounded = Math.round(num * 10000) / 10000;
+            return rounded.toString();
+        }
+
+        function convertFrom(sourceUnit) {
+            const inputEl = document.getElementById(`conv-${sourceUnit}`);
+            let val = parseFloat(inputEl.value);
+            if (isNaN(val) || val < 0) val = 0;
+
+            let ls = 0;
+            if (sourceUnit === 'ls') ls = val;
+            if (sourceUnit === 'lmin') ls = val / 60;
+            if (sourceUnit === 'lh') ls = val / 3600;
+            if (sourceUnit === 'm3h') ls = (val * 1000) / 3600;
+
+            const lmin = ls * 60;
+            const lh = ls * 3600;
+            const m3h = lh / 1000;
+
+            if (sourceUnit !== 'ls') document.getElementById('conv-ls').value = formatNumberClean(ls);
+            if (sourceUnit !== 'lmin') document.getElementById('conv-lmin').value = formatNumberClean(lmin);
+            if (sourceUnit !== 'lh') document.getElementById('conv-lh').value = formatNumberClean(lh);
+            if (sourceUnit !== 'm3h') document.getElementById('conv-m3h').value = formatNumberClean(m3h);
+        }
+
+        function stepConverter(unit, delta) {
+            const inputEl = document.getElementById(`conv-${unit}`);
+            let current = parseFloat(inputEl.value) || 0;
+            let next = Math.max(0, current + delta);
+            inputEl.value = formatNumberClean(next);
+            convertFrom(unit);
+        }
+
+        function resetConverter() {
+            document.getElementById('conv-ls').value = 10;
+            convertFrom('ls');
+        }
+
+        // ==========================================
+        // PASO 3: MINI-RETO PRÁCTICO (3 PREGUNTAS)
+        // ==========================================
+        const quizData = [
+            {
+                question: "1. Tenemos un depósito IBC vacío de 1 metro cúbico (1 m³). ¿Cuántos litros de agua caben dentro?",
+                hint: "Recuerda el Paso 1: Un cubo de 1m × 1m × 1m equivale a 1.000 bricks de 1 litro.",
+                options: ["100 Litros", "1.000 Litros", "10.000 Litros"],
+                correctIndex: 1,
+                explanation: "¡Exacto! 1 metro cúbico (1 m³) son siempre 1.000 Litros."
+            },
+            {
+                question: "2. En una fila de olivos tenemos 500 goteros. Cada gotero echa 2 Litros/hora (L/h). ¿Cuántos m³/h gastamos en total?",
+                hint: "Primero multiplica: 500 goteros × 2 L/h = 1.000 L/h. Ahora divide entre 1.000 para pasar a m³/h.",
+                options: ["1 m³/h", "10 m³/h", "100 m³/h"],
+                correctIndex: 0,
+                explanation: "¡Muy bien! 500 × 2 = 1.000 L/h. Y 1.000 Litros es justo 1 m³/h (1 depósito IBC cada hora)."
+            },
+            {
+                question: "3. El contador de la bomba marca un caudal de 20 m³/h. ¿Cuántos Litros por hora (L/h) están saliendo?",
+                hint: "Para pasar de m³/h a L/h, multiplica por 1.000 (añade 3 ceros al número 20).",
+                options: ["200 L/h", "2.000 L/h", "20.000 L/h"],
+                correctIndex: 2,
+                explanation: "¡Genial! 20 m³/h × 1.000 = 20.000 Litros cada hora."
+            }
+        ];
+
+        let currentQuizIdx = 0;
+        let quizAnswered = false;
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const q = quizData[currentQuizIdx];
+
+            document.getElementById('quiz-score-badge').textContent = `Pregunta ${currentQuizIdx + 1} de ${quizData.length}`;
+            document.getElementById('quiz-question').textContent = q.question;
+            
+            const hintBox = document.getElementById('quiz-hint-box');
+            hintBox.textContent = q.hint;
+            hintBox.classList.add('hidden');
+
+            document.getElementById('quiz-feedback').classList.add('hidden');
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "p-5 rounded-2xl border-3 border-slate-300 bg-white hover:border-sky-500 hover:bg-sky-50 font-extrabold text-xl text-slate-900 transition text-center shadow-sm";
+                btn.textContent = optText;
+                btn.onclick = () => checkQuizAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function toggleQuizHint() {
+            const hintBox = document.getElementById('quiz-hint-box');
+            hintBox.classList.toggle('hidden');
+        }
+
+        function checkQuizAnswer(selectedIdx, clickedBtn) {
+            if (quizAnswered) return;
+            const q = quizData[currentQuizIdx];
+            const feedbackBox = document.getElementById('quiz-feedback');
+            const feedbackIcon = document.getElementById('quiz-feedback-icon');
+            const feedbackTitle = document.getElementById('quiz-feedback-title');
+            const feedbackText = document.getElementById('quiz-feedback-text');
+            const nextBtn = document.getElementById('quiz-next-btn');
+
+            feedbackBox.classList.remove('hidden');
+
+            if (selectedIdx === q.correctIndex) {
+                quizAnswered = true;
+                clickedBtn.className = "p-5 rounded-2xl border-4 border-emerald-600 bg-emerald-100 font-extrabold text-xl text-emerald-950 text-center shadow-sm";
+                
+                feedbackBox.className = "p-5 rounded-2xl border-2 border-emerald-400 bg-emerald-50 flex flex-col sm:flex-row items-center justify-between gap-4";
+                feedbackIcon.className = "p-2.5 rounded-xl bg-emerald-600 text-white shrink-0";
+                feedbackIcon.innerHTML = '<i data-lucide="check" class="w-6 h-6"></i>';
+                feedbackTitle.className = "text-lg font-extrabold text-emerald-950";
+                feedbackTitle.textContent = "¡Correcto!";
+                feedbackText.className = "text-base text-emerald-900 font-bold";
+                feedbackText.textContent = q.explanation;
+
+                nextBtn.classList.remove('hidden');
+                nextBtn.textContent = currentQuizIdx < quizData.length - 1 ? "Siguiente pregunta →" : "Finalizar reto ✓";
+
+                // Confeti suave de refuerzo positivo
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 45, spread: 60, origin: { y: 0.7 } });
+                }
+            } else {
+                // Refuerzo amable sin penalización: puede volver a intentarlo
+                clickedBtn.className = "p-5 rounded-2xl border-3 border-amber-400 bg-amber-50 font-extrabold text-xl text-amber-900 text-center opacity-75";
+                
+                feedbackBox.className = "p-5 rounded-2xl border-2 border-amber-400 bg-amber-50 flex flex-col sm:flex-row items-center justify-between gap-4";
+                feedbackIcon.className = "p-2.5 rounded-xl bg-amber-500 text-white shrink-0";
+                feedbackIcon.innerHTML = '<i data-lucide="refresh-cw" class="w-6 h-6"></i>';
+                feedbackTitle.className = "text-lg font-extrabold text-amber-950";
+                feedbackTitle.textContent = "Casi... ¡Inténtalo otra vez!";
+                feedbackText.className = "text-base text-amber-900 font-bold";
+                feedbackText.textContent = "Pulsa el botón amarillo 'Ver pista visual' si necesitas ayuda.";
+
+                nextBtn.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function nextQuizQuestion() {
+            if (currentQuizIdx < quizData.length - 1) {
+                currentQuizIdx++;
+                renderQuizQuestion();
+            } else {
+                document.getElementById('quiz-container').classList.add('hidden');
+                document.getElementById('quiz-completed').classList.remove('hidden');
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
+                }
+            }
+        }
+
+        function restartQuiz() {
+            currentQuizIdx = 0;
+            document.getElementById('quiz-completed').classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            renderQuizQuestion();
+        }
+
+        // Inicialización al cargar la página
+        window.onload = function() {
+            updateIBC(500);
+            selectScenario('dripper');
+            resetConverter();
+            renderQuizQuestion();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>

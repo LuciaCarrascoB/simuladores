@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de CIC (Arena, Limo y Arcilla)</title>
+  
+  <!-- Cargar Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Cargar React y ReactDOM -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Cargar Babel para compilar JSX en el navegador -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <div id="root"></div>
+
+  <!-- Script principal de React -->
+  <script type="text/babel">
+    const { useEffect, useRef, useState, useImperativeHandle, forwardRef } = React;
+
+    // --- ÍCONOS SVG ---
+    const Droplets = ({ size = 20 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.76 7 5.3c-.29 1.46-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"></path><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"></path></svg>
+    );
+    const Plus = ({ size = 20 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    );
+    const RotateCcw = ({ size = 20 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
+    );
+    const Info = ({ size = 24 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+    );
+
+    // --- MOTOR FÍSICO Y LÓGICA DEL CANVAS ---
+    class SoilEngine {
+      constructor(canvas, type, onStatsUpdate) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.type = type; // 'sand' | 'silt' | 'clay'
+        this.onStatsUpdate = onStatsUpdate;
+        
+        this.width = canvas.width;
+        this.height = canvas.height;
+        
+        this.sites = [];
+        this.cations = [];
+        this.raindrops = [];
+        this.isRaining = false;
+        
+        this.stats = { totalSites: 0, bound: 0, leached: 0 };
+        this.animationId = null;
+        
+        this.initSoil();
+        this.loop = this.loop.bind(this);
+        this.start();
+      }
+
+      initSoil() {
+        this.sites = [];
+        this.cations = [];
+        this.stats.bound = 0;
+        this.stats.leached = 0;
+
+        if (this.type === 'sand') {
+          // 1 Partícula grande de arena
+          const cx = this.width / 2;
+          const cy = this.height / 2 + 25;
+          const r = 85;
+          this.soilBody = { type: 'circle', cx, cy, r };
+          
+          for (let i = 0; i < 12; i++) {
+            const angle = (i / 12) * Math.PI * 2;
+            this.sites.push({
+              id: i,
+              x: cx + (r + 4) * Math.cos(angle),
+              y: cy + (r + 4) * Math.sin(angle),
+              occupiedBy: null
+            });
+          }
+        } else if (this.type === 'silt') {
+          // 3 Partículas medianas de limo (tamaño intermedio)
+          const particles = [
+            { cx: this.width / 2 - 38, cy: 160, r: 38 },
+            { cx: this.width / 2 + 38, cy: 160, r: 38 },
+            { cx: this.width / 2, cy: 245, r: 42 }
+          ];
+          this.soilBody = { type: 'multi-circle', particles };
+          
+          let siteId = 0;
+          particles.forEach((p) => {
+            const numSites = 9; // 9 sitios por partícula = 27 sitios totales (intermedio)
+            for (let i = 0; i < numSites; i++) {
+              const angle = (i / numSites) * Math.PI * 2;
+              this.sites.push({
+                id: siteId++,
+                x: p.cx + (p.r + 4) * Math.cos(angle),
+                y: p.cy + (p.r + 4) * Math.sin(angle),
+                occupiedBy: null
+              });
+            }
+          });
+        } else {
+          // Múltiples láminas de arcilla
+          this.soilBody = { type: 'layers', layers: [] };
+          let siteId = 0;
+          
+          for (let layer = 0; layer < 5; layer++) {
+            const cy = 95 + layer * 42;
+            const width = 190;
+            const height = 15;
+            const cx = this.width / 2;
+            
+            this.soilBody.layers.push({ cx, cy, width, height });
+            
+            for (let i = 0; i < 8; i++) {
+              const offsetX = (i - 3.5) * 22; 
+              this.sites.push({ id: siteId++, x: cx + offsetX, y: cy - height/2 - 4, occupiedBy: null });
+              this.sites.push({ id: siteId++, x: cx + offsetX, y: cy + height/2 + 4, occupiedBy: null });
+            }
+          }
+        }
+        this.stats.totalSites = this.sites.length;
+        this.reportStats();
+      }
+
+      addCations(count) {
+        for (let i = 0; i < count; i++) {
+          this.cations.push({
+            id: Math.random().toString(36).substr(2, 9),
+            x: 20 + Math.random() * (this.width - 40),
+            y: -10 - Math.random() * 120, 
+            vx: (Math.random() - 0.5) * 1,
+            vy: 2 + Math.random() * 1.5,
+            boundSite: null,
+            leached: false
+          });
+        }
+      }
+
+      setRain(active) {
+        this.isRaining = active;
+      }
+
+      start() {
+        this.animationId = requestAnimationFrame(this.loop);
+      }
+
+      stop() {
+        if (this.animationId) cancelAnimationFrame(this.animationId);
+      }
+
+      reportStats() {
+        let bound = 0;
+        let leached = 0;
+        this.cations.forEach(c => {
+          if (c.boundSite !== null) bound++;
+          if (c.leached) leached++;
+        });
+        
+        if (this.stats.bound !== bound || this.stats.leached !== leached) {
+          this.stats.bound = bound;
+          this.stats.leached = leached;
+          this.onStatsUpdate({ ...this.stats });
+        }
+      }
+
+      loop() {
+        this.update();
+        this.draw();
+        this.reportStats();
+        this.animationId = requestAnimationFrame(this.loop);
+      }
+
+      update() {
+        if (this.isRaining) {
+          if (Math.random() < 0.3) {
+            this.raindrops.push({ x: Math.random() * this.width, y: -10, vy: 10 + Math.random() * 5 });
+          }
+        }
+        
+        for (let i = this.raindrops.length - 1; i >= 0; i--) {
+          let drop = this.raindrops[i];
+          drop.y += drop.vy;
+          if (drop.y > this.height) this.raindrops.splice(i, 1);
+        }
+
+        this.cations.forEach(cat => {
+          if (cat.boundSite !== null) {
+            const site = this.sites[cat.boundSite];
+            cat.x = site.x + Math.sin(Date.now() / 200 + site.id) * 1;
+            cat.y = site.y + Math.cos(Date.now() / 200 + site.id) * 1;
+            return;
+          }
+
+          if (cat.leached) return;
+
+          let currentVy = cat.vy;
+          if (this.isRaining) currentVy += 3; 
+          
+          cat.x += cat.vx;
+          cat.y += currentVy;
+
+          if (cat.x < 5 || cat.x > this.width - 5) cat.vx *= -1;
+
+          if (cat.y > this.height + 10) {
+            cat.leached = true;
+          }
+
+          if (!this.isRaining || Math.random() > 0.5) { 
+            for (let i = 0; i < this.sites.length; i++) {
+              const site = this.sites[i];
+              if (site.occupiedBy !== null) continue;
+
+              const dx = cat.x - site.x;
+              const dy = cat.y - site.y;
+              const dist = Math.sqrt(dx*dx + dy*dy);
+
+              if (dist < 15) { 
+                site.occupiedBy = cat.id;
+                cat.boundSite = i;
+                break;
+              }
+            }
+          }
+        });
+      }
+
+      draw() {
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, this.width, this.height);
+
+        // Fondo del Canvas
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        // Dibujar Partículas de Suelo
+        if (this.type === 'sand') {
+          // Arena: Color amarillo/dorado
+          ctx.fillStyle = '#eab308';
+          ctx.beginPath();
+          ctx.arc(this.soilBody.cx, this.soilBody.cy, this.soilBody.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ca8a04';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          
+          // Textura de gránulo grande
+          ctx.fillStyle = '#ca8a04';
+          for(let i=0; i<30; i++) {
+            let a = (i * 137.5) * Math.PI / 180;
+            let r = (i / 30) * (this.soilBody.r - 10);
+            ctx.beginPath();
+            ctx.arc(this.soilBody.cx + r*Math.cos(a), this.soilBody.cy + r*Math.sin(a), 2, 0, Math.PI*2);
+            ctx.fill();
+          }
+        } else if (this.type === 'silt') {
+          // Limo: Colormarrón claro / ámbar
+          this.soilBody.particles.forEach(p => {
+            ctx.fillStyle = '#d97706';
+            ctx.beginPath();
+            ctx.arc(p.cx, p.cy, p.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Textura fina de limo
+            ctx.fillStyle = '#92400e';
+            for(let i=0; i<12; i++) {
+              let a = (i * 120) * Math.PI / 180;
+              let r = (i / 12) * (p.r - 8);
+              ctx.beginPath();
+              ctx.arc(p.cx + r*Math.cos(a), p.cy + r*Math.sin(a), 1.5, 0, Math.PI*2);
+              ctx.fill();
+            }
+          });
+        } else {
+          // Arcilla: Color rojizo / terroso
+          ctx.fillStyle = '#9f1239';
+          ctx.strokeStyle = '#7e102a';
+          ctx.lineWidth = 3;
+          this.soilBody.layers.forEach(layer => {
+            ctx.beginPath();
+            ctx.roundRect(layer.cx - layer.width/2, layer.cy - layer.height/2, layer.width, layer.height, 8);
+            ctx.fill();
+            ctx.stroke();
+          });
+        }
+
+        // Dibujar Sitios de Intercambio (-)
+        this.sites.forEach(site => {
+          ctx.fillStyle = '#ef4444'; 
+          ctx.beginPath();
+          ctx.arc(site.x, site.y, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '10px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('-', site.x, site.y + 1);
+        });
+
+        // Dibujar Cationes Nutrientes (+)
+        this.cations.forEach(cat => {
+          if (cat.leached) return;
+          
+          ctx.fillStyle = '#3b82f6'; 
+          ctx.beginPath();
+          ctx.arc(cat.x, cat.y, 7, 0, Math.PI * 2);
+          ctx.fill();
+          
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '10px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('+', cat.x, cat.y + 1);
+        });
+
+        // Dibujar Lluvia
+        if (this.raindrops.length > 0) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+          ctx.lineWidth = 2;
+          this.raindrops.forEach(drop => {
+            ctx.beginPath();
+            ctx.moveTo(drop.x, drop.y);
+            ctx.lineTo(drop.x, drop.y + 15);
+            ctx.stroke();
+          });
+        }
+      }
+    }
+
+    // --- COMPONENTE REACT CANVAS ---
+    const SoilCanvas = forwardRef(({ type, title, description, sizeBadge }, ref) => {
+      const canvasRef = useRef(null);
+      const engineRef = useRef(null);
+      const [stats, setStats] = useState({ totalSites: 0, bound: 0, leached: 0 });
+
+      useEffect(() => {
+        if (canvasRef.current && !engineRef.current) {
+          engineRef.current = new SoilEngine(canvasRef.current, type, setStats);
+        }
+        return () => {
+          if (engineRef.current) {
+            engineRef.current.stop();
+            engineRef.current = null;
+          }
+        };
+      }, [type]);
+
+      useImperativeHandle(ref, () => ({
+        addCations: (count) => engineRef.current && engineRef.current.addCations(count),
+        setRain: (active) => engineRef.current && engineRef.current.setRain(active),
+        reset: () => engineRef.current && engineRef.current.initSoil()
+      }));
+
+      const saturation = stats.totalSites > 0 ? Math.min(100, Math.round((stats.bound / stats.totalSites) * 100)) : 0;
+
+      return (
+        <div className="flex flex-col items-center w-full bg-white p-4 rounded-xl shadow-md border border-slate-200">
+          <div className="flex items-center gap-2 mb-1">
+            <h2 className="text-xl font-bold text-slate-800">{title}</h2>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">{sizeBadge}</span>
+          </div>
+          <p className="text-xs text-slate-500 text-center mb-3 h-10 flex items-center justify-center leading-snug">{description}</p>
+          
+          <div className="relative w-full border-2 border-slate-300 rounded-lg overflow-hidden bg-slate-50 flex justify-center">
+            <canvas ref={canvasRef} width={280} height={360} className="block w-full max-w-[280px]" />
+            
+            <div className="absolute bottom-0 w-full h-8 bg-gradient-to-t from-slate-200 to-transparent pointer-events-none flex items-end justify-center pb-1">
+               <span className="text-[11px] font-semibold text-slate-400">Zona de Lixiviación (Pérdida)</span>
+            </div>
+          </div>
+
+          <div className="w-full mt-3 grid grid-cols-3 gap-1.5 text-center text-xs">
+            <div className="bg-slate-100 p-1.5 rounded-lg border border-slate-200">
+              <div className="text-slate-500 font-medium text-[10px]">Capacidad (CIC)</div>
+              <div className="font-bold text-slate-800">{stats.totalSites} sitios</div>
+            </div>
+            <div className="bg-blue-50 p-1.5 rounded-lg border border-blue-200">
+              <div className="text-blue-600 font-medium text-[10px]">Retenidos</div>
+              <div className="font-bold text-blue-700">{stats.bound} <span className="text-[9px] font-normal">({saturation}%)</span></div>
+            </div>
+            <div className="bg-red-50 p-1.5 rounded-lg border border-red-200">
+              <div className="text-red-600 font-medium text-[10px]">Perdidos</div>
+              <div className="font-bold text-red-700">{stats.leached}</div>
+            </div>
+          </div>
+        </div>
+      );
+    });
+
+    // --- COMPONENTE PRINCIPAL (APP) ---
+    function App() {
+      const sandRef = useRef(null);
+      const siltRef = useRef(null);
+      const clayRef = useRef(null);
+      const [isRaining, setIsRaining] = useState(false);
+
+      const handleAddNutrients = () => {
+        if(sandRef.current) sandRef.current.addCations(35);
+        if(siltRef.current) siltRef.current.addCations(35);
+        if(clayRef.current) clayRef.current.addCations(35);
+      };
+
+      const handleToggleRain = () => {
+        const newState = !isRaining;
+        setIsRaining(newState);
+        if(sandRef.current) sandRef.current.setRain(newState);
+        if(siltRef.current) siltRef.current.setRain(newState);
+        if(clayRef.current) clayRef.current.setRain(newState);
+      };
+
+      const handleReset = () => {
+        if(sandRef.current) sandRef.current.reset();
+        if(siltRef.current) siltRef.current.reset();
+        if(clayRef.current) clayRef.current.reset();
+        if (isRaining) handleToggleRain();
+      };
+
+      return (
+        <div className="p-4 sm:p-6 font-sans text-slate-800">
+          <div className="max-w-6xl mx-auto space-y-5">
+            
+            {/* Cabecera */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+              <div className="flex items-start gap-3">
+                <div className="p-2.5 bg-blue-100 text-blue-600 rounded-xl shrink-0 mt-1">
+                  <Info size={26} />
+                </div>
+                <div>
+                  <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-1">Simulador de Capacidad de Intercambio Catiónico (CIC)</h1>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    La CIC mide la capacidad del suelo para retener nutrientes con carga positiva (cationes: Ca²⁺, K⁺, Mg²⁺) en sitios de carga negativa (<span className="text-red-500 font-bold">-</span>). 
+                    Compara el efecto del <strong>tamaño de partícula y la superficie específica</strong> en tres texturas: <strong>Arena</strong> (0.05 - 2.0 mm), <strong>Limo</strong> (0.002 - 0.05 mm) y <strong>Arcilla</strong> (&lt; 0.002 mm).
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Panel de Control */}
+            <div className="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-3 justify-center items-center">
+              <button 
+                onClick={handleAddNutrients}
+                className="flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors active:scale-95 shadow-sm"
+              >
+                <Plus size={18} /> Añadir 35 Nutrientes
+              </button>
+              
+              <button 
+                onClick={handleToggleRain}
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-colors active:scale-95 shadow-sm ${
+                  isRaining 
+                    ? 'bg-cyan-600 text-white shadow-inner' 
+                    : 'bg-cyan-100 hover:bg-cyan-200 text-cyan-800'
+                }`}
+              >
+                <Droplets size={18} /> {isRaining ? 'Detener Lluvia' : 'Regar / Lavar Suelo'}
+              </button>
+
+              <button 
+                onClick={handleReset}
+                className="flex items-center gap-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors sm:ml-auto active:scale-95"
+              >
+                <RotateCcw size={18} /> Reiniciar
+              </button>
+            </div>
+
+            {/* Área de Simulación (3 Columnas) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+              <SoilCanvas 
+                ref={sandRef}
+                type="sand" 
+                title="Arena" 
+                sizeBadge="Partícula Grande"
+                description="Partícula esférica muy grande (0.05-2 mm). Mínima superficie específica. Muy pocos sitios de cambio."
+              />
+
+              <SoilCanvas 
+                ref={siltRef}
+                type="silt" 
+                title="Limo" 
+                sizeBadge="Partícula Mediana"
+                description="Partículas de tamaño intermedio (0.002-0.05 mm). Superficie específica moderada. CIC media."
+              />
+              
+              <SoilCanvas 
+                ref={clayRef}
+                type="clay" 
+                title="Arcilla" 
+                sizeBadge="Partícula Microscópica"
+                description="Láminas microscópicas apiladas (< 0.002 mm). Enorme superficie específica. Máxima cantidad de cargas negativas."
+              />
+            </div>
+
+            {/* Cuadro de Explicación */}
+            <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-xl text-xs sm:text-sm">
+              <h3 className="font-bold text-emerald-800 mb-2 text-sm sm:text-base">¿Qué nos enseña la comparativa de partículas?</h3>
+              <ul className="list-disc list-inside text-emerald-800 space-y-1.5">
+                <li><strong>Relación Tamaño - Superficie:</strong> A menor tamaño de partícula (de arena a arcilla), mayor es el área superficial expuesta para albergar cargas negativas (12 &rarr; 27 &rarr; 80 sitios).</li>
+                <li><strong>Suelo Limoso:</strong> Actúa como un punto de equilibrio natural. Retiene una cantidad moderada de nutrientes, reduciendo las pérdidas por lixiviación respecto a la arena pero sin la retención excesiva o compactación de algunas arcillas.</li>
+                <li><strong>Lixiviación con Lluvia:</strong> Al regar, los nutrientes no anclados son arrastrados al fondo. La arena pierde nutrientes casi de inmediato, el limo retiene una fracción moderada y la arcilla retiene la gran mayoría.</li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    // --- RENDERIZADO AL DOM ---
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

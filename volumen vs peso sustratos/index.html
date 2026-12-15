@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador de Sustratos</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const substrates = [
+      { 
+        id: 'turba', 
+        name: 'Turba', 
+        density: 0.30, 
+        color: 'bg-amber-800', 
+        textColor: 'text-amber-900',
+        desc: 'Sustrato orgánico muy común. Retiene mucha agua. Es el más pesado y denso.' 
+      },
+      { 
+        id: 'coco', 
+        name: 'Fibra de Coco', 
+        density: 0.15, 
+        color: 'bg-orange-600', 
+        textColor: 'text-orange-700',
+        desc: 'Excelente aireación. Al estar seca y descompactada, es bastante ligera.' 
+      },
+      { 
+        id: 'vermiculita', 
+        name: 'Vermiculita', 
+        density: 0.12, 
+        color: 'bg-yellow-500', 
+        textColor: 'text-yellow-700',
+        desc: 'Mineral de arcilla expandido. Retiene humedad y es muy ligera.' 
+      },
+      { 
+        id: 'perlita', 
+        name: 'Perlita', 
+        density: 0.10, 
+        color: 'bg-slate-300', 
+        textColor: 'text-slate-600',
+        desc: 'Cristal volcánico expandido. Máxima aireación. El sustrato más ligero.' 
+      },
+    ];
+
+    function App() {
+      const [mode, setMode] = useState('volume');
+      const [inputValue, setInputValue] = useState(50);
+
+      const MAX_VOLUME = 100;
+      const MAX_WEIGHT = 10;
+
+      const handleModeChange = (newMode) => {
+        setMode(newMode);
+        setInputValue(newMode === 'volume' ? 50 : 5);
+      };
+
+      return (
+        <div className="min-h-screen bg-slate-100 p-4 sm:p-8 font-sans">
+          <div className="max-w-6xl mx-auto space-y-6">
+            
+            {/* Encabezado */}
+            <div className="bg-white p-6 rounded-xl shadow border border-slate-200 text-center">
+              <h1 className="text-3xl font-bold text-slate-800 mb-2">🌱 Simulador de Sustratos</h1>
+              <p className="text-slate-600">
+                Compara el Volumen vs el Peso. Observa cómo los sustratos porosos (como la perlita) pesan mucho menos que los densos (como la turba) ocupando el mismo espacio.
+              </p>
+            </div>
+
+            {/* Controles */}
+            <div className="bg-white p-6 rounded-xl shadow border border-slate-200">
+              <div className="flex flex-col md:flex-row justify-between items-center gap-6">
+                
+                <div className="flex bg-slate-100 p-1 rounded-lg w-full md:w-auto">
+                  <button 
+                    onClick={() => handleModeChange('volume')}
+                    className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-md font-bold transition-colors ${mode === 'volume' ? 'bg-white shadow text-blue-600' : 'text-slate-500'}`}
+                  >
+                    🧪 Fijar Volumen (L)
+                  </button>
+                  <button 
+                    onClick={() => handleModeChange('weight')}
+                    className={`flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-md font-bold transition-colors ${mode === 'weight' ? 'bg-white shadow text-green-600' : 'text-slate-500'}`}
+                  >
+                    ⚖️ Fijar Peso (kg)
+                  </button>
+                </div>
+
+                <div className="flex-1 w-full max-w-md">
+                  <div className="flex justify-between mb-2">
+                    <label className="font-bold text-slate-700">
+                      {mode === 'volume' ? 'Ajustar Volumen:' : 'Ajustar Peso:'}
+                    </label>
+                    <span className={`font-mono font-bold text-lg ${mode === 'volume' ? 'text-blue-600' : 'text-green-600'}`}>
+                      {inputValue} {mode === 'volume' ? 'L' : 'kg'}
+                    </span>
+                  </div>
+                  <input 
+                    type="range" 
+                    min={mode === 'volume' ? 1 : 0.5} 
+                    max={mode === 'volume' ? MAX_VOLUME : MAX_WEIGHT} 
+                    step={mode === 'volume' ? 1 : 0.5}
+                    value={inputValue} 
+                    onChange={(e) => setInputValue(parseFloat(e.target.value))}
+                    className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer"
+                  />
+                </div>
+
+              </div>
+            </div>
+
+            {/* Visualizadores */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {substrates.map((sub) => {
+                const vol = mode === 'volume' ? inputValue : inputValue / sub.density;
+                const weight = mode === 'volume' ? inputValue * sub.density : inputValue;
+                const fill = Math.min((vol / MAX_VOLUME) * 100, 100);
+
+                return (
+                  <div key={sub.id} className="bg-white p-4 rounded-xl shadow border border-slate-200 flex flex-col items-center">
+                    <h3 className={`font-bold text-xl mb-1 ${sub.textColor}`}>{sub.name}</h3>
+                    <p className="text-sm text-slate-500 mb-4 font-mono">Densidad: {sub.density} kg/L</p>
+
+                    <div className="relative w-24 h-48 bg-slate-50 border-x-4 border-b-4 border-slate-300 rounded-b-xl overflow-hidden flex items-end justify-center mb-4">
+                      <div className={`w-full transition-all duration-300 ${sub.color}`} style={{ height: `${fill}%` }}></div>
+                      {vol > MAX_VOLUME && (
+                        <div className="absolute top-0 w-full bg-red-500 text-white text-xs font-bold text-center py-1">Desborda</div>
+                      )}
+                    </div>
+
+                    <div className="w-full bg-slate-800 p-3 rounded-lg text-center space-y-2">
+                      <div className="bg-slate-900 rounded p-2 flex justify-between">
+                        <span className="text-slate-400 text-xs font-bold">VOLUMEN</span>
+                        <span className="text-blue-400 font-mono font-bold">{vol.toFixed(1)} L</span>
+                      </div>
+                      <div className="bg-slate-900 rounded p-2 flex justify-between">
+                        <span className="text-slate-400 text-xs font-bold">PESO</span>
+                        <span className="text-green-400 font-mono font-bold">{weight.toFixed(2)} kg</span>
+                      </div>
+                    </div>
+
+                    <p className="text-sm text-slate-600 mt-4 text-center h-16">{sub.desc}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    // Inicializar la aplicación
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>

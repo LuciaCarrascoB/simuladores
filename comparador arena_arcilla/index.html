@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Partículas: Arcilla vs Arena</title>
+    
+    <!-- Carga de React, ReactDOM y Babel desde CDN -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans p-4 md:p-8">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // Objetos de referencia para la arcilla (tamaño en cm)
+        const REFERENCES = [
+            { id: 'sal', name: 'Grano de sal', size: 0.05 },
+            { id: 'lenteja', name: 'Lenteja', size: 0.5 },
+            { id: 'canica', name: 'Canica', size: 1.5 },
+            { id: 'tenis', name: 'Pelota de tenis', size: 6.7 }
+        ];
+
+        // Objetos equivalentes para la arena (tamaño aproximado en cm)
+        const getEquivalent = (sizeCm) => {
+            if (sizeCm < 2) return { name: 'un guisante', icon: '🟢', size: 1 };
+            if (sizeCm < 8) return { name: 'una pelota de golf', icon: '⛳', size: 4 };
+            if (sizeCm < 25) return { name: 'una pelota de baloncesto', icon: '🏀', size: 24 };
+            if (sizeCm < 80) return { name: 'un neumático de tractor', icon: '🚜', size: 80 };
+            if (sizeCm < 200) return { name: 'un coche familiar', icon: '🚗', size: 200 };
+            if (sizeCm < 500) return { name: 'un autobús escolar', icon: '🚌', size: 500 };
+            if (sizeCm < 1500) return { name: 'una casa de 3 pisos', icon: '🏠', size: 1000 };
+            if (sizeCm < 5000) return { name: 'un edificio de 15 plantas', icon: '🏢', size: 4000 };
+            if (sizeCm < 12000) return { name: 'un estadio de fútbol', icon: '🏟️', size: 10000 };
+            return { name: 'una montaña entera', icon: '⛰️', size: 50000 };
+        };
+
+        const App = () => {
+            // Variables de estado
+            const [claySize, setClaySize] = useState(2.0); // micrómetros (0.1 a 2.0)
+            const [sandSize, setSandSize] = useState(1.0); // milímetros (0.05 a 2.0)
+            const [refId, setRefId] = useState('canica');
+
+            // Cálculos en tiempo real
+            const calculations = useMemo(() => {
+                // Convertir ambos a milímetros para comparar
+                const clayInMm = claySize / 1000;
+                const ratioDiameter = sandSize / clayInMm;
+                const ratioVolume = Math.pow(ratioDiameter, 3);
+                
+                // Cálculo del símil
+                const selectedRef = REFERENCES.find(r => r.id === refId);
+                const equivalentSizeCm = selectedRef.size * ratioDiameter;
+                const equivalentObj = getEquivalent(equivalentSizeCm);
+
+                return {
+                    ratioDiameter,
+                    ratioVolume,
+                    selectedRef,
+                    equivalentSizeCm,
+                    equivalentObj
+                };
+            }, [claySize, sandSize, refId]);
+
+            const { ratioDiameter, ratioVolume, selectedRef, equivalentSizeCm, equivalentObj } = calculations;
+
+            return (
+                <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-200">
+                    {/* Header */}
+                    <div className="bg-amber-600 text-white p-6">
+                        <h1 className="text-3xl font-bold flex items-center gap-3">
+                            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Comparador de Partículas: Arcilla vs Arena
+                        </h1>
+                        <p className="mt-2 text-amber-100 text-lg">
+                            Descubre la gigantesca diferencia de escala invisible bajo nuestros pies.
+                        </p>
+                    </div>
+
+                    <div className="p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+                        
+                        {/* Panel de Control (Izquierda) */}
+                        <div className="lg:col-span-4 space-y-6">
+                            <div className="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                                <h3 className="font-bold text-slate-700 text-lg mb-4 flex items-center gap-2">
+                                    <svg className="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                                    Panel de Control
+                                </h3>
+                                
+                                {/* Variable 1 */}
+                                <div className="mb-6">
+                                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                                        Tamaño Arcilla (µm)
+                                    </label>
+                                    <span className="text-xs text-slate-500 block mb-2">Arcilla: hasta 2 µm máximo</span>
+                                    <input 
+                                        type="range" min="0.1" max="2.0" step="0.1"
+                                        value={claySize} onChange={(e) => setClaySize(parseFloat(e.target.value))}
+                                        className="w-full accent-amber-600"
+                                    />
+                                    <div className="text-right font-mono text-amber-700 font-bold">{claySize.toFixed(1)} µm</div>
+                                </div>
+
+                                {/* Variable 2 */}
+                                <div className="mb-6">
+                                    <label className="block text-sm font-semibold text-slate-700 mb-1">
+                                        Tamaño Arena (mm)
+                                    </label>
+                                    <span className="text-xs text-slate-500 block mb-2">Arena: de 0.05 a 2.0 mm</span>
+                                    <input 
+                                        type="range" min="0.05" max="2.0" step="0.05"
+                                        value={sandSize} onChange={(e) => setSandSize(parseFloat(e.target.value))}
+                                        className="w-full accent-amber-600"
+                                    />
+                                    <div className="text-right font-mono text-amber-700 font-bold">{sandSize.toFixed(2)} mm</div>
+                                </div>
+
+                                {/* Variable 3 */}
+                                <div>
+                                    <label className="block text-sm font-semibold text-slate-700 mb-2">
+                                        Si la arcilla fuera del tamaño de...
+                                    </label>
+                                    <select 
+                                        value={refId} onChange={(e) => setRefId(e.target.value)}
+                                        className="w-full p-2 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-amber-500 outline-none"
+                                    >
+                                        {REFERENCES.map(r => (
+                                            <option key={r.id} value={r.id}>{r.name} ({r.size} cm)</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+
+                            {/* Nota Educativa */}
+                            <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 text-sm text-blue-800">
+                                <strong>💡 Nota Educativa:</strong>
+                                <p className="mt-1">
+                                    La textura del suelo define cómo retiene agua y nutrientes. La arcilla es tan microscópica que una pequeña cantidad tiene una superficie inmensa, actuando como un "imán" de nutrientes, mientras que la arena actúa como grandes rocas que dejan pasar el agua rápidamente.
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Área de Visualización y Resultados (Derecha) */}
+                        <div className="lg:col-span-8 space-y-6 flex flex-col">
+                            
+                            {/* Panel de Resultados */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="bg-slate-800 text-white p-4 rounded-xl shadow-inner text-center">
+                                    <div className="text-slate-400 text-sm mb-1 uppercase tracking-wide">La Arena es</div>
+                                    <div className="text-3xl font-black text-amber-400">
+                                        {Math.round(ratioDiameter).toLocaleString()}x
+                                    </div>
+                                    <div className="text-slate-300 text-xs mt-1">veces más ancha</div>
+                                </div>
+                                <div className="bg-slate-800 text-white p-4 rounded-xl shadow-inner text-center overflow-hidden">
+                                    <div className="text-slate-400 text-sm mb-1 uppercase tracking-wide">Diferencia de Volumen</div>
+                                    <div className="text-3xl font-black text-emerald-400 truncate" title={Math.round(ratioVolume).toLocaleString()}>
+                                        {ratioVolume > 1000000 ? (ratioVolume / 1000000).toFixed(1) + 'M' : Math.round(ratioVolume).toLocaleString()}x
+                                    </div>
+                                    <div className="text-slate-300 text-xs mt-1">veces más pesada/grande</div>
+                                </div>
+                            </div>
+
+                            {/* El Símil Visual */}
+                            <div className="bg-white border-2 border-amber-200 rounded-xl p-6 flex-1 flex flex-col items-center justify-center relative overflow-hidden shadow-sm">
+                                <h2 className="text-xl font-medium text-slate-700 mb-6 text-center z-10 relative bg-white/80 px-4 py-2 rounded-full backdrop-blur-sm">
+                                    Si la arcilla fuera <strong className="text-amber-600">{selectedRef.name.toLowerCase()}</strong>...
+                                </h2>
+                                
+                                <div className="flex flex-col md:flex-row items-center justify-center w-full gap-8 z-10">
+                                    {/* Objeto Arcilla */}
+                                    <div className="flex flex-col items-center">
+                                        <div className="w-16 h-16 rounded-full bg-slate-200 flex items-center justify-center border-4 border-slate-300 shadow-lg relative">
+                                            <span className="text-2xl">🔍</span>
+                                            {/* Punto real de la arcilla proporcional al contenedor si fuera posible, aquí simbólico */}
+                                            <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-3 h-3 bg-amber-700 rounded-full animate-pulse"></div>
+                                        </div>
+                                        <div className="mt-3 text-center">
+                                            <div className="font-bold text-slate-700">{selectedRef.name}</div>
+                                            <div className="text-sm text-slate-500">{selectedRef.size} cm</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="text-3xl text-slate-300 hidden md:block">➔</div>
+                                    <div className="text-3xl text-slate-300 md:hidden flex rotate-90 my-2">➔</div>
+
+                                    {/* Objeto Arena */}
+                                    <div className="flex flex-col items-center">
+                                        <div className="text-6xl animate-bounce mb-2 drop-shadow-xl">
+                                            {equivalentObj.icon}
+                                        </div>
+                                        <div className="mt-1 text-center">
+                                            <div className="text-slate-600 text-sm">¡La arena sería del tamaño de</div>
+                                            <div className="font-black text-2xl text-amber-600 uppercase mt-1 leading-tight">
+                                                {equivalentObj.name}!
+                                            </div>
+                                            <div className="text-sm font-mono bg-amber-100 text-amber-800 px-3 py-1 rounded-full inline-block mt-2">
+                                                {equivalentSizeCm >= 100 
+                                                    ? `${(equivalentSizeCm/100).toFixed(1)} metros` 
+                                                    : `${equivalentSizeCm.toFixed(1)} cm`}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Gráfico de fondo para dar escala */}
+                                <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-amber-50 rounded-full opacity-50 z-0"></div>
+                                <div className="absolute -top-32 -left-32 w-96 h-96 bg-slate-50 rounded-full opacity-50 z-0"></div>
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

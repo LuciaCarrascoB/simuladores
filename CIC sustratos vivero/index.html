@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulación de Capacidad de Intercambio Catiónico (CIC)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: transparent; }
+        #canvas-container { position: relative; width: 100%; height: 400px; background: linear-gradient(to bottom, #e0f2fe, #f3f4f6); border-radius: 0.5rem; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+        canvas { display: block; width: 100%; height: 100%; }
+        .substrate-texture-turba { background: radial-gradient(#4a3123 15%, transparent 16%), radial-gradient(#3e2723 15%, transparent 16%); background-size: 20px 20px; background-position: 0 0, 10px 10px; background-color: #5c4033; }
+        .substrate-texture-vermiculita { background: linear-gradient(45deg, #d2b48c 25%, transparent 25%, transparent 75%, #d2b48c 75%, #d2b48c), linear-gradient(45deg, #d2b48c 25%, transparent 25%, transparent 75%, #d2b48c 75%, #d2b48c); background-size: 20px 20px; background-position: 0 0, 10px 10px; background-color: #c19a6b; }
+        .substrate-texture-coco { background: repeating-linear-gradient( 45deg, #8b5a2b, #8b5a2b 5px, #a0522d 5px, #a0522d 10px ); }
+        .substrate-texture-perlita { background: radial-gradient(circle, #ffffff 20%, transparent 21%), radial-gradient(circle, #f0f0f0 20%, transparent 21%); background-size: 30px 30px; background-position: 0 0, 15px 15px; background-color: #e5e7eb; }
+    </style>
+</head>
+<body class="p-4 bg-white rounded-xl shadow-lg border border-gray-100 max-w-4xl mx-auto">
+
+    <div class="mb-4 text-center">
+        <h2 class="text-2xl font-bold text-gray-800 mb-2">Simulación de Capacidad de Intercambio Catiónico (CIC)</h2>
+        <p class="text-sm text-gray-600">La CIC es la capacidad de un sustrato para retener nutrientes (cationes con carga positiva como K+, Ca++, Mg++) y evitar que se laven con el riego.</p>
+    </div>
+
+    <div class="flex flex-col md:flex-row gap-4 mb-4">
+        <!-- Panel de Control -->
+        <div class="w-full md:w-1/3 space-y-4">
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <label for="substrateSelect" class="block text-sm font-medium text-gray-700 mb-1">Selecciona el Sustrato:</label>
+                <select id="substrateSelect" class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 mb-3 bg-white border">
+                    <option value="turba">Turba (CIC Alta)</option>
+                    <option value="vermiculita">Vermiculita (CIC Alta)</option>
+                    <option value="coco">Fibra de Coco (CIC Moderada)</option>
+                    <option value="perlita">Perlita (CIC Nula/Baja)</option>
+                </select>
+
+                <div id="substrateInfo" class="text-sm text-gray-700 mb-4 h-24 overflow-y-auto">
+                    <!-- Dinámico -->
+                </div>
+
+                <div class="space-y-2">
+                    <button type="button" id="btnAdd" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded transition flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                        Añadir Nutrientes
+                    </button>
+                    <button type="button" id="btnWater" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded transition flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path></svg>
+                        Regar (Lixiviar)
+                    </button>
+                    <button type="button" id="btnReset" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded transition">
+                        Reiniciar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Estadísticas -->
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h3 class="font-bold text-gray-700 border-b pb-2 mb-2">Estado Actual</h3>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-green-700 font-medium">Nutrientes Retenidos:</span>
+                    <span id="statBound" class="font-bold">0</span>
+                </div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-gray-500">Nutrientes Libres:</span>
+                    <span id="statFree" class="font-bold">0</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-blue-600">Lavados (Pérdida):</span>
+                    <span id="statLost" class="font-bold">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Área de Simulación -->
+        <div class="w-full md:w-2/3">
+            <div id="canvas-container">
+                <canvas id="simCanvas"></canvas>
+                <!-- Representación visual del sustrato de fondo (para textura) -->
+                <div id="substrateBg" class="absolute bottom-0 left-[10%] w-[80%] h-[200px] substrate-texture-turba rounded-t-xl opacity-90 z-0 border-t-4 border-l-4 border-r-4 border-yellow-900/30"></div>
+            </div>
+            <div class="flex justify-center gap-4 mt-2 text-xs text-gray-500">
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-500 text-white flex items-center justify-center leading-none text-[8px]">+</span> Potasio (K+)</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-600 text-white flex items-center justify-center leading-none text-[8px]">+</span> Calcio (Ca++)</span>
+                <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-green-500 text-white flex items-center justify-center leading-none text-[8px]">+</span> Magnesio (Mg++)</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Datos de los sustratos
+        const substratesData = {
+            turba: {
+                name: 'Turba',
+                cic: '100 - 150 meq/100g',
+                slots: 35, // Representación visual de capacidad
+                textureClass: 'substrate-texture-turba',
+                desc: 'La turba tiene una gran cantidad de cargas negativas en su superficie orgánica, lo que le otorga una <b>excelente capacidad</b> para retener cationes (nutrientes). Pocos nutrientes se pierden al regar.'
+            },
+            vermiculita: {
+                name: 'Vermiculita',
+                cic: '100 - 150 meq/100g',
+                slots: 30,
+                textureClass: 'substrate-texture-vermiculita',
+                desc: 'Mineral de estructura laminar con <b>muy alta CIC</b>. Atrae y retiene fuertemente cationes como el potasio, magnesio y calcio, liberándolos lentamente para la planta.'
+            },
+            coco: {
+                name: 'Fibra de Coco',
+                cic: '40 - 60 meq/100g',
+                slots: 12,
+                textureClass: 'substrate-texture-coco',
+                desc: 'Tiene una <b>CIC moderada</b>. Retiene algunos nutrientes, pero es fácil que un exceso se lave con el agua de riego. Requiere una fertilización más continua que la turba.'
+            },
+            perlita: {
+                name: 'Perlita',
+                cic: '0 - 3 meq/100g',
+                slots: 2,
+                textureClass: 'substrate-texture-perlita',
+                desc: 'Vidrio volcánico expandido. Tiene una <b>CIC prácticamente nula</b>. Es inerte, no retiene nutrientes y todo el fertilizante añadido que no consuma la planta se lavará con el riego.'
+            }
+        };
+
+        // Configuración de Canvas
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('canvas-container');
+        
+        let width, height;
+        let particles = [];
+        let slots = [];
+        let currentSubstrate = 'turba';
+        let stats = { bound: 0, free: 0, lost: 0 };
+        let animationId;
+        let wateringFrames = 0; // Controla la animación del agua
+
+        // Nutrientes (Cationes)
+        const nutrientTypes = [
+            { color: '#ef4444', symbol: 'K+' },   // Rojo (Potasio)
+            { color: '#2563eb', symbol: 'Ca++' }, // Azul (Calcio)
+            { color: '#22c55e', symbol: 'Mg++' }  // Verde (Magnesio)
+        ];
+
+        function resizeCanvas() {
+            const oldWidth = width;
+            width = container.clientWidth;
+            height = container.clientHeight;
+            
+            // Evitar reinicios accidentales por redimensiones ocultas del iframe en móviles
+            if (oldWidth && Math.abs(oldWidth - width) < 10) return;
+
+            canvas.width = width * window.devicePixelRatio;
+            canvas.height = height * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            generateSlots();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function updateUI() {
+            const data = substratesData[currentSubstrate];
+            document.getElementById('substrateInfo').innerHTML = `
+                <p><strong>CIC Aprox:</strong> <span class="text-blue-600">${data.cic}</span></p>
+                <p class="mt-1">${data.desc}</p>
+            `;
+            
+            const bg = document.getElementById('substrateBg');
+            bg.className = `absolute bottom-0 left-[10%] w-[80%] h-[200px] rounded-t-xl opacity-90 z-0 border-t-4 border-l-4 border-r-4 border-gray-900/10 ${data.textureClass}`;
+
+            updateStatsDisplay();
+        }
+
+        function updateStatsDisplay() {
+            document.getElementById('statBound').textContent = stats.bound;
+            document.getElementById('statFree').textContent = stats.free;
+            document.getElementById('statLost').textContent = stats.lost;
+        }
+
+        function generateSlots() {
+            slots = [];
+            const data = substratesData[currentSubstrate];
+            const numSlots = data.slots;
+            
+            // Área del sustrato
+            const subWidth = width * 0.8;
+            const subHeight = 200;
+            const startX = width * 0.1;
+            const startY = height - subHeight;
+
+            for (let i = 0; i < numSlots; i++) {
+                slots.push({
+                    x: startX + 20 + Math.random() * (subWidth - 40),
+                    y: startY + 20 + Math.random() * (subHeight - 40),
+                    occupied: false
+                });
+            }
+        }
+
+        function changeSubstrate(e) {
+            currentSubstrate = e.target.value;
+            resetSimulation();
+        }
+
+        function resetSimulation() {
+            particles = [];
+            stats = { bound: 0, free: 0, lost: 0 };
+            wateringFrames = 0;
+            updateUI();
+            generateSlots();
+        }
+
+        function addNutrients() {
+            const numParticlesToAdd = 15;
+            for (let i = 0; i < numParticlesToAdd; i++) {
+                const type = nutrientTypes[Math.floor(Math.random() * nutrientTypes.length)];
+                particles.push({
+                    x: width * 0.1 + Math.random() * (width * 0.8),
+                    y: -20 - Math.random() * 50,
+                    targetX: 0,
+                    targetY: 0,
+                    state: 'falling', // falling, bound, free, washing
+                    type: type,
+                    speed: 2 + Math.random() * 2,
+                    slotIndex: -1
+                });
+            }
+            assignTargets();
+        }
+
+        function assignTargets() {
+            particles.forEach(p => {
+                if (p.state === 'falling') {
+                    // Buscar un slot libre
+                    const freeSlotIndex = slots.findIndex(s => !s.occupied);
+                    
+                    if (freeSlotIndex !== -1) {
+                        // Se adhiere al sustrato (CIC actúa)
+                        slots[freeSlotIndex].occupied = true;
+                        p.slotIndex = freeSlotIndex;
+                        p.targetX = slots[freeSlotIndex].x;
+                        p.targetY = slots[freeSlotIndex].y;
+                        p.state = 'moving_to_bind';
+                    } else {
+                        // No hay CIC disponible, cae al fondo (libre en solución)
+                        p.targetX = p.x + (Math.random() * 20 - 10);
+                        p.targetY = height - 10 - Math.random() * 20;
+                        p.state = 'moving_to_free';
+                    }
+                }
+            });
+            calculateStats();
+        }
+
+        function waterSubstrate() {
+            // El riego lava los nutrientes libres
+            let washedCount = 0;
+            particles.forEach(p => {
+                if (p.state === 'free' || p.state === 'moving_to_free') {
+                    p.state = 'washing';
+                    p.targetY = height + 100; // Caen rápidamente fuera del canvas
+                    p.speed = p.speed * 1.5;  // Aumentar velocidad al caer
+                    washedCount++;
+                }
+            });
+            
+            wateringFrames = 30; // Activa 30 frames de animación visual
+            calculateStats(); // Fuerza actualización instantánea de contadores
+        }
+
+        function calculateStats() {
+            stats.bound = particles.filter(p => p.state === 'bound' || p.state === 'moving_to_bind').length;
+            stats.free = particles.filter(p => p.state === 'free' || p.state === 'moving_to_free').length;
+            stats.lost = particles.filter(p => p.state === 'washing' || p.state === 'lost').length;
+            updateStatsDisplay();
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Cargas negativas visuales (sitios de intercambio)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            slots.forEach(slot => {
+                if(!slot.occupied) {
+                   ctx.fillText('-', slot.x, slot.y);
+                }
+            });
+
+            // Actualizar y dibujar partículas
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+
+                // Movimiento
+                if (p.state === 'moving_to_bind' || p.state === 'moving_to_free' || p.state === 'washing') {
+                    const dx = p.targetX - p.x;
+                    const dy = p.targetY - p.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist < p.speed) {
+                        p.x = p.targetX;
+                        p.y = p.targetY;
+                        if (p.state === 'moving_to_bind') p.state = 'bound';
+                        if (p.state === 'moving_to_free') p.state = 'free';
+                        if (p.state === 'washing') p.state = 'lost';
+                        calculateStats();
+                    } else {
+                        p.x += (dx / dist) * p.speed;
+                        p.y += (dy / dist) * p.speed;
+                        
+                        // Pequeña oscilación al caer
+                        if(p.state !== 'washing') p.x += Math.sin(Date.now() / 200 + i) * 0.5;
+                    }
+                }
+
+                // Dibujar
+                if (p.state !== 'lost') {
+                    // Sombra/Brillo si está enlazado
+                    if (p.state === 'bound') {
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, 10, 0, Math.PI * 2);
+                        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                        ctx.fill();
+                    }
+
+                    // Círculo del catión
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+                    ctx.fillStyle = p.type.color;
+                    ctx.fill();
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = 'white';
+                    ctx.stroke();
+
+                    // Símbolo +
+                    ctx.fillStyle = 'white';
+                    ctx.font = 'bold 10px Arial';
+                    ctx.fillText('+', p.x, p.y);
+                }
+            }
+
+            // Efecto de riego visual acentuado (cortina de agua)
+            if (wateringFrames > 0) {
+                ctx.fillStyle = `rgba(59, 130, 246, ${wateringFrames / 60})`;
+                ctx.fillRect(0, 0, width, height);
+                wateringFrames--;
+            }
+
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // Event Listeners
+        document.getElementById('substrateSelect').addEventListener('change', changeSubstrate);
+        document.getElementById('btnAdd').addEventListener('click', addNutrients);
+        document.getElementById('btnWater').addEventListener('click', waterSubstrate);
+        document.getElementById('btnReset').addEventListener('click', resetSimulation);
+
+        // Inicialización
+        resizeCanvas();
+        updateUI();
+        animate();
+
+    </script>
+</body>
+</html>
