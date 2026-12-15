@@ -239,6 +239,36 @@ const SIMULADORES = [
     para: "Móvil y ordenador",
     icono: "🔳"
   },
+  {
+    titulo: "Escape room: de la azada al robot láser",
+    descripcion: "Recorre la evolución de la agricultura, de las herramientas manuales a la robótica y el láser.",
+    ciclos: ["agroecologica"],
+    modulo: "1664",
+    enlace: "simuladores/agroecologica/1664-digitalizacion/azada-robot-laser/index.html",
+    tipo: "Escape room",
+    para: "Móvil y ordenador",
+    icono: "🤖"
+  },
+  {
+    titulo: "¿Regamos hoy?",
+    descripcion: "Decide si hay que regar hoy con datos reales de clima y el balance de agua de la planta.",
+    ciclos: ["agroecologica"],
+    modulo: "1664",
+    enlace: "simuladores/agroecologica/1664-digitalizacion/regamos-hoy/index.html",
+    tipo: "Simulador de riego",
+    para: "Móvil y ordenador",
+    icono: "💧"
+  },
+  {
+    titulo: "Infografía de una especie vegetal",
+    descripcion: "Crea la infografía de una planta de la flora de Riópar.",
+    ciclos: ["agroecologica", "medio-natural"],
+    modulo: "1664",
+    enlace: "simuladores/comunes/infografia-especie-vegetal/index.html",
+    tipo: "Infografía",
+    para: "Móvil y ordenador",
+    icono: "🌿"
+  },
   /* Plantilla para añadir uno nuevo (cópiala encima de esta línea):
   {
     titulo: "Nombre del simulador",
