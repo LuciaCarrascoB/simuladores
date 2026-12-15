@@ -222,9 +222,10 @@ footer a{font-weight:700}
   </div>
 </div>
 
-<script src="datos.js"></script>
 <script>
-(function(){
+/* datos.js se carga siempre en su última versión (sin caché) */
+(function(){ const d = document.createElement("script"); d.src = "datos.js?t=" + Date.now(); d.onload = iniciar; document.head.appendChild(d); })();
+function iniciar(){
   const $ = s => document.querySelector(s);
   const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let cicloActivo = CICLOS[0].id;
@@ -347,7 +348,7 @@ footer a{font-weight:700}
   const porDefecto = CICLOS.slice().sort((x, y) => SIMULADORES.filter(s => (s.ciclos||[]).includes(y.id)).length - SIMULADORES.filter(s => (s.ciclos||[]).includes(x.id)).length)[0].id;
   elegirCiclo(cicloDe(h) ? h : porDefecto);
   if (cicloDe(h) && cod) abrirModulo(h, cod);
-})();
+}
 </script>
 </body>
 </html>
