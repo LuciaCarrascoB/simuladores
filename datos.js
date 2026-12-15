@@ -35,7 +35,8 @@ const CICLOS = [
       { codigo: "0410", nombre: "Producción vegetal ecológica",            icono: "🍅", carpeta: "agroecologica/0410-produccion-vegetal-ecologica" },
       { codigo: "0411", nombre: "Producción ganadera ecológica",           icono: "🐑", carpeta: "agroecologica/0411-produccion-ganadera-ecologica" , oculto: true },
       { codigo: "0412", nombre: "Manejo sanitario del agrosistema",        icono: "🐞", carpeta: "agroecologica/0412-manejo-sanitario-agrosistema" , oculto: true },
-      { codigo: "0413", nombre: "Comercialización de productos agroecológicos", icono: "🧺", carpeta: "agroecologica/0413-comercializacion" }
+      { codigo: "0413", nombre: "Comercialización de productos agroecológicos", icono: "🧺", carpeta: "agroecologica/0413-comercializacion" },
+      { codigo: "1664", nombre: "Digitalización aplicada a los sectores productivos", icono: "💻", carpeta: "agroecologica/1664-digitalizacion" }
     ]
   },
   {
@@ -55,16 +56,15 @@ const CICLOS = [
       { codigo: "0835", nombre: "Producción de planta forestal en vivero", icono: "🪴", carpeta: "medio-natural/0835-planta-forestal-vivero" },
       { codigo: "0836", nombre: "Prevención de incendios forestales",      icono: "🔥", carpeta: "medio-natural/0836-incendios-forestales" },
       { codigo: "0837", nombre: "Maquinaria e instalaciones forestales",   icono: "🪚", carpeta: "medio-natural/0837-maquinaria-forestal" },
-      { codigo: "0838", nombre: "Uso público en espacios naturales",       icono: "🥾", carpeta: "medio-natural/0838-uso-publico" }
+      { codigo: "0838", nombre: "Uso público en espacios naturales",       icono: "🥾", carpeta: "medio-natural/0838-uso-publico" },
+      { codigo: "1664", nombre: "Digitalización aplicada a los sectores productivos", icono: "💻", carpeta: "medio-natural/1664-digitalizacion" }
     ]
   }
 ];
 
 /* Módulos comunes a los dos ciclos (se muestran en ambos) */
 const COMUNES = [
-  { codigo: "1664", nombre: "Digitalización aplicada a los sectores productivos", icono: "💻", carpeta: "comunes/digitalizacion" },
-  { codigo: "1708", nombre: "Sostenibilidad aplicada al sistema productivo",      icono: "♻️", carpeta: "comunes/sostenibilidad" },
-  { codigo: "1713", nombre: "Proyecto intermodular",                              icono: "🧩", carpeta: "comunes/proyecto-intermodular" }
+  { codigo: "1708", nombre: "Sostenibilidad aplicada al sistema productivo",      icono: "♻️", carpeta: "comunes/sostenibilidad" }
 ];
 
 /* ---------- 3. TUS SIMULADORES ----------
