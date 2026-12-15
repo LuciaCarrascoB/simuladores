@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador FP · RA3 Gestión del Alcornoque y Saca del Corcho</title>
+<style>
+  :root {
+    --bg: #f6f8f5;
+    --card: #ffffff;
+    --ink: #17221b;
+    --muted: #4b5d52;
+    --verde: #1b6b3a;
+    --verde-soft: #e6f3eb;
+    --azul: #155e75;
+    --azul-soft: #e4f3f7;
+    --naranja: #b45309;
+    --naranja-soft: #fef3c7;
+    --rojo: #b91c1c;
+    --rojo-soft: #fee2e2;
+    --borde: #cbd5cf;
+  }
+  * { box-sizing: border-box; min-width: 0; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+    overflow-x: hidden;
+    overflow-wrap: anywhere;
+  }
+  .app {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .top-bar {
+    background: var(--card);
+    border: 2px solid var(--borde);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .top-bar h1 {
+    margin: 0 0 6px 0;
+    font-size: 22px;
+    color: var(--verde);
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .badge {
+    background: var(--verde-soft);
+    color: var(--verde);
+    border: 1px solid #9ec9ae;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-weight: 700;
+  }
+  .badge-azul {
+    background: var(--azul-soft);
+    color: var(--azul);
+    border-color: #99cbd9;
+  }
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    background: var(--card);
+    color: var(--ink);
+    border: 2px solid var(--borde);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--verde);
+    color: #fff;
+    border-color: var(--verde);
+  }
+  .panel {
+    display: none;
+    background: var(--card);
+    border: 2px solid var(--borde);
+    border-radius: 12px;
+    padding: 16px;
+    max-height: 76vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .panel.active { display: block; }
+  .que-haces {
+    background: var(--azul-soft);
+    border-left: 6px solid var(--azul);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+  }
+  .que-haces h2 {
+    margin: 0 0 6px 0;
+    font-size: 18px;
+    color: var(--azul);
+  }
+  .que-haces ol {
+    margin: 0;
+    padding-left: 20px;
+  }
+  .que-haces li { margin-bottom: 4px; font-weight: 600; }
+  .split-2 {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: #fbfdfb;
+    border: 1.5px solid var(--borde);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .card h3 {
+    margin: 0 0 6px 0;
+    font-size: 17px;
+    color: var(--verde);
+  }
+  .visor-box {
+    background: #eef4ef;
+    border: 2px solid #9bb6a2;
+    border-radius: 10px;
+    padding: 12px;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 8px;
+    background: #f8faf7;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 15px;
+  }
+  th, td {
+    border: 1px solid var(--borde);
+    padding: 8px 10px;
+    text-align: left;
+  }
+  th {
+    background: var(--verde-soft);
+    color: var(--ink);
+    font-weight: 700;
+  }
+  label {
+    display: block;
+    font-weight: 700;
+    margin: 8px 0 4px;
+  }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    padding: 10px;
+    font-size: 16px;
+    border: 2px solid var(--borde);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+  }
+  textarea { min-height: 76px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 11px 16px;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    margin-top: 8px;
+    margin-right: 6px;
+  }
+  .btn-primary { background: var(--verde); color: #fff; }
+  .btn-azul { background: var(--azul); color: #fff; }
+  .btn-naranja { background: var(--naranja); color: #fff; }
+  .btn-outline {
+    background: #fff;
+    color: var(--ink);
+    border-color: var(--borde);
+  }
+  .nav-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 2px solid var(--borde);
+  }
+  .msg-ok {
+    background: var(--verde-soft);
+    border: 2px solid var(--verde);
+    color: var(--verde);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+  .msg-warn {
+    background: var(--naranja-soft);
+    border: 2px solid var(--naranja);
+    color: var(--naranja);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+  .msg-err {
+    background: var(--rojo-soft);
+    border: 2px solid var(--rojo);
+    color: var(--rojo);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    margin-top: 8px;
+  }
+  .mono-box {
+    background: #142119;
+    color: #e8f5ec;
+    padding: 12px;
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin-top: 8px;
+  }
+  @media (max-width: 760px) {
+    .split-2, .grid-2 { grid-template-columns: 1fr; }
+    .panel { max-height: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top-bar">
+    <h1>🌳 Simulador RA3 · Alcornoque, Descorche y Usos del Corcho</h1>
+    <div class="meta-row">
+      <span class="badge">RA3 · CE 3.1 a 3.7</span>
+      <span class="badge badge-azul" id="duracionTotalLbl">Duracion prevista: 80 min (2 sesiones / repaso final)</span>
+      <span id="estadoAlumnoLbl">Alumno: sin identificar</span>
+      <span id="relojLbl">Tiempo activo: 0 min</span>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabsBar"></div>
+
+  <!-- 1. MISION Y RUBRICA -->
+  <section class="panel active" id="tab-mision">
+    <div class="que-haces">
+      <h2>Qué haces aquí (8 minutos)</h2>
+      <ol>
+        <li>Escribe tu nombre y tu número de lista (no pongas grupo).</li>
+        <li>Revisa tu lote asignado y la rúbrica de 1 a 4 estrellas.</li>
+        <li>Pulsa «Guardar misión y empezar» para activar el cronómetro.</li>
+      </ol>
+    </div>
+    <div class="split-2">
+      <div class="card">
+        <h3>👷 Tu rol profesional en el monte</h3>
+        <p>Eres <strong>técnico/a de aprovechamientos forestales</strong> en un alcornocal. Debes planificar la saca, proteger la capa madre y clasificar el corcho según el RA3 (CE 3.1 a 3.7).</p>
+        <label for="inpNombre">Nombre y apellidos</label>
+        <input type="text" id="inpNombre" placeholder="Ej. Lucía Navarro">
+        <label for="inpLista">Número de lista (1 a 30)</label>
+        <input type="number" id="inpLista" min="1" max="30" placeholder="Ej. 7">
+        <button class="btn btn-primary" id="btnGuardarMision">✅ Guardar misión y empezar</button>
+        <div id="misionMsg"></div>
+      </div>
+      <div class="card">
+        <h3>⭐ Rúbrica visible desde el inicio (1 a 4 estrellas)</h3>
+        <p>La nota final va de <strong>0 a 10</strong> con la fórmula oficial: <code>(total - minimo) / (maximo - minimo) × 10</code>. Medallas: 🥇 ≥ 90 %, 🥈 ≥ 70 %, 🥉 ≥ 50 %, 🌱 < 50 %.</p>
+        <table>
+          <thead>
+            <tr><th>Criterio</th><th>1 ★ (Mejora)</th><th>4 ★ (Experto)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1. Terreno e itinerario (3.1)</td><td>Riesgo alto o ruta confusa.</td><td>Itinerario seguro y sin atascos.</td></tr>
+            <tr><td>2. Herramienta y saca (3.2–3.4)</td><td>Daña la capa madre o usa mal el hacha.</td><td>Cortes limpios, pan entera y sin herir.</td></tr>
+            <tr><td>3. Cargadero, norma y lote (3.5–3.7)</td><td>Omite normativa, peso o calibre.</td><td>Aplica norma/FSC, apila, clasifica y pesa.</td></tr>
+            <tr><td>4. Justificación técnica</td><td>Responde sin motivo claro.</td><td>Explica el porqué con datos reales.</td></tr>
+            <tr><td>5. Precisión y ritmo</td><td>Acierta al azar o muy rápido.</td><td>Constante, reflexivo y sin fallos por prisa.</td></tr>
+            <tr><td>6. Retos (intermedios + final)</td><td>Muchos fallos en casos prácticos.</td><td>Resuelve casos reales y de otro día.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. APRENDE Y GLOSARIO -->
+  <section class="panel" id="tab-aprende">
+    <div class="que-haces">
+      <h2>Qué haces aquí (10 minutos)</h2>
+      <ol>
+        <li>Lee las tarjetas clave sobre perímetro a 1,30 m, turnos de saca y criterios de extracción.</li>
+        <li>Consulta el glosario de términos técnicos del alcornocal y la industria corchera.</li>
+        <li>Responde las 5 preguntas rápidas (solo cuenta el primer clic; el fallo resta).</li>
+      </ol>
+    </div>
+    <div class="split-2">
+      <div>
+        <div class="card">
+          <h3>📏 Perímetro a 1,30 m, turnos de saca y por qué cambian los criterios</h3>
+          <p><strong>Perímetro a 1,30 m (c1,30):</strong> se mide a 1,30 m del suelo. Referencia práctica habitual para primera saca (bornizo): en torno a <strong>60–70 cm</strong>, según estación y vigor.</p>
+          <p><strong>Turnos de saca (años entre pelas):</strong> suele ir de <strong>9 a 14 años</strong>. En zonas más frescas o fértiles puede acercarse a 9–11 años; en zonas más secas o de mayor altitud, a 11–14 años.</p>
+          <p><strong>¿Por qué hay distintos criterios de extracción?</strong> No es lo mismo extraer <strong>bornizo</strong> (primera pela, corcho más basto y duro, útil para triturado/aglomerados) que <strong>corcho de reproducción</strong> (segundero y posteriores, más elástico y homogéneo, clave para tapones naturales y piezas de valor). Además, el clima, la humedad del suelo y el plan técnico/certificación marcan cuándo y cuánto extraer sin agotar el árbol.</p>
+        </div>
+        <div class="card" id="testRapidoBox">
+          <h3>⚡ 5 preguntas rápidas (primera respuesta válida · fallo resta)</h3>
+          <div id="preguntasRapidas"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📖 Glosario técnico del alcornoque y el corcho</h3>
+        <label for="filtroGlosario">Buscar término en el glosario</label>
+        <input type="text" id="filtroGlosario" placeholder="Ej. bornizo, pana, felógeno, cargadero, FSC...">
+        <table id="tablaGlosario">
+          <thead><tr><th>Término</th><th>Significado práctico en campo / industria</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. TERRENO, HERRAMIENTA Y DESCORCHE (CE 3.1, 3.2, 3.3, 3.4) -->
+  <section class="panel" id="tab-descorche">
+    <div class="que-haces">
+      <h2>Qué haces aquí (14 minutos)</h2>
+      <ol>
+        <li>Revisa el terreno (CE 3.1) y elige herramienta y corte (CE 3.2–3.3).</li>
+        <li>Ajusta el ángulo de palanca y el punto de rajado en el visor interactivo (CE 3.4).</li>
+        <li>Escribe el motivo técnico y comprueba el estado de la capa madre.</li>
+      </ol>
+    </div>
+    <div class="split-2">
+      <div class="visor-box">
+        <h3>🔍 Visor de corte y dislocación de pana (CE 3.3 y 3.4)</h3>
+        <svg viewBox="0 0 540 270" aria-label="Esquema interactivo de tronco de alcornoque, corte y pana">
+          <rect x="0" y="0" width="540" height="270" fill="#eef6ef"/>
+          <text x="16" y="24" font-size="14" font-weight="bold" fill="#17221b">TRONCO (c1,30) · CAPA MADRE (FELÓGENO)</text>
+          <rect x="0" y="232" width="540" height="38" fill="#8d6e4c"/>
+          <text x="16" y="255" font-size="13" fill="#ffffff" font-weight="bold">Suelo del monte / pista de saca</text>
+          <rect x="130" y="38" width="110" height="194" rx="8" fill="#d9b382" stroke="#7c5832" stroke-width="2"/>
+          <text x="142" y="135" font-size="12" font-weight="bold" fill="#3b2611">Leño</text>
+          <rect id="svgCapaMadre" x="240" y="38" width="14" height="194" fill="#22c55e"/>
+          <text x="262" y="58" font-size="12" font-weight="bold" fill="#15803d">Capa madre (felógeno)</text>
+          <rect id="svgPana" x="254" y="54" width="68" height="156" rx="4" fill="#9c5a2b" stroke="#5c3114" stroke-width="2"/>
+          <text x="262" y="125" font-size="13" font-weight="bold" fill="#fff">Pana</text>
+          <text x="260" y="144" font-size="11" fill="#fde68a">Calibre: <tspan id="svgCalibreTxt">28 mm</tspan></text>
+          <line id="svgHacha" x1="395" y1="90" x2="322" y2="132" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+          <polygon points="322,132 342,115 347,134" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/>
+          <text x="355" y="76" font-size="12" font-weight="bold" fill="#155e75">Ángulo palanca: <tspan id="svgAnguloTxt">25°</tspan></text>
+          <text x="355" y="196" font-size="12" font-weight="bold" fill="#17221b">Estado: <tspan id="svgEstadoTxt">Listo para probar</tspan></text>
+        </svg>
+        <p id="resumenCorteTxt" class="msg-ok" style="margin-top:10px;">
+          Sin heridas en la capa madre: la panza del hacha trabaja suave y disloca la pana sin hundir el filo.
+        </p>
+      </div>
+      <div class="card">
+        <h3>🛠️ Decisiones de campo (CE 3.1 a 3.4)</h3>
+        <label for="selRuta31">CE 3.1 · Reconocimiento del terreno e itinerario</label>
+        <select id="selRuta31">
+          <option value="">-- Elige opción --</option>
+          <option value="ok">Marcar itinerario sin zonas encharcadas ni pendientes peligrosas y avisar de colmenas/fauna</option>
+          <option value="mal1">Entrar directo con vehículo pesado campo a través en terreno blando</option>
+          <option value="mal2">No revisar accesos ni puntos de giro antes de empezar</option>
+        </select>
+
+        <label for="selHerr32">CE 3.2 · Selección de herramienta para descorchar</label>
+        <select id="selHerr32">
+          <option value="">-- Elige opción --</option>
+          <option value="ok">Hacha corchera (mango curvo y panza para palanca) y EPI adecuado</option>
+          <option value="mal1">Motosierra de poda para abrir la pana longitudinalmente</option>
+          <option value="mal2">Pala de zanja y azada pesada de obra</option>
+        </select>
+
+        <label for="rngAngulo34">CE 3.3–3.4 · Ángulo de palanca al dislocar la pana (°)</label>
+        <input type="range" id="rngAngulo34" min="5" max="60" value="25">
+
+        <label for="txtMotivo34">Justifica por qué no se debe profundizar hasta la madera ni rajar la pana con violencia</label>
+        <textarea id="txtMotivo34" placeholder="Explica qué pasa si dañas la capa madre o rompes la pana..."></textarea>
+
+        <button class="btn btn-primary" id="btnEvaluarDescorche">Comprobar descorche (1.ª respuesta)</button>
+        <div id="msgDescorche"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. CARGADERO, NORMATIVA, CALIDAD Y PESAJE (CE 3.5, 3.6, 3.7) -->
+  <section class="panel" id="tab-cargadero">
+    <div class="que-haces">
+      <h2>Qué haces aquí (14 minutos)</h2>
+      <ol>
+        <li>Define el transporte hasta el cargadero y la normativa/certificación (CE 3.5–3.6).</li>
+        <li>Clasifica por calidad y calcula el peso total del lote de planchas (CE 3.7).</li>
+        <li>Escribe el motivo de tu clasificación y comprueba la validación.</li>
+      </ol>
+    </div>
+    <div class="split-2">
+      <div class="card">
+        <h3>⚖️ Cargadero, normativa (CE 3.5–3.6) y pesaje/calidad (CE 3.7)</h3>
+        <p id="datosLoteCargadero"></p>
+
+        <label for="selNorma36">CE 3.5–3.6 · Transporte a cargadero y normativa / certificación</label>
+        <select id="selNorma36">
+          <option value="">-- Elige opción --</option>
+          <option value="ok">Sacar a cargadero ordenado, respetar autorización/plan de aprovechamiento y trazabilidad FSC/PEFC</option>
+          <option value="mal1">Dejar las panas tiradas en vaguada y omitir registro de aprovechamiento</option>
+          <option value="mal2">Mezclar lotes sin identificar en el cargadero para ahorrar etiquetas</option>
+        </select>
+
+        <label for="selCalidad37">CE 3.7 · Clasificación de calidad del lote</label>
+        <select id="selCalidad37">
+          <option value="">-- Elige opción --</option>
+          <option value="reproduccion">Corcho de reproducción (calibre apto para taponería / uso noble)</option>
+          <option value="bornizo">Bornizo / triturado (primera saca o calibre bajo para granulado/aislamiento)</option>
+          <option value="desecho">Desecho no aprovechable por pudrición severa</option>
+        </select>
+
+        <label for="inpPesoTotal">CE 3.7 · Peso total del lote en kg (n.º planchas × kg/plancha)</label>
+        <input type="number" id="inpPesoTotal" step="0.1" placeholder="Calcula el total en kg">
+
+        <label for="txtMotivo37">Motivo de tu clasificación de calidad y control de apilado/pesaje</label>
+        <textarea id="txtMotivo37" placeholder="Indica calibre, tipo de saca y por qué se apila y pesa en cargadero..."></textarea>
+
+        <button class="btn btn-primary" id="btnEvaluarCargadero">Validar cargadero y pesaje</button>
+        <div id="msgCargadero"></div>
+      </div>
+      <div class="card">
+        <h3>🏭 De la pana al uso final: tabla de referencia</h3>
+        <table>
+          <thead>
+            <tr><th>Tipo de corcho</th><th>Característica</th><th>Uso habitual</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Bornizo</td><td>1.ª saca · textura más irregular</td><td>Triturado, granulado, aislamientos</td></tr>
+            <tr><td>Reproducción (segundero+)</td><td>2.ª saca o más · calibre superior</td><td>Tapones de vino, discos, piezas</td></tr>
+            <tr><td>Refugo / recortes</td><td>Bordes, roturas o calibres finos</td><td>Aglomerado negro / expandido, energía</td></tr>
+          </tbody>
+        </table>
+        <div class="visor-box">
+          <strong>Control de orden en cargadero:</strong>
+          <p style="margin:6px 0 0;">Apila las planchas por tipo y calibre sobre base seca y ventilada, anota el peso real y enlaza con el albarán del aprovechamiento.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. RETOS INTERMEDIOS -->
+  <section class="panel" id="tab-retos1">
+    <div class="que-haces">
+      <h2>Qué haces aquí (14 minutos)</h2>
+      <ol>
+        <li>Resuelve 3 retos prácticos encadenados sobre terreno, descorche y cargadero.</li>
+        <li>Responde con cuidado: no hay pistas que regalen la solución.</li>
+        <li>Escribe un breve porqué en cada reto antes de comprobar.</li>
+      </ol>
+    </div>
+    <div id="contenedorRetosIntermedios"></div>
+    <button class="btn btn-azul" id="btnEvaluarRetos1">Corregir retos intermedios</button>
+    <div id="msgRetos1"></div>
+  </section>
+
+  <!-- 6. RETO DE REPASO FINAL (OTRA SESION / CIERRE) -->
+  <section class="panel" id="tab-final">
+    <div class="que-haces">
+      <h2>Qué haces aquí (12 minutos · ideal para otra sesión de repaso)</h2>
+      <ol>
+        <li>Enfrenta el caso integral de cierre combinando c1,30, turno, normativa y calidad.</li>
+        <li>Calcula el rendimiento y redacta el plan de acción del lote.</li>
+        <li>Completa la entrega para generar tu informe y tu línea de corrección.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>🎯 Caso integral de repaso final (CE 3.1 a 3.7)</h3>
+      <p id="enunciadoFinal"></p>
+      <label for="inpDecFinal">Decisión de saca (escribe: DESCORCHAR o RESERVAR)</label>
+      <input type="text" id="inpDecFinal" placeholder="DESCORCHAR o RESERVAR">
+      <label for="inpKgFinal">Peso estimado final del lote (kg)</label>
+      <input type="number" id="inpKgFinal" step="0.1" placeholder="Ej. 450">
+      <label for="txtPlanFinal">Justificación técnica (c1,30, turno, herramienta, normativa/FSC y uso final)</label>
+      <textarea id="txtPlanFinal" placeholder="Resume tu criterio técnico completo..."></textarea>
+      <button class="btn btn-naranja" id="btnEvaluarFinal">Evaluar reto de repaso final</button>
+      <div id="msgFinal"></div>
+    </div>
+  </section>
+
+  <!-- 7. ENTREGA -->
+  <section class="panel" id="tab-entrega">
+    <div class="que-haces">
+      <h2>Qué haces aquí (8 minutos)</h2>
+      <ol>
+        <li>Selecciona tu valoración final y escribe un breve comentario de cierre.</li>
+        <li>Pulsa «Generar mi entrega» para ver nota, medalla y texto de corrección.</li>
+        <li>Copia, descarga el .txt o envía a tu profesor.</li>
+      </ol>
+    </div>
+    <div class="split-2">
+      <div class="card">
+        <h3>📦 Resumen y cierre de la entrega</h3>
+        <label for="selAutoeval">¿Cómo has trabajado los criterios del RA3?</label>
+        <select id="selAutoeval">
+          <option value="Alto">Con rigor y revisando cada paso</option>
+          <option value="Medio">Bien, con algún fallo puntual</option>
+          <option value="Bajo">Con prisas o dudas por repasar</option>
+        </select>
+        <label for="selCarita">Valoración de la sesión</label>
+        <select id="selCarita">
+          <option value="😄">😄 Muy útil y claro</option>
+          <option value="🙂">🙂 Bien, práctico</option>
+          <option value="😐">😐 Regular, algo largo</option>
+          <option value="😕">😕 Difícil de seguir</option>
+        </select>
+        <label for="txtCierre">Comentario breve de cierre (mín. 15 caracteres)</label>
+        <textarea id="txtCierre" placeholder="¿Qué has aprendido sobre el alcornoque y el corcho?"></textarea>
+
+        <button class="btn btn-primary" id="btnGenerarEntrega">📄 Generar mi entrega</button>
+        <button class="btn btn-outline" id="btnCopiarEntrega">📋 Copiar</button>
+        <button class="btn btn-outline" id="btnDescargarEntrega">💾 Descargar (.txt)</button>
+        <button class="btn btn-azul" id="btnEnviarProfe" style="display:none;">🚀 Enviar a mi profesor</button>
+        <div id="msgEntrega"></div>
+      </div>
+      <div class="card">
+        <h3>🏅 Calificación y texto de entrega</h3>
+        <div id="resumenNotaBox"></div>
+        <div class="mono-box" id="textoEntregaBox">Pulsa «Generar mi entrega» para construir tu informe y la línea [DATOS-CORRECCION].</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="nav-bar">
+    <button class="btn btn-outline" id="btnAtras">⬅️ Atrás</button>
+    <button class="btn btn-primary" id="btnSiguiente">Siguiente ➡️</button>
+  </div>
+</div>
+
+<script>
+// Configuracion editable por el docente
+const TAREA_ID = "RA3_ALCORNOQUE_CORCHO";
+const ENDPOINT = "";
+
+const PERFIL_POR_LISTA = [
+  { lista: 1, paraje: "Umbría de Los Llanos", c130: 74, turnoAnos: 11, calibreMm: 31, planchas: 18, kgPlancha: 24, autorizacion: "Vigente + FSC" },
+  { lista: 2, paraje: "Solana del Collado", c130: 56, turnoAnos: 8, calibreMm: 18, planchas: 12, kgPlancha: 19, autorizacion: "Pendiente plan" },
+  { lista: 3, paraje: "Hoya de La Jarilla", c130: 82, turnoAnos: 12, calibreMm: 34, planchas: 22, kgPlancha: 26, autorizacion: "Vigente + PEFC" },
+  { lista: 4, paraje: "Loma del Berrocal", c130: 66, turnoAnos: 10, calibreMm: 24, planchas: 15, kgPlancha: 21, autorizacion: "Vigente + FSC" },
+  { lista: 5, paraje: "Cañada de El Robledal", c130: 58, turnoAnos: 9, calibreMm: 20, planchas: 14, kgPlancha: 18, autorizacion: "Vigente + FSC" },
+  { lista: 6, paraje: "Cerro de Las Peñas", c130: 78, turnoAnos: 13, calibreMm: 33, planchas: 20, kgPlancha: 25, autorizacion: "Vigente + PEFC" }
+];
+
+const GLOSARIO = [
+  { term: "c1,30 (perímetro normal)", def: "Circunferencia del tronco medida a 1,30 m del suelo para valorar aptitud de saca." },
+  { term: "Turno de saca", def: "Años transcurridos entre dos extracciones sucesivas de corcho en el mismo árbol." },
+  { term: "Bornizo", def: "Corcho de la primera pela del alcornoque; más duro e irregular, apto para triturado." },
+  { term: "Corcho de reproducción", def: "Corcho de segunda saca (segundero) y posteriores; más elástico y apto para taponería." },
+  { term: "Felógeno / capa madre", def: "Tejido generador vivo bajo el corcho que produce nueva corteza; no debe herirse." },
+  { term: "Pana", def: "Plancha de corcho extraída del tronco o ramas gruesas durante la saca." },
+  { term: "Cargadero", def: "Punto accesible del monte donde se concentran, apilan y pesan las panas para su saca." },
+  { term: "Certificación forestal (FSC / PEFC)", def: "Acredita gestión sostenible, legalidad y trazabilidad del aprovechamiento." }
+];
+
+const PREGUNTAS_RAPIDAS = [
+  { id: "q1", p: "1. ¿Dónde se mide habitualmente el perímetro normal de referencia?", opts: ["A 1,30 m del suelo", "En la copa más alta", "Debajo de la raíz"], ok: 0 },
+  { id: "q2", p: "2. ¿Qué ocurre si el hacha hiere la capa madre (felógeno)?", opts: ["Daña el árbol y frena la regeneración", "Aumenta el calibre al instante", "No afecta en nada"], ok: 0 },
+  { id: "q3", p: "3. ¿Por qué varían los turnos y criterios de extracción?", opts: ["Por vigor, turno/calibre y objetivo de uso", "Porque el corcho caduca cada mes", "Solo por el color del cielo"], ok: 0 },
+  { id: "q4", p: "4. ¿Qué es el cargadero en el aprovechamiento corchero?", opts: ["Lugar de acopio, clasificación y pesaje", "Un tipo de taponería", "Una plaga del tronco"], ok: 0 },
+  { id: "q5", p: "5. ¿Para qué sirve la certificación forestal en la saca?", opts: ["Garantiza gestión legal y trazable", "Sustituye al pesaje", "Evita revisar el terreno"], ok: 0 }
+];
+
+const TABS = [
+  { id: "tab-mision", label: "1. Misión (8m)", mins: 8 },
+  { id: "tab-aprende", label: "2. Aprende y Glosario (10m)", mins: 10 },
+  { id: "tab-descorche", label: "3. Saca y Corte (14m)", mins: 14 },
+  { id: "tab-cargadero", label: "4. Cargadero y Calidad (14m)", mins: 14 },
+  { id: "tab-retos1", label: "5. Retos Intermedios (14m)", mins: 14 },
+  { id: "tab-final", label: "6. Repaso Final (12m)", mins: 12 },
+  { id: "tab-entrega", label: "7. Entrega (8m)", mins: 8 }
+];
+
+const state = {
+  tabIdx: 0,
+  nombre: "",
+  lista: 1,
+  inicioMs: Date.now(),
+  finMs: null,
+  primerosIntentos: {},
+  tiemposTab: {},
+  ultimoCambioTabMs: Date.now(),
+  puntos: { qRapidas: 0, descorche: 0, cargadero: 0, retos1: 0, final: 0 },
+  fallos: [],
+  aciertos: [],
+  entregaGenerada: ""
+};
+
+function getPerfil() {
+  const idx = (Math.max(1, Number(state.lista) || 1) - 1) % PERFIL_POR_LISTA.length;
+  return PERFIL_POR_LISTA[idx];
+}
+
+function registrarIntento(clave, esAcierto, ptsAcierto, ptsFallo, etiquetaFallo) {
+  if (Object.prototype.hasOwnProperty.call(state.primerosIntentos, clave)) {
+    return { yaRegistrado: true, esAcierto: state.primerosIntentos[clave] };
+  }
+  state.primerosIntentos[clave] = esAcierto;
+  const delta = esAcierto ? ptsAcierto : ptsFallo;
+  if (esAcierto) {
+    state.aciertos.push(etiquetaFallo);
+  } else {
+    state.fallos.push(etiquetaFallo);
+  }
+  return { yaRegistrado: false, esAcierto, delta };
+}
+
+function renderTabs() {
+  const bar = document.getElementById("tabsBar");
+  bar.innerHTML = "";
+  TABS.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab-btn" + (i === state.tabIdx ? " active" : "");
+    b.textContent = t.label;
+    b.addEventListener("click", () => irATab(i));
+    bar.appendChild(b);
+  });
+  document.querySelectorAll(".panel").forEach((p, i) => {
+    p.classList.toggle("active", i === state.tabIdx);
+  });
+}
+
+function irATab(nuevoIdx) {
+  if (nuevoIdx < 0 || nuevoIdx >= TABS.length) return;
+  const ahora = Date.now();
+  const actualId = TABS[state.tabIdx].id;
+  state.tiemposTab[actualId] = (state.tiemposTab[actualId] || 0) + Math.round((ahora - state.ultimoCambioTabMs) / 1000);
+  state.ultimoCambioTabMs = ahora;
+  state.tabIdx = nuevoIdx;
+  renderTabs();
+  actualizarCabecera();
+}
+
+function actualizarCabecera() {
+  const totalMin = TABS.reduce((acc, t) => acc + t.mins, 0);
+  document.getElementById("duracionTotalLbl").textContent = "Duracion prevista: " + totalMin + " min (varias fases / repaso final)";
+  document.getElementById("estadoAlumnoLbl").textContent = state.nombre
+    ? "Alumno: " + state.nombre + " · Lista #" + state.lista
+    : "Alumno: sin identificar";
+  const minsActivos = Math.max(1, Math.round((Date.now() - state.inicioMs) / 60000));
+  document.getElementById("relojLbl").textContent = "Tiempo activo: " + minsActivos + " min";
+}
+
+function renderGlosario(filtro = "") {
+  const q = filtro.trim().toLowerCase();
+  const tbody = document.querySelector("#tablaGlosario tbody");
+  tbody.innerHTML = "";
+  GLOSARIO.filter(item => !q || item.term.toLowerCase().includes(q) || item.def.toLowerCase().includes(q))
+    .forEach(item => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td><strong>" + item.term + "</strong></td><td>" + item.def + "</td>";
+      tbody.appendChild(tr);
+    });
+}
+
+function renderPreguntasRapidas() {
+  const box = document.getElementById("preguntasRapidas");
+  box.innerHTML = "";
+  PREGUNTAS_RAPIDAS.forEach(item => {
+    const div = document.createElement("div");
+    div.className = "card";
+    div.innerHTML = "<p><strong>" + item.p + "</strong></p>";
+    item.opts.forEach((optTxt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-outline";
+      btn.textContent = optTxt;
+      btn.addEventListener("click", () => {
+        const res = registrarIntento(item.id, idx === item.ok, 2, -1, item.p.slice(0, 28));
+        const fb = document.createElement("div");
+        if (res.yaRegistrado) {
+          fb.className = "msg-warn";
+          fb.textContent = "Solo cuenta tu primera respuesta en esta pregunta.";
+        } else if (res.esAcierto) {
+          state.puntos.qRapidas += res.delta;
+          fb.className = "msg-ok";
+          fb.textContent = "Correcto (+2 pts).";
+        } else {
+          state.puntos.qRapidas += res.delta;
+          fb.className = "msg-err";
+          fb.textContent = "Incorrecto (-1 pt por fallo). Repasa la tarjeta de teoría.";
+        }
+        div.appendChild(fb);
+      });
+      div.appendChild(btn);
+    });
+    box.appendChild(div);
+  });
+}
+
+function actualizarVisorDescorche() {
+  const ang = Number(document.getElementById("rngAngulo34").value) || 25;
+  const perfil = getPerfil();
+  document.getElementById("svgAnguloTxt").textContent = ang + "°";
+  document.getElementById("svgCalibreTxt").textContent = perfil.calibreMm + " mm";
+  const capa = document.getElementById("svgCapaMadre");
+  const est = document.getElementById("svgEstadoTxt");
+  const box = document.getElementById("resumenCorteTxt");
+  if (ang <= 32) {
+    capa.setAttribute("fill", "#22c55e");
+    est.textContent = "Palanca controlada";
+    box.className = "msg-ok";
+    box.textContent = "Ángulo controlado (" + ang + "°): se separa la pana sin dañar la capa madre en " + perfil.paraje + ".";
+  } else if (ang <= 44) {
+    capa.setAttribute("fill", "#eab308");
+    est.textContent = "Atención: fuerza alta";
+    box.className = "msg-warn";
+    box.textContent = "Ángulo exigente (" + ang + "°): vigila que no se astille la pana ni se marque el felógeno.";
+  } else {
+    capa.setAttribute("fill", "#ef4444");
+    est.textContent = "Riesgo de herida/rotura";
+    box.className = "msg-err";
+    box.textContent = "Ángulo excesivo (" + ang + "°): alto riesgo de herir la capa madre o partir la pana.";
+  }
+}
+
+function renderLoteCargadero() {
+  const p = getPerfil();
+  document.getElementById("datosLoteCargadero").innerHTML =
+    "<strong>Tu lote asignado (Lista #" + p.lista + " · " + p.paraje + "):</strong> " +
+    p.planchas + " planchas · peso unitario de referencia: <strong>" + p.kgPlancha + " kg/plancha</strong> · " +
+    "c1,30: <strong>" + p.c130 + " cm</strong> · turno: <strong>" + p.turnoAnos + " años</strong> · estado normativo: <strong>" + p.autorizacion + "</strong>.";
+  document.getElementById("enunciadoFinal").innerHTML =
+    "En <strong>" + p.paraje + "</strong> (Lista #" + p.lista + "), el inventario registra c1,30 = <strong>" + p.c130 + " cm</strong>, " +
+    "turno acumulado = <strong>" + p.turnoAnos + " años</strong>, <strong>" + p.planchas + " planchas</strong> a <strong>" + p.kgPlancha + " kg</strong> " +
+    "y documentación: <strong>" + p.autorizacion + "</strong>. Decide si procede descorchar, calcula el peso total y justifica el plan.";
+}
+
+function renderRetosIntermedios() {
+  const p = getPerfil();
+  const box = document.getElementById("contenedorRetosIntermedios");
+  box.innerHTML =
+    '<div class="card">' +
+    '<h3>Reto A · Selección de ruta y herramienta (CE 3.1–3.2)</h3>' +
+    '<p>En ' + p.paraje + ', la pista forestal tiene barro tras lluvia y hay un tramo estrecho. ¿Qué haces primero?</p>' +
+    '<select id="r1Opt"><option value="">-- Elige --</option><option value="ok">Reconocer el itinerario, planificar el paso seguro y usar hacha corchera</option><option value="no">Entrar rápido sin mirar el terreno ni el estado del suelo</option></select>' +
+    '<label for="r1Mot">Motivo (mín. 12 caracteres)</label><input type="text" id="r1Mot" placeholder="Escribe el porqué...">' +
+    '</div>' +
+    '<div class="card">' +
+    '<h3>Reto B · Criterio de c1,30 y turno de saca (CE 3.3–3.4)</h3>' +
+    '<p>Un alcornoque tiene c1,30 = ' + p.c130 + ' cm y ' + p.turnoAnos + ' años desde la última saca. ¿Qué exige la técnica?</p>' +
+    '<select id="r2Opt"><option value="">-- Elige --</option><option value="ok">Comprobar umbral/turno y dislocar la pana cuidando la capa madre</option><option value="no">Cortar a ciegas sin medir perímetro ni cuidar la capa madre</option></select>' +
+    '<label for="r2Mot">Motivo (mín. 12 caracteres)</label><input type="text" id="r2Mot" placeholder="Escribe el porqué...">' +
+    '</div>' +
+    '<div class="card">' +
+    '<h3>Reto C · Cargadero, norma y pesaje (CE 3.5–3.7)</h3>' +
+    '<p>¿Cuál es el peso exacto de ' + p.planchas + ' planchas a ' + p.kgPlancha + ' kg cada una en el cargadero?</p>' +
+    '<input type="number" id="r3Kg" step="0.1" placeholder="Peso total en kg">' +
+    '<label for="r3Mot">Motivo de registrar peso y certificación (mín. 12 caracteres)</label><input type="text" id="r3Mot" placeholder="Escribe el porqué...">' +
+    '</div>';
+}
+
+document.getElementById("btnGuardarMision").addEventListener("click", () => {
+  const nom = document.getElementById("inpNombre").value.trim();
+  const lst = Number(document.getElementById("inpLista").value);
+  const msg = document.getElementById("misionMsg");
+  if (!nom || nom.length < 2) {
+    msg.className = "msg-err";
+    msg.textContent = "Escribe tu nombre antes de empezar.";
+    return;
+  }
+  if (!lst || lst < 1) {
+    msg.className = "msg-err";
+    msg.textContent = "Indica un número de lista válido (1 o superior).";
+    return;
+  }
+  state.nombre = nom;
+  state.lista = lst;
+  actualizarCabecera();
+  renderLoteCargadero();
+  renderRetosIntermedios();
+  actualizarVisorDescorche();
+  msg.className = "msg-ok";
+  msg.textContent = "Misión guardada para " + nom + " (Lista #" + lst + "). Ya puedes pasar a la pestaña 2.";
+});
+
+document.getElementById("rngAngulo34").addEventListener("input", actualizarVisorDescorche);
+
+document.getElementById("btnEvaluarDescorche").addEventListener("click", () => {
+  const r31 = document.getElementById("selRuta31").value;
+  const r32 = document.getElementById("selHerr32").value;
+  const ang = Number(document.getElementById("rngAngulo34").value);
+  const mot = document.getElementById("txtMotivo34").value.trim();
+  const msg = document.getElementById("msgDescorche");
+  if (!r31 || !r32 || mot.length < 15) {
+    msg.className = "msg-warn";
+    msg.textContent = "Completa CE 3.1, CE 3.2 y un motivo de al menos 15 caracteres.";
+    return;
+  }
+  const ok = (r31 === "ok" && r32 === "ok" && ang >= 15 && ang <= 35);
+  const res = registrarIntento("descorche", ok, 6, -2, "Descorche/corte (CE 3.1-3.4)");
+  if (res.yaRegistrado) {
+    msg.className = "msg-warn";
+    msg.textContent = "Solo cuenta tu primer envío de descorche.";
+    return;
+  }
+  state.puntos.descorche += res.delta;
+  msg.className = ok ? "msg-ok" : "msg-err";
+  msg.textContent = ok
+    ? "Buen trabajo (+6 pts): itinerario seguro, hacha corchera y ángulo controlado sin dañar la capa madre."
+    : "Revisa (-2 pts): comprueba itinerario (CE 3.1), hacha corchera (CE 3.2) y ángulo entre 15° y 35° (CE 3.4).";
+});
+
+document.getElementById("btnEvaluarCargadero").addEventListener("click", () => {
+  const p = getPerfil();
+  const norm = document.getElementById("selNorma36").value;
+  const cal = document.getElementById("selCalidad37").value;
+  const peso = Number(document.getElementById("inpPesoTotal").value);
+  const mot = document.getElementById("txtMotivo37").value.trim();
+  const msg = document.getElementById("msgCargadero");
+  const esperadoKg = p.planchas * p.kgPlancha;
+  const calidadEsperada = (p.c130 >= 65 && p.turnoAnos >= 9) ? "reproduccion" : "bornizo";
+  if (!norm || !cal || !peso || mot.length < 15) {
+    msg.className = "msg-warn";
+    msg.textContent = "Rellena normativa, calidad, peso en kg y motivo (mín. 15 caracteres).";
+    return;
+  }
+  const ok = (norm === "ok" && cal === calidadEsperada && Math.abs(peso - esperadoKg) < 0.01);
+  const res = registrarIntento("cargadero", ok, 6, -2, "Cargadero/calidad/peso (CE 3.5-3.7)");
+  if (res.yaRegistrado) {
+    msg.className = "msg-warn";
+    msg.textContent = "Solo cuenta tu primer envío de cargadero y pesaje.";
+    return;
+  }
+  state.puntos.cargadero += res.delta;
+  msg.className = ok ? "msg-ok" : "msg-err";
+  msg.textContent = ok
+    ? "Correcto (+6 pts): peso exacto (" + esperadoKg + " kg), calidad acorde y normativa/certificación aplicadas."
+    : "Revisa (-2 pts): peso esperado = " + esperadoKg + " kg y calidad esperada = " + calidadEsperada + ", con normativa/certificación.";
+});
+
+document.getElementById("btnEvaluarRetos1").addEventListener("click", () => {
+  const p = getPerfil();
+  const r1 = document.getElementById("r1Opt").value;
+  const m1 = document.getElementById("r1Mot").value.trim();
+  const r2 = document.getElementById("r2Opt").value;
+  const m2 = document.getElementById("r2Mot").value.trim();
+  const kg3 = Number(document.getElementById("r3Kg").value);
+  const m3 = document.getElementById("r3Mot").value.trim();
+  const msg = document.getElementById("msgRetos1");
+  if (!r1 || !r2 || !kg3 || m1.length < 12 || m2.length < 12 || m3.length < 12) {
+    msg.className = "msg-warn";
+    msg.textContent = "Completa los 3 retos y cada motivo (mín. 12 caracteres por motivo).";
+    return;
+  }
+  const esperadoKg = p.planchas * p.kgPlancha;
+  const aciertosReto = (r1 === "ok" ? 1 : 0) + (r2 === "ok" ? 1 : 0) + (Math.abs(kg3 - esperadoKg) < 0.01 ? 1 : 0);
+  const ok = aciertosReto === 3;
+  const res = registrarIntento("retos1", ok, 6, -2, "Retos intermedios");
+  if (res.yaRegistrado) {
+    msg.className = "msg-warn";
+    msg.textContent = "Solo cuenta tu primer envío de los retos intermedios.";
+    return;
+  }
+  state.puntos.retos1 += res.delta;
+  msg.className = ok ? "msg-ok" : "msg-warn";
+  msg.textContent = "Retos intermedios resueltos: " + aciertosReto + "/3 (" + (ok ? "+6 pts" : "-2 pts") + ").";
+});
+
+document.getElementById("btnEvaluarFinal").addEventListener("click", () => {
+  const p = getPerfil();
+  const dec = document.getElementById("inpDecFinal").value.trim().toUpperCase();
+  const kg = Number(document.getElementById("inpKgFinal").value);
+  const plan = document.getElementById("txtPlanFinal").value.trim();
+  const msg = document.getElementById("msgFinal");
+  if (!dec || !kg || plan.length < 20) {
+    msg.className = "msg-warn";
+    msg.textContent = "Indica DESCORCHAR o RESERVAR, el peso en kg y un plan técnico (mín. 20 caracteres).";
+    return;
+  }
+  const debeDescorchar = (p.c130 >= 65 && p.turnoAnos >= 9 && p.autorizacion.includes("Vigente"));
+  const decCorrecta = (debeDescorchar && dec === "DESCORCHAR") || (!debeDescorchar && dec === "RESERVAR");
+  const kgExacto = Math.abs(kg - (p.planchas * p.kgPlancha)) < 0.01;
+  const ok = decCorrecta && kgExacto;
+  const res = registrarIntento("final", ok, 6, -2, "Reto final de repaso");
+  if (res.yaRegistrado) {
+    msg.className = "msg-warn";
+    msg.textContent = "Solo cuenta tu primer envío del reto final.";
+    return;
+  }
+  state.puntos.final += res.delta;
+  msg.className = ok ? "msg-ok" : "msg-err";
+  msg.textContent = ok
+    ? "Reto final superado (+6 pts): decisión, peso (" + (p.planchas * p.kgPlancha) + " kg) y justificación coherentes."
+    : "Revisa (-2 pts): comprueba c1,30, turno, vigencia normativa y peso total (" + (p.planchas * p.kgPlancha) + " kg).";
+});
+
+function calcularNotaFinal() {
+  const minPts = -9;
+  const maxPts = 28;
+  const bruto = state.puntos.qRapidas + state.puntos.descorche + state.puntos.cargadero + state.puntos.retos1 + state.puntos.final;
+  const clampeado = Math.max(minPts, Math.min(maxPts, bruto));
+  const nota10 = Number((((clampeado - minPts) / (maxPts - minPts)) * 10).toFixed(2));
+  const pct = ((clampeado - minPts) / (maxPts - minPts)) * 100;
+  let medalla = "🌱";
+  if (pct >= 90) medalla = "🥇";
+  else if (pct >= 70) medalla = "🥈";
+  else if (pct >= 50) medalla = "🥉";
+  return { bruto: clampeado, minPts, maxPts, nota10, medalla };
+}
+
+document.getElementById("btnGenerarEntrega").addEventListener("click", () => {
+  const cierre = document.getElementById("txtCierre").value.trim();
+  const msg = document.getElementById("msgEntrega");
+  if (cierre.length < 15) {
+    msg.className = "msg-warn";
+    msg.textContent = "Escribe un comentario de cierre de al menos 15 caracteres.";
+    return;
+  }
+  state.finMs = Date.now();
+  const p = getPerfil();
+  const n = calcularNotaFinal();
+  const autoEval = document.getElementById("selAutoeval").value;
+  const carita = document.getElementById("selCarita").value;
+  const bien = state.aciertos.length > 0
+    ? "Has acertado en: " + state.aciertos.slice(0, 3).join(", ") + "."
+    : "Has completado el recorrido del simulador de descorche y cargadero.";
+  const mejorar = state.fallos.length > 0
+    ? "Repasa: " + state.fallos.join("; ") + " (c1,30, capa madre, cargadero y trazabilidad)."
+    : "Mantén la precisión en cálculos de peso y justificación técnica en cada paso.";
+
+  document.getElementById("resumenNotaBox").innerHTML =
+    '<div class="msg-ok">Nota: <strong>' + n.nota10 + '/10</strong> · Medalla: <strong>' + n.medalla + '</strong> · Puntos: <strong>' + n.bruto + '</strong> (rango ' + n.minPts + ' a ' + n.maxPts + ')</div>' +
+    '<p><strong>Lo que hiciste bien:</strong> ' + bien + '</p>' +
+    '<p><strong>Qué mejorar:</strong> ' + mejorar + '</p>';
+
+  const tiemposStr = Object.entries(state.tiemposTab).map(([k, v]) => k + "=" + v + "s").join(",");
+  const respStr = "auto=" + autoEval + ",carita=" + encodeURIComponent(carita) + ",cierre=" + cierre.replace(/\|/g, "/");
+  const lineaFija = "[DATOS-CORRECCION] tarea=" + TAREA_ID +
+    "|nombre=" + (state.nombre || "SinNombre") +
+    "|lista=" + state.lista +
+    "|caso=" + p.paraje +
+    "|r1=" + state.puntos.qRapidas +
+    "|r2=" + state.puntos.descorche +
+    "|r3=" + state.puntos.cargadero +
+    "|r4=" + state.puntos.retos1 +
+    "|r5=" + state.puntos.final +
+    "|total=" + n.bruto +
+    "|nota10=" + n.nota10 +
+    "|medalla=" + n.medalla +
+    "|respuestas=" + respStr +
+    "|tiempos=" + tiemposStr + " [FIN]";
+
+  const informeTexto =
+    "INFORME DE APROVECHAMIENTO FORESTAL (RA3)\n" +
+    "Alumno: " + (state.nombre || "SinNombre") + " | Lista: " + state.lista + " | Ubicacion: " + p.paraje + "\n" +
+    "Dato: c1,30=" + p.c130 + " cm, turno=" + p.turnoAnos + " anos, lote=" + p.planchas + " planchas x " + p.kgPlancha + " kg (" + (p.planchas * p.kgPlancha) + " kg).\n" +
+    "Decision y accion: control de saca, proteccion de capa madre, transporte a cargadero, normativa/certificacion y pesaje.\n" +
+    "Valoracion alumno: " + autoEval + " " + carita + " | " + cierre + "\n\n" +
+    lineaFija;
+
+  state.entregaGenerada = informeTexto;
+  document.getElementById("textoEntregaBox").textContent = informeTexto;
+  const btnEnv = document.getElementById("btnEnviarProfe");
+  btnEnv.style.display = ENDPOINT.trim() ? "inline-flex" : "none";
+  msg.className = "msg-ok";
+  msg.textContent = "Entrega generada. Ya puedes copiarla, descargar el .txt o enviarla a tu profesor.";
+});
+
+document.getElementById("btnCopiarEntrega").addEventListener("click", () => {
+  const txt = state.entregaGenerada || document.getElementById("textoEntregaBox").textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    document.getElementById("msgEntrega").className = "msg-ok";
+    document.getElementById("msgEntrega").textContent = "Texto copiado al portapapeles.";
+  });
+});
+
+document.getElementById("btnDescargarEntrega").addEventListener("click", () => {
+  const txt = state.entregaGenerada || document.getElementById("textoEntregaBox").textContent;
+  const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "entrega_ra3_lista_" + state.lista + ".txt";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("btnEnviarProfe").addEventListener("click", () => {
+  if (!ENDPOINT.trim() || !state.entregaGenerada) return;
+  fetch(ENDPOINT, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: state.entregaGenerada
+  }).then(() => {
+    document.getElementById("msgEntrega").className = "msg-ok";
+    document.getElementById("msgEntrega").textContent = "Envío cursado. Revisa la hoja de cálculo o Ejecuciones en Apps Script para confirmar llegada.";
+  });
+});
+
+document.getElementById("btnAtras").addEventListener("click", () => irATab(state.tabIdx - 1));
+document.getElementById("btnSiguiente").addEventListener("click", () => irATab(state.tabIdx + 1));
+
+renderTabs();
+renderGlosario("");
+renderPreguntasRapidas();
+actualizarVisorDescorche();
+renderLoteCargadero();
+renderRetosIntermedios();
+actualizarCabecera();
+setInterval(actualizarCabecera, 30000);
+</script>
+</body>
+</html>
