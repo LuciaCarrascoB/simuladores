@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   MOTOSIERRA SEGURA · Juego de unir con flechas
+   2.º CFGM Aprovechamiento y Conservación del Medio Natural
+   Módulo: Aprovechamiento del medio natural
+
+   Cómo se juega:
+   - En cada ronda aparecen 5 dibujos de la motosierra, cada uno
+     con un elemento de seguridad resaltado, y 5 nombres.
+   - Se unen con una flecha: arrastrando desde el dibujo hasta el
+     nombre, o tocando primero el dibujo y luego el nombre.
+   - Acierto: +10 puntos. Fallo: −5 puntos (nunca baja de 0).
+   - 3 rondas de 5 uniones = los 15 elementos, sin tiempo límite.
+   - Al final: resultado, elementos para repasar y una pregunta
+     de reflexión del módulo.
+
+   Un único archivo (HTML + CSS + JS). Funciona sin internet.
+  ============================================================
+-->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f28c28">
+<title>Motosierra segura</title>
+
+<style>
+  /* ============================================================
+     ESTILOS (mobile-first: primero el móvil, luego pantallas grandes)
+     ============================================================ */
+  :root {
+    --naranja: #f28c28;
+    --naranja-osc: #c4610a;
+    --verde: #2fa84f;
+    --verde-osc: #1d7a36;
+    --rojo: #e63946;
+    --azul: #1e88e5;
+    --amarillo: #ffd23f;
+    --crema: #fff8ec;
+    --texto: #2b2420;
+    --gris: #6d655e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #fff4df; }
+
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: var(--texto);
+    background: linear-gradient(180deg, #d9f2c9 0%, #fff4df 100%) fixed;
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ---------- Cabecera con marcador ---------- */
+  .cabecera {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    background: var(--naranja);
+    color: #fff;
+    box-shadow: 0 3px 0 var(--naranja-osc);
+  }
+  .cabecera h1 { font-size: 17px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .marcador { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .pastilla {
+    background: rgba(255,255,255,.95);
+    color: var(--texto);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-weight: bold;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .btn-sonido {
+    border: none;
+    background: rgba(255,255,255,.25);
+    border-radius: 50%;
+    width: 36px; height: 36px;
+    font-size: 18px;
+  }
+
+  main { max-width: 820px; margin: 0 auto; padding: 12px 12px 24px; }
+
+  /* ---------- Instrucción de la ronda ---------- */
+  .instruccion {
+    text-align: center;
+    font-size: 15px;
+    margin-bottom: 10px;
+    color: var(--gris);
+  }
+  .instruccion b { color: var(--texto); }
+
+  .puntos-ronda { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+  .puntos-ronda span {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--naranja);
+  }
+  .puntos-ronda span.hecha { background: var(--verde); border-color: var(--verde-osc); }
+  .puntos-ronda span.actual { background: var(--amarillo); }
+
+  /* ---------- Tablero: dibujos | hueco para las flechas | nombres ---------- */
+  .tablero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(30px, 11vw, 120px) minmax(0, 1fr);
+    grid-auto-rows: minmax(76px, auto);
+    row-gap: 10px;
+    max-width: 660px;
+    margin: 0 auto;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Tarjeta con el dibujo */
+  .tarjeta-img {
+    grid-column: 1;
+    position: relative;
+    border: 4px solid #fff;
+    border-radius: 16px;
+    background: linear-gradient(160deg, #e8f6ff, #ffffff);
+    box-shadow: 0 4px 0 #c9b9a0, 0 6px 14px rgba(0,0,0,.08);
+    padding: 2px;
+    touch-action: none;           /* permite arrastrar la flecha con el dedo */
+    transition: transform .12s, border-color .15s, box-shadow .15s;
+    min-height: 76px;
+  }
+  .tarjeta-img svg { display: block; width: 100%; height: 100%; aspect-ratio: 1.6 / 1; }
+  .tarjeta-img { background: linear-gradient(160deg, #eef6fb, #ffffff 70%, #f4efe6); }
+
+  /* Botón con el nombre */
+  .nombre {
+    grid-column: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    border: 4px solid #fff;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 4px 0 #c9b9a0, 0 6px 14px rgba(0,0,0,.08);
+    padding: 8px 10px;
+    font-size: 15px;
+    font-weight: bold;
+    line-height: 1.2;
+    color: var(--texto);
+    transition: transform .12s, border-color .15s, background .15s;
+  }
+  .nombre .emo { font-size: 22px; flex-shrink: 0; }
+
+  .tarjeta-img:hover:not(.hecho), .nombre:hover:not(.hecho) { transform: translateY(-2px); }
+  .seleccionado { border-color: var(--azul) !important; box-shadow: 0 0 0 4px rgba(30,136,229,.3), 0 4px 0 #c9b9a0 !important; }
+  .hecho { border-color: var(--verde) !important; background: #eafaea; cursor: default; }
+  .tarjeta-img.hecho { background: linear-gradient(160deg, #e3f7e3, #fff); }
+  .mal { animation: temblor .4s; border-color: var(--rojo) !important; }
+  @keyframes temblor {
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+
+  /* Capa SVG donde se dibujan las flechas, encima del tablero */
+  .flechas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 2;
+  }
+  .flecha-mal { animation: desvanecer .9s forwards; }
+  @keyframes desvanecer { 60% { opacity: 1; } to { opacity: 0; } }
+
+  /* ---------- Mensaje de acierto / fallo ---------- */
+  .mensaje {
+    margin-top: 14px;
+    min-height: 64px;
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 15px;
+    line-height: 1.4;
+    background: #fff;
+    border: 3px dashed #e3d3b8;
+    text-align: center;
+  }
+  .mensaje.ok { background: #eafaea; border: 3px solid var(--verde); text-align: left; }
+  .mensaje.ko { background: #ffeceb; border: 3px solid var(--rojo); }
+
+  /* ---------- Dibujo esquemático de la motosierra ---------- */
+  .dib .pieza { opacity: .32; filter: grayscale(.9); transition: opacity .2s; }
+  .dib.completo .pieza { opacity: 1; filter: none; }
+  /* La pieza preguntada conserva su color y se rodea de un halo amarillo */
+  .dib .pieza.resalte { opacity: 1; filter: drop-shadow(0 0 1px #d62828) drop-shadow(0 0 3px #ffc400) drop-shadow(0 0 3px #ffc400); }
+  .dib .resalte .muelle { stroke: #ffd23f; }
+  .dib .anillo { fill: none; stroke: var(--rojo); stroke-width: 2.5; stroke-dasharray: 6 4; animation: girar 1.2s linear infinite; }
+  @keyframes girar { to { stroke-dashoffset: -20; } }
+
+  /* ---------- Pantallas superpuestas (inicio, ronda, final) ---------- */
+  .capa {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    padding: 16px;
+    overflow-y: auto;
+    background: rgba(43, 36, 32, .45);
+    backdrop-filter: blur(3px);
+  }
+  .oculto { display: none !important; }
+  .tarjeta {
+    margin: auto;
+    width: 100%;
+    max-width: 560px;
+    background: var(--crema);
+    border: 5px solid var(--naranja);
+    border-radius: 26px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 8px 0 var(--naranja-osc), 0 14px 34px rgba(0,0,0,.25);
+    animation: aparecer .3s ease-out;
+  }
+  @keyframes aparecer { from { transform: scale(.88) translateY(16px); opacity: 0; } }
+  .tarjeta h2 { font-size: 28px; color: var(--naranja-osc); margin: 6px 0; }
+  .tarjeta .sub { font-size: 14px; color: var(--gris); margin-bottom: 10px; }
+  .portada svg { width: 100%; max-width: 380px; height: auto; display: block; margin: 0 auto; }
+
+  .reglas { display: grid; gap: 8px; text-align: left; margin: 12px 0 16px; }
+  .reglas div {
+    background: #fff;
+    border-radius: 14px;
+    padding: 8px 12px;
+    border: 2px dashed #f2c89a;
+    font-size: 15px;
+  }
+
+  .boton {
+    font-size: 21px;
+    font-weight: bold;
+    color: #fff;
+    background: var(--verde);
+    border: none;
+    border-radius: 999px;
+    padding: 14px 30px;
+    min-height: 56px;
+    box-shadow: 0 5px 0 var(--verde-osc);
+    transition: transform .1s;
+  }
+  .boton:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--verde-osc); }
+  .boton.secundario { background: #fff; color: var(--naranja-osc); box-shadow: 0 5px 0 #e0c9a8; border: 3px solid #f2c89a; }
+
+  .grande { font-size: 56px; line-height: 1.1; }
+  .resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .resumen div { background: #fff; border-radius: 14px; padding: 8px 4px; border: 2px solid #f2dcc0; }
+  .resumen b { display: block; font-size: 26px; color: var(--naranja-osc); }
+  .resumen span { font-size: 12px; color: var(--gris); }
+
+  .bloque { text-align: left; margin-top: 16px; }
+  .bloque h3 { font-size: 19px; color: var(--verde-osc); margin-bottom: 8px; }
+  .repaso { display: grid; gap: 8px; }
+  .repaso div {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 10px;
+    align-items: center;
+    background: #fff;
+    border-radius: 14px;
+    padding: 6px;
+    border: 2px solid #ffd2cf;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .repaso svg { width: 96px; height: 60px; display: block; background: #eef8ff; border-radius: 10px; }
+
+  .reflexion {
+    background: #fff6cc;
+    border-radius: 16px;
+    padding: 12px 14px;
+    border: 3px solid var(--amarillo);
+  }
+  .reflexion p { font-size: 16px; font-weight: bold; line-height: 1.4; }
+  .reflexion textarea {
+    width: 100%;
+    min-height: 90px;
+    margin-top: 10px;
+    border-radius: 12px;
+    border: 2px solid #e6c64b;
+    padding: 10px;
+    font-family: inherit;
+    font-size: 16px;
+    resize: vertical;
+  }
+  .ideas { margin-top: 10px; background: #fff; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
+  .ideas li { margin: 4px 0 4px 18px; }
+  .acciones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+
+  /* Confeti de emojis al final */
+  .confeti { position: fixed; top: -40px; font-size: 26px; z-index: 20; pointer-events: none; animation: caer linear forwards; }
+  @keyframes caer { to { transform: translateY(110vh) rotate(540deg); } }
+
+  /* ---------- Pantallas más grandes ---------- */
+  @media (min-width: 640px) {
+    .cabecera h1 { font-size: 22px; }
+    .pastilla { font-size: 17px; padding: 5px 14px; }
+    .tablero { row-gap: 14px; grid-auto-rows: minmax(96px, auto); grid-template-columns: minmax(0, 210px) minmax(60px, 1fr) minmax(0, 300px); }
+    .mensaje { max-width: 660px; margin-left: auto; margin-right: auto; }
+    .nombre { font-size: 19px; padding: 10px 16px; }
+    .nombre .emo { font-size: 28px; }
+    .instruccion, .mensaje { font-size: 17px; }
+  }
+  @media (max-width: 380px) {
+    .cabecera h1 { font-size: 15px; }
+    .pastilla { font-size: 13px; padding: 3px 8px; }
+    .nombre { font-size: 13px; padding: 6px 7px; gap: 5px; }
+    .nombre .emo { font-size: 18px; }
+  }
+</style>
+</head>
+
+<body>
+  <!-- Degradados compartidos por todos los dibujos -->
+  <svg id="defsGlobales" width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
+  <!-- ============ CABECERA ============ -->
+  <header class="cabecera">
+    <h1>🪚 Motosierra segura</h1>
+    <div class="marcador">
+      <span class="pastilla" id="hudRonda">Ronda 1/3</span>
+      <span class="pastilla">⭐ <span id="hudPuntos">0</span></span>
+      <button class="btn-sonido" id="btnSonido" aria-label="Activar o silenciar el sonido">🔊</button>
+    </div>
+  </header>
+
+  <!-- ============ JUEGO ============ -->
+  <main>
+    <div class="puntos-ronda" id="puntosRonda"></div>
+    <p class="instruccion">🏹 <b>Arrastra una flecha</b> desde cada dibujo hasta su nombre
+      <br>(o toca el dibujo y después el nombre)</p>
+
+    <div class="tablero" id="tablero"><!-- se rellena con JavaScript --></div>
+
+    <div class="mensaje" id="mensaje" aria-live="polite">
+      🔎 Fíjate en la pieza <b>en color y con halo amarillo</b>.
+    </div>
+  </main>
+
+  <!-- ============ PANTALLA DE INICIO ============ -->
+  <section class="capa" id="pantallaInicio">
+    <div class="tarjeta">
+      <div class="portada" id="portada"></div>
+      <h2>🌲 Motosierra segura 🦺</h2>
+      <p class="sub">2.º CFGM Aprovechamiento y Conservación del Medio Natural<br>
+        Módulo: Aprovechamiento del medio natural</p>
+      <div class="reglas">
+        <div>🏹 Une con una flecha cada <b>dibujo</b> con el <b>nombre</b> del elemento de seguridad resaltado.</div>
+        <div>✅ Acierto: <b>+10 puntos</b> · ❌ Fallo: <b>−5 puntos</b></div>
+        <div>🔁 <b>3 rondas de 5</b>: verás los 15 elementos de seguridad. ¡Sin prisa, no hay tiempo límite!</div>
+      </div>
+      <button class="boton" id="btnEmpezar">¡A trabajar! 🪚</button>
+    </div>
+  </section>
+
+  <!-- ============ FIN DE RONDA ============ -->
+  <section class="capa oculto" id="pantallaRonda">
+    <div class="tarjeta">
+      <div class="grande">🎉</div>
+      <h2 id="rondaTitulo"></h2>
+      <p class="sub" id="rondaTexto"></p>
+      <button class="boton" id="btnSiguiente">Siguiente ronda ➡️</button>
+    </div>
+  </section>
+
+  <!-- ============ PANTALLA FINAL ============ -->
+  <section class="capa oculto" id="pantallaFinal">
+    <div class="tarjeta">
+      <div class="grande" id="finMedalla">🏆</div>
+      <h2 id="finTitulo"></h2>
+      <p class="sub" id="finTexto"></p>
+
+      <div class="resumen">
+        <div><b id="finPuntos">0</b><span>puntos de 150</span></div>
+        <div><b id="finAciertos">0</b><span>aciertos</span></div>
+        <div><b id="finFallos">0</b><span>fallos</span></div>
+      </div>
+
+      <div class="bloque" id="bloqueRepaso">
+        <h3>🔁 Para repasar</h3>
+        <div class="repaso" id="listaRepaso"></div>
+      </div>
+
+      <div class="bloque">
+        <h3>🤔 Pregunta de reflexión</h3>
+        <div class="reflexion">
+          <p>Llegas a la zona de trabajo y, al revisar la motosierra, compruebas que el
+            <u>freno de cadena no detiene la cadena</u>. ¿Qué harías y por qué?
+            ¿Qué otros dispositivos de seguridad revisarías antes de empezar a cortar?</p>
+          <textarea id="respuesta" placeholder="Escribe aquí tu respuesta…"></textarea>
+          <div class="acciones" style="margin-top:10px">
+            <button class="boton secundario" id="btnIdeas" style="font-size:17px;min-height:48px;padding:8px 18px">💡 Ver ideas clave</button>
+          </div>
+          <div class="ideas oculto" id="ideas">
+            <ul>
+              <li>🚫 <b>No se arranca ni se usa.</b> Una motosierra con un dispositivo de seguridad que falla no es apta para trabajar.</li>
+              <li>🏷️ Se <b>retira, se señaliza</b> y se <b>comunica</b> al responsable para repararla. Nunca se anula ni se «apaña» un dispositivo de seguridad.</li>
+              <li>🔍 Antes de empezar se revisan: freno de cadena, bloqueo del acelerador, interruptor de parada, captor de cadena, que la cadena <b>no gire al ralentí</b>, tensión y afilado, silenciador y parachispas, protectores sin roturas y antivibración sin grietas.</li>
+              <li>🦺 Y siempre con los EPI completos puestos.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="acciones">
+        <button class="boton" id="btnOtraVez">Jugar otra vez 🔁</button>
+      </div>
+    </div>
+  </section>
+
+<script>
+'use strict';
+
+/* ============================================================
+   1. DATOS: los 15 elementos de seguridad
+   - zona: parte del dibujo que se amplía en la tarjeta (viewBox)
+   - centro y radio: círculo rojo que señala la pieza
+   ============================================================ */
+const ELEMENTOS = [
+  { id: 'freno', nombre: 'Freno de cadena', emoji: '🛑',
+    funcion: 'Se acciona empujando hacia delante el protector de mano delantero (o solo, por inercia, si hay rebote) y detiene la cadena al instante.',
+    zona: [356, 3, 220, 137.5], centro: [466, 72], radio: 62 },
+  { id: 'protTras', nombre: 'Protector de mano trasero', emoji: '🖐️',
+    funcion: 'Protege la mano derecha si la cadena se rompe o se sale de la espada.',
+    zona: [0, 140, 230, 144], centro: [114, 226], radio: 0 },
+  { id: 'captor', nombre: 'Captor de cadena', emoji: '🪝',
+    funcion: 'Retiene la cadena si se rompe o se sale, para que no golpee al operario.',
+    zona: [479, 172, 150, 94], centro: [554, 219], radio: 17 },
+  { id: 'bloqueo', nombre: 'Bloqueo del acelerador', emoji: '🔒',
+    funcion: 'Impide acelerar si no se agarra bien la empuñadura trasera.',
+    zona: [43, 40, 170, 106], centro: [128, 86], radio: 27 },
+  { id: 'stop', nombre: 'Interruptor de parada', emoji: '🔴',
+    funcion: 'Para el motor al instante. Debe poder accionarse sin soltar la empuñadura.',
+    zona: [148, 60, 150, 94], centro: [223, 107], radio: 21 },
+  { id: 'antivib', nombre: 'Sistema antivibración', emoji: '〰️',
+    funcion: 'Amortiguadores de goma y muelles entre el motor y las empuñaduras: reducen las vibraciones y previenen el «dedo blanco».',
+    zona: [80, 78, 280, 175], anillos: [[199, 100, 15], [199, 226, 15], [282, 238, 15]] },
+  { id: 'silen', nombre: 'Silenciador', emoji: '🔇',
+    funcion: 'Reduce el ruido y dirige los gases de escape lejos del operario.',
+    zona: [329, 101, 190, 119], centro: [424, 160], radio: 38 },
+  { id: 'chispas', nombre: 'Rejilla parachispas', emoji: '🔥',
+    funcion: 'Evita que salgan chispas por el escape: clave para prevenir incendios forestales.',
+    zona: [360, 156, 130, 81], centro: [425, 196], radio: 19 },
+  { id: 'cadena', nombre: 'Cadena de bajo rebote', emoji: '⛓️',
+    funcion: 'Lleva eslabones de protección que reducen la fuerza del rebote.',
+    zona: [540, 105, 260, 162], centro: [670, 186], radio: 0 },
+  { id: 'espada', nombre: 'Espada de bajo rebote', emoji: '🗡️',
+    funcion: 'Su punta de radio pequeño reduce la zona que puede provocar el rebote.',
+    zona: [612, 121, 200, 125], centro: [780, 183], radio: 27 },
+  { id: 'funda', nombre: 'Funda de la espada', emoji: '🛡️',
+    funcion: 'Cubre la espada y la cadena durante el transporte y el almacenamiento para evitar cortes.',
+    zona: [520, 90, 300, 187], centro: [670, 183], radio: 0 },
+  { id: 'empun', nombre: 'Empuñaduras', emoji: '🤲',
+    funcion: 'Permiten sujetar siempre la motosierra con las dos manos y los pulgares rodeando las empuñaduras.',
+    zona: [20, 10, 460, 287], centro: [250, 140], radio: 0 },
+  { id: 'garras', nombre: 'Tope de garras', emoji: '🦷',
+    funcion: 'Punto de apoyo y pivote al cortar: ayuda a controlar la máquina y evita tirones hacia delante.',
+    zona: [499, 111, 150, 94], centro: [574, 158], radio: 25 },
+  { id: 'tapa', nombre: 'Tapa del piñón', emoji: '⚙️',
+    funcion: 'Cubre el piñón y el embrague, que giran con la cadena, y aloja el mecanismo del freno de cadena. Nunca se trabaja sin ella.',
+    zona: [393, 111, 220, 137.5], centro: [503, 180], radio: 0 },
+  { id: 'picto', nombre: 'Pictogramas de seguridad', emoji: '⚠️',
+    funcion: 'Recuerdan en la propia máquina los riesgos y las normas: leer el manual, usar los EPI y peligro de rebote.',
+    zona: [250, 74, 180, 112.5], centro: [340, 130], radio: 52 }
+];
+
+const PUNTOS_ACIERTO = 10;
+const PUNTOS_FALLO = 5;
+const POR_RONDA = 5;
+const N_RONDAS = 3;
+
+/* ============================================================
+   2. DIBUJO DE LA MOTOSIERRA (SVG, vista lateral derecha)
+   Lienzo de 820 × 260 con volumen: degradados, brillos y sombra
+   (definidos una sola vez en <svg id="defsGlobales">).
+   Cada pieza es un grupo <g class="pieza">. La pieza preguntada
+   lleva la clase «resalte»: conserva su color y se rodea de un
+   halo amarillo; el resto de la máquina se atenúa en gris.
+   ============================================================ */
+function pieza(id, sel, contenido) {
+  return `<g class="pieza${id === sel ? ' resalte' : ''}">${contenido}</g>`;
+}
+
+// Eslabones de la cadena: tramo superior (cortantes hacia la punta)
+// y tramo inferior (simétrico respecto al eje de la espada, y = 183)
+function eslabonesCadena() {
+  let lat = '', cort = '', filo = '', limit = '';
+  const tramo = (espejo) => {
+    const Y = (y) => (espejo ? 366 - y : y);
+    for (let x = 550; x < 772; x += 10) {
+      lat += `M${x} ${Y(159)} h8 v${espejo ? -6 : 6} h-8 Z `;              // eslabones laterales
+    }
+    for (let x = 556; x < 766; x += 20) {
+      const X = (dx) => (espejo ? x + 12 - dx : x + dx);
+      cort += `M${X(0)} ${Y(159)} L${X(1)} ${Y(152)} Q${X(2)} ${Y(149.5)} ${X(5)} ${Y(149.5)} L${X(12)} ${Y(150.5)} L${X(13)} ${Y(153)} L${X(11)} ${Y(159)} Z `;
+      filo += `M${X(3)} ${Y(151)} L${X(12)} ${Y(151.6)} `;                    // filo cromado
+      limit += `M${X(-5)} ${Y(159)} l${espejo ? -1 : 1} ${espejo ? 4.5 : -4.5} h${espejo ? -3 : 3} l${espejo ? -1 : 1} ${espejo ? -4.5 : 4.5} Z `; // limitador de profundidad
+    }
+  };
+  tramo(false); tramo(true);
+  return { lat, cort, filo, limit };
+}
+
+function piezasMotosierra(sel) {
+  const c = eslabonesCadena();
+  let aletas = '';
+  for (let i = 0; i < 8; i++) { const x = 236 + i * 12; aletas += `M${x} 94 L${x + 9} 62 L${x + 15} 62 L${x + 6} 94 Z `; }
+  let estrias = '';
+  for (let x = 100; x <= 184; x += 6) estrias += `M${x} 94 v13 `;
+  // Amortiguador: taco de goma con muelle metálico
+  const amort = (x, y) => `
+    <rect x="${x - 8}" y="${y - 8}" width="16" height="16" rx="4" fill="#1b1d20"/>
+    <path class="trazo muelle" d="M${x - 5} ${y - 5} q3 -2 5 0 q2 2 5 0 M${x - 5} ${y} q3 -2 5 0 q2 2 5 0 M${x - 5} ${y + 5} q3 -2 5 0 q2 2 5 0" fill="none" stroke="#c3cad0" stroke-width="1.6" stroke-linecap="round"/>`;
+
+  return `<g filter="url(#sombraSuave)">` + [
+    // Sombra en el suelo
+    pieza('base', sel, `<ellipse cx="420" cy="250" rx="400" ry="6" fill="rgba(0,0,0,.14)"/>`),
+
+    // --- Espada ---
+    pieza('espada', sel, `
+      <path d="M546 165 L780 165 A18 18 0 0 1 780 201 L546 201 Z" fill="url(#gMetal)" stroke="#5e666d" stroke-width="1"/>
+      <path d="M562 183 H760" stroke="#7c858c" stroke-width="1.6"/>
+      <rect x="598" y="172" width="118" height="22" rx="5" fill="url(#gNegro)" opacity=".92"/>
+      <path d="M606 177 H708" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
+      <circle cx="780" cy="183" r="11" fill="url(#gMetalOsc)" stroke="#444b51"/>
+      <circle cx="780" cy="183" r="2.6" fill="#33393e"/>
+      ${[0, 60, 120, 180, 240, 300].map((a) => `<circle cx="${780 + 6.5 * Math.cos(a * Math.PI / 180)}" cy="${183 + 6.5 * Math.sin(a * Math.PI / 180)}" r="1.1" fill="#3b4146"/>`).join('')}
+      <circle cx="757" cy="175" r="1.8" fill="#59616a"/><circle cx="757" cy="191" r="1.8" fill="#59616a"/>`),
+
+    // --- Cadena ---
+    pieza('cadena', sel, `
+      <path d="M546 162 L780 162 A21 21 0 0 1 780 204 L546 204" fill="none" stroke="#2b2f33" stroke-width="5"/>
+      <path d="M780 162 A21 21 0 0 1 780 204" fill="none" stroke="url(#gMetalOsc)" stroke-width="6" stroke-dasharray="5 2.5"/>
+      <path d="${c.lat}" fill="url(#gMetalOsc)" stroke="#23272a" stroke-width=".5"/>
+      <path d="${c.limit}" fill="#5c646b" stroke="#23272a" stroke-width=".4"/>
+      <path d="${c.cort}" fill="url(#gMetal)" stroke="#2a2e32" stroke-width=".7"/>
+      <path d="${c.filo}" stroke="#ffffff" stroke-width="1.1" fill="none"/>`),
+
+    // --- Funda (solo cuando se pregunta por ella) ---
+    sel === 'funda' ? pieza('funda', sel, `
+      <path d="M538 150 L786 150 A33 33 0 0 1 786 216 L538 216 Z" fill="url(#gNegro)" stroke="#0e0f11" stroke-width="1.2"/>
+      <path d="M560 156 H780" stroke="rgba(255,255,255,.18)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M660 152 v62 M720 152 v62" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+      <rect x="590" y="146" width="18" height="74" rx="4" fill="url(#gNaranja)" stroke="#7a3600"/>`) : '',
+
+    // --- Cuerpo: cárter y depósitos (gris) + tapa del motor (naranja) ---
+    pieza('base', sel, `
+      <path d="M206 140 L468 136 L474 222 C474 232 466 238 456 238 L222 240 C212 240 206 232 206 222 Z" fill="url(#gGris)" stroke="#262a2e" stroke-width="1.2"/>
+      <path d="M216 230 H462" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+      <path d="M204 104 C204 74 222 54 254 48 L338 38 C392 30 440 38 460 62 C472 76 474 96 474 118 L474 150 C474 156 470 158 464 158 L214 162 C208 162 204 158 204 152 Z" fill="url(#gNaranja)" stroke="#8a3f00" stroke-width="1.2"/>
+      <path d="M228 60 C272 46 380 34 444 54" stroke="rgba(255,255,255,.5)" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M206 114 C262 108 380 104 472 112" stroke="rgba(90,40,0,.35)" stroke-width="1.4" fill="none"/>
+      <path d="${aletas}" fill="#6e3000" opacity=".5"/>
+      <circle cx="402" cy="70" r="12" fill="url(#gNegro)"/><path d="M394 70 h16" stroke="#8a8f94" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="238" cy="212" r="14" fill="url(#gNegro)" stroke="#0c0d0e"/><circle cx="238" cy="212" r="8.5" fill="none" stroke="#5a5f64" stroke-width="1.5"/>
+      <path d="M238 206 q-4.5 5.5 0 9 q4.5 -3.5 0 -9 Z" fill="#43a047"/>
+      <circle cx="432" cy="214" r="12" fill="url(#gNegro)" stroke="#0c0d0e"/>
+      <path d="M432 208 q-4.5 5.5 0 9 q4.5 -3.5 0 -9 Z" fill="#d9a72b"/>
+      <circle cx="222" cy="150" r="2.2" fill="#5a2a00"/><circle cx="458" cy="146" r="2.2" fill="#5a2a00"/><circle cx="330" cy="152" r="2.2" fill="#5a2a00"/>
+      <path d="M140 109 L172 108 C172 120 164 130 154 130 C145 130 140 121 140 109 Z" fill="url(#gGris)" stroke="#111"/>`),
+
+    // --- Pictogramas de seguridad (adhesivo en la tapa) ---
+    pieza('picto', sel, `<g transform="translate(-42 0)">
+      <rect x="338" y="114" width="90" height="32" rx="4" fill="#fafafa" stroke="#333" stroke-width="1"/>
+      <rect x="343" y="118" width="24" height="24" rx="2" fill="#1565c0"/>
+      <path d="M347 124 h7 v13 h-7 Z M356 124 h7 v13 h-7 Z" fill="#fff"/>
+      <rect x="371" y="118" width="24" height="24" rx="2" fill="#1565c0"/>
+      <path d="M375 133 a8 8 0 0 1 16 0 Z M374 133 h18 v2 h-18 Z" fill="#fff"/>
+      <path d="M411 118 L424 141 H398 Z" fill="#ffcc00" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M411 125 v8 M411 136 v1.5" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></g>`),
+
+    // --- Amortiguadores antivibración ---
+    pieza('antivib', sel, `${amort(199, 100)}${amort(199, 226)}${amort(282, 238)}`),
+
+    // --- Empuñadura trasera (goma) ---
+    pieza('empun', sel, `
+      <path d="M192 90 L96 92 C66 92 46 106 44 140 L44 214 L62 214 L62 142 C62 120 74 110 96 110 L192 108 Z" fill="url(#gNegro)" stroke="#0d0e10" stroke-width="1"/>
+      <path d="${estrias}" stroke="rgba(255,255,255,.13)" stroke-width="2"/>
+      <path d="M50 136 C52 112 66 98 92 96" stroke="rgba(255,255,255,.22)" stroke-width="2.5" fill="none" stroke-linecap="round"/>`),
+
+    // --- Bloqueo del acelerador ---
+    pieza('bloqueo', sel, `<path d="M104 93 C114 79 140 77 154 89 L152 92 C140 84 118 85 110 94 Z" fill="url(#gGris)" stroke="#111" stroke-width="1"/>`),
+
+    // --- Protector de mano trasero ---
+    pieza('protTras', sel, `
+      <path d="M38 214 L194 218 L194 234 L52 238 C38 238 30 230 32 222 Z" fill="url(#gNegro)" stroke="#0d0e10" stroke-width="1"/>
+      <path d="M46 222 L186 225" stroke="rgba(255,255,255,.16)" stroke-width="2"/>`),
+
+    // --- Interruptor de parada ---
+    pieza('stop', sel, `
+      <rect x="210" y="92" width="26" height="30" rx="6" fill="#26292d"/>
+      <rect x="214" y="96" width="18" height="22" rx="4" fill="#d32f2f" stroke="#5c0000" stroke-width="1"/>
+      <text x="223" y="111" font-size="11" text-anchor="middle" fill="#fff" font-weight="bold" font-family="sans-serif">0</text>`),
+
+    // --- Empuñadura delantera (tubo envolvente) ---
+    pieza('empun', sel, `
+      <path d="M284 238 C270 170 278 74 340 44 C382 26 428 30 440 70" fill="none" stroke="#24272b" stroke-width="14" stroke-linecap="round"/>
+      <path d="M279 214 C270 160 282 82 338 50 C374 34 412 34 428 56" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="3" stroke-linecap="round"/>`),
+
+    // --- Silenciador ---
+    pieza('silen', sel, `
+      <path d="M404 132 L440 130 C445 130 447 133 447 137 L447 184 C447 188 444 190 440 190 L408 191 C404 191 402 188 402 184 L402 136 C402 133 403 132 404 132 Z" fill="url(#gMetal)" stroke="#5e666d" stroke-width="1.2"/>
+      <path d="M408 142 h34 M408 151 h34 M408 160 h34 M408 169 h34 M408 178 h34" stroke="#858e96" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="424" cy="135.5" r="2" fill="#5e666d"/>`),
+
+    // --- Rejilla parachispas ---
+    pieza('chispas', sel, `<rect x="410" y="190" width="30" height="12" rx="3" fill="url(#malla)" stroke="#2a2e32" stroke-width="1.2"/>`),
+
+    // --- Tapa del piñón (aloja embrague y freno) ---
+    pieza('tapa', sel, `
+      <path d="M446 132 C462 122 520 120 548 132 C558 138 562 152 560 172 L556 222 C554 232 546 238 534 238 L456 238 C448 238 446 232 446 224 Z" fill="url(#gCarcasa)" stroke="#0b0c0d" stroke-width="1.2"/>
+      <path d="M456 140 C472 130 516 128 540 138" stroke="rgba(255,255,255,.22)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <circle cx="494" cy="186" r="33" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/>
+      <circle cx="494" cy="186" r="22" fill="url(#gCarcasa)" stroke="rgba(0,0,0,.6)" stroke-width="1.5"/>
+      <path d="M478 154 l14 -4 l-3 4 h10" stroke="#e8e8e8" stroke-width="1.6" fill="none"/>
+      ${[170, 200].map((y) => `<polygon points="${[0, 60, 120, 180, 240, 300].map((a) => `${536 + 7 * Math.cos(a * Math.PI / 180)},${y + 7 * Math.sin(a * Math.PI / 180)}`).join(' ')}" fill="url(#gMetalOsc)" stroke="#222"/>`).join('')}
+      <circle cx="553" cy="186" r="4" fill="url(#gMetalOsc)" stroke="#222"/><path d="M550 186 h6" stroke="#222" stroke-width="1.2"/>`),
+
+    // --- Tope de garras ---
+    pieza('garras', sel, `
+      <path d="M556 136 L566 136 L588 144 L570 152 L588 160 L570 168 L588 176 L556 182 Z" fill="url(#gMetalOsc)" stroke="#2a2e32" stroke-width="1"/>
+      <circle cx="563" cy="159" r="2.6" fill="#2a2e32"/>`),
+
+    // --- Captor de cadena ---
+    pieza('captor', sel, `<path d="M538 210 L560 210 C565 210 568 214 568 219 L568 230 L560 230 L560 220 L538 220 Z" fill="url(#gGris)" stroke="#111" stroke-width="1"/>`),
+
+    // --- Freno de cadena: protector de mano delantero (palanca) ---
+    pieza('freno', sel, `
+      <path d="M446 128 L462 130 C470 96 478 58 486 22 C488 14 478 10 472 16 C462 48 452 90 446 128 Z" fill="url(#gNegro)" stroke="#0d0e10" stroke-width="1"/>
+      <path d="M476 24 C468 54 460 90 454 120" stroke="rgba(255,255,255,.22)" stroke-width="2.2" fill="none"/>
+      <circle cx="454" cy="127" r="4" fill="url(#gMetalOsc)" stroke="#111"/>`)
+  ].join('') + `</g>`;
+}
+
+// Degradados, tramas y sombra compartidos por todos los dibujos
+const DEFS_GLOBALES = `
+  <linearGradient id="gNaranja" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffb25e"/><stop offset=".5" stop-color="#f07f12"/><stop offset="1" stop-color="#b95300"/></linearGradient>
+  <linearGradient id="gGris" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#7a8188"/><stop offset="1" stop-color="#3a3f44"/></linearGradient>
+  <linearGradient id="gNegro" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#50555b"/><stop offset=".5" stop-color="#2a2d31"/><stop offset="1" stop-color="#151719"/></linearGradient>
+  <linearGradient id="gCarcasa" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#4f545a"/><stop offset="1" stop-color="#1a1d20"/></linearGradient>
+  <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f5f8fa"/><stop offset=".45" stop-color="#c3cbd2"/><stop offset=".55" stop-color="#9aa3ab"/><stop offset="1" stop-color="#d6dce1"/></linearGradient>
+  <linearGradient id="gMetalOsc" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#b0b8bf"/><stop offset="1" stop-color="#525a61"/></linearGradient>
+  <pattern id="malla" width="3" height="3" patternUnits="userSpaceOnUse">
+    <rect width="3" height="3" fill="#3d4247"/><path d="M0 0 L3 3 M3 0 L0 3" stroke="#c5ccd2" stroke-width=".6"/></pattern>
+  <filter id="sombraSuave" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".35"/></filter>`;
+
+// Devuelve el SVG completo: ampliado sobre la pieza si se indica una
+function dibujo(idSel, claseExtra = '') {
+  const el = ELEMENTOS.find((e) => e.id === idSel);
+  const vb = el ? el.zona.join(' ') : '10 4 812 252';
+  // Círculo (o círculos) rojos que señalan la pieza
+  const lista = !el ? [] : el.anillos ? el.anillos : el.radio ? [[el.centro[0], el.centro[1], el.radio]] : [];
+  const anillo = lista.map(([x, y, r]) => `<circle class="anillo" cx="${x}" cy="${y}" r="${r}"/>`).join('');
+  return `<svg class="dib ${el ? '' : 'completo'} ${claseExtra}" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    ${piezasMotosierra(idSel)}${anillo}</svg>`;
+}
+
+/* ============================================================
+   3. ESTADO DE LA PARTIDA
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+let rondas = [];          // 3 grupos de 5 elementos
+let ronda = 0;            // ronda actual (0, 1, 2)
+let puntos = 0, aciertos = 0, fallos = 0;
+let aciertosRonda = 0, fallosRonda = 0, puntosInicioRonda = 0;
+let unidos = new Set();   // ids ya unidos correctamente en esta ronda
+let fallosPor = {};       // fallos por elemento (para el repaso final)
+let seleccion = null;     // { tipo: 'img' | 'nom', id }
+
+// Mezcla una lista (algoritmo de Fisher-Yates)
+function mezclar(lista) {
+  const a = [...lista];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ============================================================
+   4. SONIDO (pitidos generados con Web Audio)
+   ============================================================ */
+let audio = null, sonidoActivo = true;
+function iniciarAudio() {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch (e) { audio = null; }
+}
+function pitido(f, dur, tipo = 'triangle', vol = 0.15, retraso = 0) {
+  if (!audio || !sonidoActivo) return;
+  try {
+    const t = audio.currentTime + retraso;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + dur);
+  } catch (e) { /* sin sonido */ }
+}
+const sonidoBien = () => { pitido(660, 0.1); pitido(990, 0.15, 'triangle', 0.13, 0.08); };
+const sonidoMal = () => { pitido(200, 0.25, 'sawtooth', 0.1); };
+const sonidoRonda = () => [523, 659, 784, 1046].forEach((f, i) => pitido(f, 0.16, 'triangle', 0.12, i * 0.1));
+const sonidoClic = () => pitido(520, 0.05, 'sine', 0.08);
+
+$('btnSonido').addEventListener('click', () => {
+  sonidoActivo = !sonidoActivo;
+  $('btnSonido').textContent = sonidoActivo ? '🔊' : '🔇';
+  if (sonidoActivo) iniciarAudio();
+});
+
+/* ============================================================
+   5. PREPARAR PARTIDA Y RONDAS
+   ============================================================ */
+function nuevaPartida() {
+  iniciarAudio();
+  const todos = mezclar(ELEMENTOS);
+  rondas = [];
+  for (let r = 0; r < N_RONDAS; r++) rondas.push(todos.slice(r * POR_RONDA, (r + 1) * POR_RONDA));
+  ronda = 0; puntos = 0; aciertos = 0; fallos = 0; fallosPor = {};
+  $('respuesta').value = '';
+  $('ideas').classList.add('oculto');
+  ['pantallaInicio', 'pantallaRonda', 'pantallaFinal'].forEach((id) => $(id).classList.add('oculto'));
+  empezarRonda();
+}
+
+function empezarRonda() {
+  unidos = new Set();
+  seleccion = null;
+  aciertosRonda = 0; fallosRonda = 0; puntosInicioRonda = puntos;
+  actualizarMarcador();
+
+  const elems = rondas[ronda];
+  const ordenImg = mezclar(elems);
+  const ordenNom = mezclar(elems);
+
+  // Columna 1: dibujos · Columna 3: nombres · En medio: hueco para las flechas
+  let html = '<svg class="flechas" id="flechas"><defs>' +
+    marcador('punta-ok', '#2fa84f') + marcador('punta-mal', '#e63946') + marcador('punta-temp', '#1e88e5') +
+    '</defs><g id="capaFlechas"></g></svg>';
+  ordenImg.forEach((e, i) => {
+    html += `<button class="tarjeta-img" data-id="${e.id}" style="grid-row:${i + 1}" aria-label="Dibujo ${i + 1}">${dibujo(e.id)}</button>`;
+  });
+  ordenNom.forEach((e, i) => {
+    html += `<button class="nombre" data-id="${e.id}" style="grid-row:${i + 1}"><span class="emo">${e.emoji}</span><span>${e.nombre}</span></button>`;
+  });
+  $('tablero').innerHTML = html;
+  conectarEventos();
+
+  mostrarMensaje('', `🔎 Ronda ${ronda + 1}: fíjate en la pieza <b>en color y con halo amarillo</b> de cada dibujo.`);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Punta de flecha para la capa SVG
+function marcador(id, color) {
+  return `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 Z" fill="${color}"/></marker>`;
+}
+
+function actualizarMarcador() {
+  $('hudRonda').textContent = `Ronda ${ronda + 1}/${N_RONDAS}`;
+  $('hudPuntos').textContent = puntos;
+  $('puntosRonda').innerHTML = rondas.map((_, i) =>
+    `<span class="${i < ronda ? 'hecha' : i === ronda ? 'actual' : ''}"></span>`).join('');
+}
+
+/* ============================================================
+   6. FLECHAS: se calculan sobre la posición real de las tarjetas
+   ============================================================ */
+function puntoDe(el, lado) {
+  const t = $('tablero').getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { x: (lado === 'der' ? r.right : r.left) - t.left, y: r.top + r.height / 2 - t.top };
+}
+
+function rutaFlecha(a, b) {
+  // Curva suave entre los dos puntos
+  const dx = Math.max(20, (b.x - a.x) * 0.5);
+  return `M${a.x} ${a.y} C${a.x + dx} ${a.y} ${b.x - dx} ${b.y} ${b.x} ${b.y}`;
+}
+
+const elImg = (id) => document.querySelector(`.tarjeta-img[data-id="${id}"]`);
+const elNom = (id) => document.querySelector(`.nombre[data-id="${id}"]`);
+
+// Redibuja todas las flechas correctas (por si cambia el tamaño de la pantalla)
+function redibujarFlechas() {
+  const capa = $('capaFlechas');
+  if (!capa) return;
+  capa.querySelectorAll('.flecha-ok').forEach((p) => p.remove());
+  unidos.forEach((id) => {
+    const a = puntoDe(elImg(id), 'der'), b = puntoDe(elNom(id), 'izq');
+    capa.insertAdjacentHTML('beforeend',
+      `<path class="flecha-ok" d="${rutaFlecha(a, b)}" fill="none" stroke="#2fa84f" stroke-width="5" stroke-linecap="round" marker-end="url(#punta-ok)"/>`);
+  });
+}
+
+function flechaFallida(idImg, idNom) {
+  const a = puntoDe(elImg(idImg), 'der'), b = puntoDe(elNom(idNom), 'izq');
+  const capa = $('capaFlechas');
+  capa.insertAdjacentHTML('beforeend',
+    `<path class="flecha-mal" d="${rutaFlecha(a, b)}" fill="none" stroke="#e63946" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 6" marker-end="url(#punta-mal)"/>`);
+  const p = capa.lastElementChild;
+  setTimeout(() => p.remove(), 950);
+}
+
+// Flecha azul que sigue al dedo o al ratón mientras se arrastra
+function flechaTemporal(desde, x, y) {
+  let p = $('flechaTemp');
+  if (!p) {
+    $('capaFlechas').insertAdjacentHTML('beforeend',
+      '<path id="flechaTemp" fill="none" stroke="#1e88e5" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 6" marker-end="url(#punta-temp)"/>');
+    p = $('flechaTemp');
+  }
+  const t = $('tablero').getBoundingClientRect();
+  p.setAttribute('d', rutaFlecha(desde, { x: x - t.left, y: y - t.top }));
+}
+function quitarFlechaTemporal() { const p = $('flechaTemp'); if (p) p.remove(); }
+
+/* ============================================================
+   7. INTERACCIÓN: arrastrar o tocar dibujo → nombre
+   ============================================================ */
+let arrastre = null;   // { id, desde, x0, y0, movido }
+
+function conectarEventos() {
+  document.querySelectorAll('.tarjeta-img').forEach((card) => {
+    // Inicio del arrastre (ratón o dedo)
+    card.addEventListener('pointerdown', (e) => {
+      if (card.classList.contains('hecho')) return;
+      iniciarAudio();
+      arrastre = { id: card.dataset.id, desde: puntoDe(card, 'der'), x0: e.clientX, y0: e.clientY, movido: false };
+      try { card.setPointerCapture(e.pointerId); } catch (err) { /* opcional */ }
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!arrastre) return;
+      if (!arrastre.movido && Math.hypot(e.clientX - arrastre.x0, e.clientY - arrastre.y0) > 8) {
+        arrastre.movido = true;
+        marcarSeleccion({ tipo: 'img', id: arrastre.id });
+      }
+      if (arrastre.movido) flechaTemporal(arrastre.desde, e.clientX, e.clientY);
+    });
+    card.addEventListener('pointerup', (e) => {
+      if (!arrastre) return;
+      const a = arrastre;
+      arrastre = null;
+      quitarFlechaTemporal();
+      if (a.movido) {
+        // ¿Se ha soltado encima de un nombre?
+        const destino = document.elementFromPoint(e.clientX, e.clientY);
+        const nom = destino && destino.closest('.nombre');
+        if (nom && !nom.classList.contains('hecho')) comprobar(a.id, nom.dataset.id);
+        else marcarSeleccion(null);
+      } else {
+        tocar('img', a.id);   // fue un toque, no un arrastre
+      }
+    });
+    card.addEventListener('pointercancel', () => { arrastre = null; quitarFlechaTemporal(); });
+    // Teclado (Intro / Espacio sobre el dibujo)
+    card.addEventListener('click', (e) => { if (e.detail === 0 && !card.classList.contains('hecho')) tocar('img', card.dataset.id); });
+  });
+
+  document.querySelectorAll('.nombre').forEach((b) => {
+    b.addEventListener('click', () => { if (!b.classList.contains('hecho')) tocar('nom', b.dataset.id); });
+  });
+}
+
+// Selección por toques: primero uno, luego el otro (en cualquier orden)
+function tocar(tipo, id) {
+  iniciarAudio();
+  if (seleccion && seleccion.tipo !== tipo) {
+    const idImg = tipo === 'img' ? id : seleccion.id;
+    const idNom = tipo === 'nom' ? id : seleccion.id;
+    comprobar(idImg, idNom);
+    return;
+  }
+  if (seleccion && seleccion.id === id) { marcarSeleccion(null); return; }
+  sonidoClic();
+  marcarSeleccion({ tipo, id });
+  mostrarMensaje('', tipo === 'img'
+    ? '👉 Ahora toca el <b>nombre</b> de esa pieza (o arrastra la flecha hasta él).'
+    : '👈 Ahora toca el <b>dibujo</b> que corresponde a ese nombre.');
+}
+
+function marcarSeleccion(sel) {
+  seleccion = sel;
+  document.querySelectorAll('.seleccionado').forEach((el) => el.classList.remove('seleccionado'));
+  if (sel) (sel.tipo === 'img' ? elImg(sel.id) : elNom(sel.id)).classList.add('seleccionado');
+}
+
+/* ============================================================
+   8. COMPROBAR UNA UNIÓN Y PUNTUAR
+   ============================================================ */
+function comprobar(idImg, idNom) {
+  marcarSeleccion(null);
+  const el = ELEMENTOS.find((e) => e.id === idImg);
+  if (idImg === idNom) {
+    // ✅ Acierto
+    unidos.add(idImg);
+    puntos += PUNTOS_ACIERTO; aciertos++; aciertosRonda++;
+    elImg(idImg).classList.add('hecho');
+    elNom(idNom).classList.add('hecho');
+    redibujarFlechas();
+    sonidoBien();
+    mostrarMensaje('ok', `✅ <b>+${PUNTOS_ACIERTO}</b> · ${el.emoji} <b>${el.nombre}</b>: ${el.funcion}`);
+    if (unidos.size === POR_RONDA) setTimeout(finRonda, 1400);
+  } else {
+    // ❌ Fallo
+    puntos = Math.max(0, puntos - PUNTOS_FALLO);
+    fallos++; fallosRonda++;
+    fallosPor[idImg] = (fallosPor[idImg] || 0) + 1;
+    flechaFallida(idImg, idNom);
+    [elImg(idImg), elNom(idNom)].forEach((x) => {
+      x.classList.remove('mal'); void x.offsetWidth; x.classList.add('mal');
+      setTimeout(() => x.classList.remove('mal'), 450);
+    });
+    sonidoMal();
+    if (navigator.vibrate) navigator.vibrate(90);
+    const nom = ELEMENTOS.find((e) => e.id === idNom);
+    mostrarMensaje('ko', `❌ <b>−${PUNTOS_FALLO}</b> · Esa pieza no es «${nom.nombre}». ¡Fíjate bien y vuelve a intentarlo!`);
+  }
+  actualizarMarcador();
+}
+
+function mostrarMensaje(tipo, html) {
+  const m = $('mensaje');
+  m.className = 'mensaje' + (tipo ? ' ' + tipo : '');
+  m.innerHTML = html;
+}
+
+/* ============================================================
+   9. FIN DE RONDA Y PANTALLA FINAL
+   ============================================================ */
+function finRonda() {
+  sonidoRonda();
+  const ganados = puntos - puntosInicioRonda;
+  if (ronda < N_RONDAS - 1) {
+    $('rondaTitulo').textContent = `¡Ronda ${ronda + 1} superada!`;
+    $('rondaTexto').innerHTML = `✅ ${aciertosRonda} aciertos · ❌ ${fallosRonda} fallos · ⭐ ${ganados >= 0 ? '+' : ''}${ganados} puntos<br>Llevas <b>${puntos}</b> puntos.`;
+    $('pantallaRonda').classList.remove('oculto');
+  } else {
+    mostrarFinal();
+  }
+}
+
+$('btnSiguiente').addEventListener('click', () => {
+  $('pantallaRonda').classList.add('oculto');
+  ronda++;
+  empezarRonda();
+});
+
+function mostrarFinal() {
+  const max = ELEMENTOS.length * PUNTOS_ACIERTO;
+  const pct = puntos / max;
+  const [medalla, titulo, texto] =
+    pct >= 0.9 ? ['🥇', '¡Experto/a en seguridad!', 'Conoces la motosierra al dedillo. Así da gusto trabajar en el monte. 🌲'] :
+    pct >= 0.7 ? ['🥈', '¡Muy bien!', 'Dominas casi todos los dispositivos. Repasa los que se te resistieron.'] :
+    pct >= 0.5 ? ['🥉', '¡Buen trabajo!', 'Vas por buen camino. Echa un ojo al repaso y vuelve a intentarlo.'] :
+                 ['🔁', '¡A repasar!', 'Revisa los elementos de abajo y juega otra vez: la seguridad se aprende practicando.'];
+  $('finMedalla').textContent = medalla;
+  $('finTitulo').textContent = titulo;
+  $('finTexto').textContent = texto;
+  $('finPuntos').textContent = puntos;
+  $('finAciertos').textContent = aciertos;
+  $('finFallos').textContent = fallos;
+
+  // Elementos fallados, con su dibujo y su función
+  const fallados = ELEMENTOS.filter((e) => fallosPor[e.id]).sort((a, b) => fallosPor[b.id] - fallosPor[a.id]);
+  if (fallados.length) {
+    $('bloqueRepaso').classList.remove('oculto');
+    $('listaRepaso').innerHTML = fallados.map((e) =>
+      `<div>${dibujo(e.id)}<span>${e.emoji} <b>${e.nombre}</b> (${fallosPor[e.id]} ${fallosPor[e.id] === 1 ? 'fallo' : 'fallos'})<br>${e.funcion}</span></div>`).join('');
+  } else {
+    $('bloqueRepaso').classList.add('oculto');
+  }
+
+  $('pantallaFinal').classList.remove('oculto');
+  $('pantallaFinal').scrollTop = 0;
+  if (pct >= 0.7) confeti();
+}
+
+// Lluvia de emojis para celebrar
+function confeti() {
+  const emojis = ['🌲', '🪵', '⭐', '🎉', '🦺', '🍃'];
+  for (let i = 0; i < 28; i++) {
+    const s = document.createElement('span');
+    s.className = 'confeti';
+    s.textContent = emojis[i % emojis.length];
+    s.style.left = Math.random() * 92 + 'vw';
+    s.style.animationDuration = 2.5 + Math.random() * 2 + 's';
+    s.style.animationDelay = Math.random() * 0.8 + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5500);
+  }
+}
+
+$('btnIdeas').addEventListener('click', () => $('ideas').classList.toggle('oculto'));
+$('btnOtraVez').addEventListener('click', nuevaPartida);
+$('btnEmpezar').addEventListener('click', nuevaPartida);
+
+/* ============================================================
+   10. ARRANQUE
+   ============================================================ */
+document.querySelector('#defsGlobales defs').innerHTML = DEFS_GLOBALES;
+$('portada').innerHTML = dibujo(null);
+window.addEventListener('resize', redibujarFlechas);
+</script>
+</body>
+</html>
