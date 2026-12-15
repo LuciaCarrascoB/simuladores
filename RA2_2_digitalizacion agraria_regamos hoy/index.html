@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Regamos hoy? · Simulador de riego · UT2</title>
+<style>
+:root{
+  --pri:#2E7D32;--pri-t:#E8F5E9;--pri-b:#A5D6A7;
+  --azul:#1565C0;--azul-t:#E3F2FD;--azul-b:#90CAF9;
+  --nar:#E65100;--nar-t:#FFF3E0;--nar-b:#FFCC80;
+  --ama:#F9A825;--ama-t:#FFF8E1;--ama-b:#FFE082;
+  --rojo:#C62828;--rojo-t:#FFEBEE;
+  --txt:#212121;--gris:#5F6368;--borde:#DADCE0;--bg:#fff;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--txt);font-family:Arial,Helvetica,sans-serif}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{padding:12px 16px 8px;border-bottom:1px solid var(--borde);flex-shrink:0}
+header h1{margin:0;font-size:22px;color:var(--pri)}
+header .sub{margin:3px 0 0;color:var(--gris);font-size:14px}
+nav.tabs{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--borde);flex-shrink:0}
+nav.tabs button{flex:0 0 auto;border:1.5px solid var(--borde);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;color:var(--txt);font-family:inherit}
+nav.tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:bold}
+nav.tabs button.hecho:not(.on){border-color:var(--pri);color:var(--pri)}
+#scroller{flex:1;overflow-y:auto;padding:16px}
+section{display:none;max-width:1100px;margin:0 auto}
+section.on{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:860px){.grid,.grid3{grid-template-columns:1fr}}
+.card{border:1.5px solid var(--borde);border-radius:14px;padding:14px 16px;background:#fff}
+.card.v{background:var(--pri-t);border-color:var(--pri-b)}
+.card.a{background:var(--azul-t);border-color:var(--azul-b)}
+.card.n{background:var(--nar-t);border-color:var(--nar-b)}
+.card.y{background:var(--ama-t);border-color:var(--ama-b)}
+h2{font-size:21px;margin:4px 0 12px;color:var(--pri)}
+h3{font-size:17px;margin:0 0 8px}
+p,li{font-size:16px;line-height:1.45}
+p{margin:6px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+.que{display:flex;gap:12px;align-items:flex-start;background:var(--azul-t);border:1.5px solid var(--azul-b);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.que .tit{font-weight:bold;color:var(--azul);font-size:16px;margin-bottom:4px}
+.que ol{margin:0}
+.ico{font-size:26px;line-height:1}
+.formula{font-size:19px;font-weight:bold;text-align:center;padding:10px;border-radius:10px;background:#fff;border:2px dashed var(--pri);margin:8px 0}
+.mini{display:flex;gap:10px;flex-wrap:wrap}
+.mini>div{flex:1 1 160px;background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:10px}
+.btn{background:var(--pri);color:#fff;border:none;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:bold;cursor:pointer;font-family:inherit}
+.btn.sec{background:#fff;color:var(--pri);border:2px solid var(--pri)}
+.btn.peq{padding:8px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.sig{display:flex;justify-content:flex-end;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+label{font-weight:bold;font-size:15px;display:block;margin:10px 0 4px}
+input,select,textarea{font-size:17px;padding:9px 10px;border:1.5px solid var(--borde);border-radius:8px;width:100%;font-family:inherit;background:#fff;color:var(--txt)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-color:var(--azul)}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.fila{grid-template-columns:1fr}}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.opt{border:2px solid var(--borde);background:#fff;border-radius:12px;padding:12px 14px;font-size:16px;cursor:pointer;flex:1 1 150px;text-align:center;font-family:inherit;color:var(--txt)}
+.opt.on{border-color:var(--pri);background:var(--pri-t);font-weight:bold}
+.opt.ok{border-color:var(--pri);background:var(--pri-t)}
+.opt.mal{border-color:var(--rojo);background:var(--rojo-t)}
+.dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.dia{border:1.5px solid var(--borde);border-radius:12px;padding:10px;background:#fff;cursor:pointer;text-align:left;font-size:14.5px;font-family:inherit;color:var(--txt)}
+.dia b{display:block;font-size:15.5px;margin-bottom:3px}
+.dia:hover{border-color:var(--pri)}
+.semaforo{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;font-size:22px;font-weight:bold;margin:8px 0}
+.semaforo .luz{width:46px;height:46px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px}
+.s-verde{background:var(--pri-t);border:2px solid var(--pri)} .s-verde .luz{background:var(--pri)}
+.s-ama{background:var(--ama-t);border:2px solid var(--ama)} .s-ama .luz{background:var(--ama)}
+.s-azul{background:var(--azul-t);border:2px solid var(--azul)} .s-azul .luz{background:var(--azul)}
+.calc{background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:10px 14px}
+.calc .l{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px dashed var(--borde);font-size:16px}
+.calc .l:last-child{border-bottom:none}
+.calc .n{min-width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px;flex-shrink:0}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--borde);padding:7px 9px;font-size:15px;text-align:left}
+th{background:var(--pri-t)}
+.scroll{overflow-x:auto}
+.aviso{font-size:14.5px;color:var(--gris)}
+.err{color:var(--rojo);font-weight:bold;font-size:15px;min-height:20px;margin-top:6px}
+.ok-t{color:var(--pri);font-weight:bold}
+.mal-t{color:var(--rojo);font-weight:bold}
+.ruta{display:flex;flex-direction:column;gap:8px}
+.ruta .r{display:flex;gap:12px;align-items:center;background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:10px 12px}
+.ruta .t{min-width:62px;font-weight:bold;color:var(--azul);font-size:15px}
+.ciclo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
+.ciclo span.c{background:#fff;border:1.5px solid var(--borde);border-radius:999px;padding:6px 10px}
+.ciclo span.f{color:var(--gris)}
+pre.orden{white-space:pre-wrap;background:#fff;border:2px solid var(--pri);border-radius:12px;padding:14px;font-size:15.5px;line-height:1.5;font-family:Arial,Helvetica,sans-serif;margin:8px 0}
+.puntos{font-size:18px;font-weight:bold;color:var(--azul)}
+.quiz .q{margin:12px 0}
+.quiz .fb{font-size:15px;margin-top:4px;min-height:20px}
+.tarjeta{border:2px solid var(--azul-b);background:var(--azul-t);border-radius:14px;padding:14px;font-size:17px}
+.tarjeta .dato{font-size:22px;font-weight:bold}
+footer{font-size:12.5px;color:var(--gris);margin:26px auto 8px;max-width:1100px;line-height:1.5;border-top:1px solid var(--borde);padding-top:10px}
+footer a{color:var(--azul)}
+a{color:var(--azul)}
+@media (max-width:600px),(max-height:560px){header .sub{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>💧 ¿Regamos hoy?</h1>
+  <p class="sub">Simulador de riego con datos reales · UT2 Digitalización · CFGM Producción Agroecológica · CIFEA de Jumilla</p>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-t="aprende" class="on">1 · Aprende</button>
+  <button data-t="mision">2 · Misión</button>
+  <button data-t="datos">3 · Datos</button>
+  <button data-t="decide">4 · Decide</button>
+  <button data-t="comprueba">5 · Comprueba</button>
+  <button data-t="orden">6 · Orden de trabajo</button>
+  <button data-t="entrega">7 · Entrega</button>
+  <button data-t="retos">★ Retos</button>
+</nav>
+<main id="scroller">
+
+<!-- 1 APRENDE -->
+<section id="aprende" class="on">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (5 minutos)</div>
+    <ol><li>Lee las 4 tarjetas. Son cortas.</li><li>Mira el ejemplo resuelto.</li><li>Responde las 3 preguntas de abajo. Si aciertas, pasa a la Misión.</li></ol>
+  </div></div>
+  <h2>Guía rápida: ¿cuánta agua necesita mi cultivo?</h2>
+  <div class="grid">
+    <div class="card v">
+      <h3>1. ¿Por dónde se va el agua?</h3>
+      <div class="mini">
+        <div>☀️ <b>Evaporación</b><br>El agua del suelo se va al aire con el sol y el viento.</div>
+        <div>🌱 <b>Transpiración</b><br>La planta pierde agua por las hojas, como si sudara.</div>
+      </div>
+      <p style="margin-top:10px">Las dos juntas se llaman <b>evapotranspiración (ET)</b>. Es el agua que hay que reponer al regar.</p>
+    </div>
+    <div class="card a">
+      <h3>2. La ETo: el dato de la estación</h3>
+      <p>La estación meteorológica del SIAM mide <b>sol, temperatura, humedad y viento</b>. Con eso calcula cuánta agua perdería en un día un césped bien regado.</p>
+      <p>Ese dato es la <b>ETo</b> (la «o» es de referencia). Se da en milímetros:</p>
+      <div class="formula">1 mm = 1 litro por m²</div>
+    </div>
+    <div class="card y">
+      <h3>3. El Kc: cada cultivo bebe distinto</h3>
+      <p>El <b>Kc</b> (coeficiente de cultivo) dice si tu cultivo bebe más o menos que el césped.</p>
+      <div class="scroll"><table id="tablaKc"></table></div>
+      <p class="aviso">Valores orientativos de la FAO para el cultivo en pleno desarrollo.</p>
+    </div>
+    <div class="card v">
+      <h3>4. La cuenta en 3 pasos</h3>
+      <div class="formula">① ETc = ETo × Kc</div>
+      <p class="aviso" style="text-align:center;margin-top:-2px">Agua que pierde TU cultivo (mm)</p>
+      <div class="formula">② Necesidad = ETc − lluvia útil</div>
+      <div class="formula">③ Litros = Necesidad × m²</div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card">
+      <h3>✏️ Ejemplo resuelto</h3>
+      <p>Un día de julio en Jumilla. ETo = <b>6 mm</b>. Bancal de <b>tomate</b> (Kc 1,15) de <b>10 m²</b>. No ha llovido.</p>
+      <div class="calc">
+        <div class="l"><span class="n">1</span><span>ETc = 6 × 1,15 = <b>6,9 mm</b></span></div>
+        <div class="l"><span class="n">2</span><span>Necesidad = 6,9 − 0 = <b>6,9 litros por m²</b></span></div>
+        <div class="l"><span class="n">3</span><span>Litros = 6,9 × 10 = <b>69 litros</b> para el bancal</span></div>
+      </div>
+    </div>
+    <div class="card n">
+      <h3>⚠️ Ojo: reglas de clase</h3>
+      <ul>
+        <li>Lluvia de <b>menos de 2 mm</b>: casi no llega a la raíz. <b>No la cuentes.</b></li>
+        <li>Si la necesidad sale <b>0 o menos</b>: hoy <b>no riegues</b>.</li>
+        <li>Toca siempre la tierra con la mano: <b>los datos pueden fallar</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card quiz" style="margin-top:14px">
+    <h3>🎯 ¿Lo has pillado? (3 preguntas)</h3>
+    <div id="quiz"></div>
+    <p id="quizRes" class="puntos"></p>
+  </div>
+  <div class="sig"><button class="btn" data-ir="mision">Siguiente: tu misión →</button></div>
+</section>
+
+<!-- 2 MISION -->
+<section id="mision">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (2 minutos)</div>
+    <ol><li>Lee tu misión.</li><li>Escribe tu nombre y elige el cultivo y el tamaño del bancal.</li><li>Mira la ruta de la sesión y pulsa «Siguiente».</li></ol>
+  </div></div>
+  <h2>Tu misión</h2>
+  <div class="grid">
+    <div class="card v">
+      <h3>🧑‍🌾 Eres técnico/a de una huerta ecológica en Jumilla</h3>
+      <p>Cada mañana decides <b>si se riega y cuánta agua se da</b>. Hoy te toca a ti.</p>
+      <p>Regar de más gasta agua y lava los nutrientes. Regar de menos estresa a la planta. Tienes que acertar <b>con datos</b>.</p>
+      <label for="nombre">Tu nombre</label>
+      <input id="nombre" placeholder="Nombre y apellido">
+      <div class="fila">
+        <div><label for="cultivo">Cultivo del bancal</label><select id="cultivo"></select></div>
+        <div><label for="m2">Superficie del bancal (m²)</label><input id="m2" type="number" min="1" step="1" value="10" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🗺️ Ruta de la sesión</h3>
+      <div class="ruta">
+        <div class="r"><span class="t">5 min</span><span><b>1 · Aprende:</b> guía rápida y 3 preguntas.</span></div>
+        <div class="r"><span class="t">2 min</span><span><b>2 · Misión:</b> tu papel, tu cultivo y tu bancal.</span></div>
+        <div class="r"><span class="t">15 min</span><span><b>3 · Datos:</b> busca en la web del SIAM los datos de ayer.</span></div>
+        <div class="r"><span class="t">10 min</span><span><b>4 · Decide:</b> primero decides tú, sin ayuda.</span></div>
+        <div class="r"><span class="t">5 min</span><span><b>5 · Comprueba:</b> el simulador calcula y te corrige.</span></div>
+        <div class="r"><span class="t">5 min</span><span><b>6 · Orden de trabajo:</b> lo que hay que hacer en la finca.</span></div>
+        <div class="r"><span class="t">10 min</span><span><b>7 · Entrega:</b> 5 preguntas cortas y lo pegas en Classroom.</span></div>
+        <div class="r"><span class="t">Extra</span><span><b>★ Retos:</b> 6 días para decidir lo más rápido posible.</span></div>
+      </div>
+      <h3 style="margin-top:14px">🔁 Lo que vas a hacer es el círculo de la 4.0</h3>
+      <div class="ciclo">
+        <span class="c">📡 Medir: la estación</span><span class="f">→</span>
+        <span class="c">📶 Enviar: la web del SIAM</span><span class="f">→</span>
+        <span class="c">🖥️ Analizar: el simulador</span><span class="f">→</span>
+        <span class="c">🧠 Decidir: tú</span><span class="f">→</span>
+        <span class="c">🚿 Actuar: la orden de riego</span>
+      </div>
+    </div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="aprende">← Aprende</button><button class="btn" data-ir="datos">Siguiente: busca los datos →</button></div>
+</section>
+
+<!-- 3 DATOS -->
+<section id="datos">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (15 minutos)</div>
+    <ol><li>Abre la web del SIAM en otra pestaña y sigue los pasos.</li><li>Copia aquí la ETo y la lluvia de ayer.</li><li>Si la web no carga, elige un día de ejemplo.</li></ol>
+  </div></div>
+  <h2>Busca los datos reales</h2>
+  <div class="grid">
+    <div class="card a">
+      <h3>📡 En la web del SIAM (IMIDA)</h3>
+      <ol>
+        <li>Entra en <a href="http://siam.imida.es" target="_blank" rel="noopener">siam.imida.es</a> (se abre en otra pestaña).</li>
+        <li>Busca la consulta de <b>datos de las estaciones</b>.</li>
+        <li>Elige la estación <b>más cercana a Jumilla</b>.</li>
+        <li>Abre los <b>datos diarios</b> y busca el día de <b>ayer</b>.</li>
+        <li>Apunta la <b>ETo</b> (mm) y la <b>precipitación</b> o lluvia (mm).</li>
+      </ol>
+      <p class="aviso">Pista: la ETo suele estar en la última columna. En invierno es pequeña (1-2 mm) y en verano grande (6-7 mm).</p>
+    </div>
+    <div class="card">
+      <h3>✍️ Tus datos</h3>
+      <div class="fila">
+        <div><label for="estacion">Estación</label><input id="estacion" placeholder="Nombre de la estación"></div>
+        <div><label for="fecha">Fecha del dato</label><input id="fecha" type="date"></div>
+      </div>
+      <div class="fila">
+        <div><label for="eto">ETo (mm)</label><input id="eto" type="number" min="0" max="15" step="0.1" inputmode="decimal" placeholder="Ej.: 1,8"></div>
+        <div><label for="lluvia">Lluvia (mm)</label><input id="lluvia" type="number" min="0" max="200" step="0.1" inputmode="decimal" placeholder="Ej.: 0"></div>
+      </div>
+      <p id="origen" class="aviso"></p>
+      <div id="errDatos" class="err"></div>
+    </div>
+  </div>
+  <div class="card y" style="margin-top:14px">
+    <h3>🛟 ¿La web no carga? Elige un día de ejemplo</h3>
+    <p class="aviso">Son días típicos de la zona, no medidas de una estación concreta.</p>
+    <div class="dias" id="diasEj"></div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="mision">← Misión</button><button class="btn" id="aDecidir">Siguiente: decide →</button></div>
+</section>
+
+<!-- 4 DECIDE -->
+<section id="decide">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (10 minutos)</div>
+    <ol><li>Mira tus datos.</li><li><b>Decide tú primero</b>: ¿riegas o no? Puedes usar papel y calculadora.</li><li>Si te atreves, calcula los litros para el bancal.</li><li>Pulsa «Comprobar».</li></ol>
+  </div></div>
+  <h2>Decide tú primero</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>📋 Tus datos</h3>
+      <div id="resumen"></div>
+    </div>
+    <div class="card v">
+      <h3>🧠 ¿Qué haces hoy?</h3>
+      <div class="opts" id="optsDec">
+        <button class="opt" data-v="0">🚫 No riego hoy</button>
+        <button class="opt" data-v="1">💧 Riego corto</button>
+        <button class="opt" data-v="2">💧💧 Riego hoy</button>
+      </div>
+      <p class="aviso">Riego corto = menos de 2 litros por m². Riego = más de 2 litros por m².</p>
+      <label for="litrosAl">¿Cuántos litros darías al bancal? (opcional)</label>
+      <input id="litrosAl" type="number" min="0" step="1" inputmode="decimal" placeholder="Tu estimación">
+      <div id="errDec" class="err"></div>
+    </div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="datos">← Datos</button><button class="btn" id="comprobar">Comprobar ✔</button></div>
+</section>
+
+<!-- 5 COMPRUEBA -->
+<section id="comprueba">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (5 minutos)</div>
+    <ol><li>Mira el semáforo: es lo que dice el cálculo.</li><li>Sigue el cálculo paso a paso con tus números.</li><li>Compara con tu decisión. Si fallaste, lee la pista.</li></ol>
+  </div></div>
+  <h2>Comprueba tu decisión</h2>
+  <div id="resultado"><p>Primero decide en la pestaña <b>4 · Decide</b> y pulsa «Comprobar».</p></div>
+  <div class="sig"><button class="btn sec" data-ir="decide">← Decide</button><button class="btn" data-ir="orden">Siguiente: orden de trabajo →</button></div>
+</section>
+
+<!-- 5 ORDEN -->
+<section id="orden">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (5 minutos)</div>
+    <ol><li>Revisa la orden de trabajo que se ha creado con tus datos.</li><li>Si quieres, haz el reto del goteo y añade un comentario.</li><li>Pasa a la Entrega: la orden se añade sola.</li></ol>
+  </div></div>
+  <h2>Orden de trabajo</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>⏱️ Reto extra: ¿cuántos minutos de goteo?</h3>
+      <div class="fila">
+        <div><label for="goteros">Número de goteros del bancal</label><input id="goteros" type="number" min="0" step="1" placeholder="Ej.: 20"></div>
+        <div><label for="caudal">Caudal de cada gotero (L/h)</label><input id="caudal" type="number" min="0" step="0.1" placeholder="Ej.: 2"></div>
+      </div>
+      <p class="aviso">Minutos = litros ÷ (goteros × caudal) × 60</p>
+      <p id="minutos" class="puntos"></p>
+      <label for="coment">Comentario (opcional)</label>
+      <textarea id="coment" rows="2" placeholder="Ej.: la tierra estaba húmeda al tocarla"></textarea>
+    </div>
+    <div class="card v">
+      <h3>📝 Tu orden</h3>
+      <pre class="orden" id="textoOrden">Primero completa los datos y la decisión.</pre>
+    </div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="comprueba">← Comprueba</button><button class="btn" data-ir="entrega">Siguiente: entrega →</button></div>
+</section>
+
+<!-- 7 ENTREGA -->
+<section id="entrega">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (10 minutos)</div>
+    <ol><li>Responde las preguntas cortas.</li><li>Pulsa «Generar mi entrega».</li><li>Pulsa «Copiar» y pégalo en la tarea de Classroom. Si no se copia, pulsa «Descargar».</li></ol>
+  </div></div>
+  <h2>Entrega final</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="fila">
+        <div><label for="eNombre">Nombre</label><input id="eNombre" placeholder="Nombre y apellido"></div>
+        <div><label for="eGrupo">Grupo</label><input id="eGrupo" placeholder="Ej.: 1.º PA"></div>
+      </div>
+      <label>1. ¿Quién hace cada paso del círculo 4.0?</label>
+      <div class="calc" id="circuloQ"></div>
+      <label for="eP2">2. ¿Coincidió tu decisión con el cálculo? ¿Por qué?</label>
+      <textarea id="eP2" rows="2" placeholder="Una o dos frases"></textarea>
+      <div class="fila">
+        <div><label for="eP3">3. Una ventaja para la FINCA</label><input id="eP3" placeholder="Ej.: gasta menos agua"></div>
+        <div><label for="eP4">4. Una ventaja para el CLIENTE</label><input id="eP4" placeholder="Ej.: …"></div>
+      </div>
+      <label>5. ¿Cómo de seguro/a te sientes decidiendo un riego con datos?</label>
+      <div class="opts" id="eAuto">
+        <button class="opt" data-v="1">😟 Nada</button><button class="opt" data-v="2">😐 Poco</button><button class="opt" data-v="3">🙂 Bastante</button><button class="opt" data-v="4">😎 Mucho</button>
+      </div>
+      <div id="errEnt" class="err"></div>
+      <div class="sig" style="justify-content:flex-start"><button class="btn" id="generar">Generar mi entrega</button></div>
+    </div>
+    <div class="card v">
+      <h3>📦 Tu entrega</h3>
+      <pre class="orden" id="textoEntrega">Responde y pulsa «Generar mi entrega».</pre>
+      <div class="sig" style="justify-content:flex-start"><button class="btn" id="copiar">📋 Copiar</button><button class="btn sec" id="descargar">⬇️ Descargar</button><span id="copiado" class="ok-t" style="align-self:center"></span></div>
+    </div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="orden">← Orden de trabajo</button><button class="btn" data-ir="retos">¿Has terminado? Retos ★</button></div>
+</section>
+
+<!-- 6 RETOS -->
+<section id="retos">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (extra)</div>
+    <ol><li>Te salen 6 días distintos, uno detrás de otro.</li><li>Elige rápido: no riego, riego corto o riego.</li><li>Intenta sacar 6 de 6.</li></ol>
+  </div></div>
+  <h2>Retos: 6 días, 6 decisiones</h2>
+  <div class="card" id="retoBox"></div>
+  <div class="sig"><button class="btn sec" data-ir="entrega">← Entrega</button></div>
+</section>
+
+<footer>
+  Simulador didáctico y orientativo. En una finca real el riego depende también del suelo, de la fase del cultivo y del sistema de riego. Toca siempre la tierra antes de decidir.<br>
+  Fuentes: datos agrometeorológicos del SIAM-IMIDA (<a href="http://siam.imida.es" target="_blank" rel="noopener">siam.imida.es</a>). Coeficientes de cultivo orientativos: FAO, Estudio Riego y Drenaje n.º 56 (Allen y otros, 1998). Los días de ejemplo son valores típicos de la zona, no medidas reales.
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var KC=[
+  {id:'lechuga',n:'Lechuga',kc:1.00},
+  {id:'tomate',n:'Tomate',kc:1.15},
+  {id:'pimiento',n:'Pimiento',kc:1.05},
+  {id:'melon',n:'Melón',kc:1.05},
+  {id:'almendro',n:'Almendro',kc:0.90},
+  {id:'vina',n:'Viña (vino)',kc:0.70},
+  {id:'olivo',n:'Olivo',kc:0.70}
+];
+var DIAS=[
+  {n:'Julio, día de calor',eto:7.2,ll:0},
+  {n:'Abril, primavera suave',eto:3.8,ll:0},
+  {n:'Octubre, día de tormenta',eto:2.0,ll:12},
+  {n:'Enero, día frío',eto:1.0,ll:0},
+  {n:'Noviembre, llovizna',eto:1.5,ll:1.2},
+  {n:'Mayo, viento seco',eto:5.5,ll:0}
+];
+var NIV=[
+  {t:'No riegues hoy',cl:'s-verde',ic:'🚫'},
+  {t:'Riego corto',cl:'s-ama',ic:'💧'},
+  {t:'Riega hoy',cl:'s-azul',ic:'💧💧'}
+];
+var st={dec:null,comprobado:false,ejemplo:null,puntos:0,quiz:{}};
+var $=function(id){return document.getElementById(id)};
+var fmt=function(x,d){if(d===undefined)d=1;return Number(x).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:d})};
+var kcf=function(x){return Number(x).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})};
+var num=function(v){if(v===null||v===undefined)return NaN;v=String(v).replace(',','.').trim();if(v==='')return NaN;return Number(v)};
+
+// --- pestañas
+var tabs=document.querySelectorAll('#tabs button');
+function ir(t){
+  tabs.forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
+  document.querySelectorAll('main section').forEach(function(s){s.classList.toggle('on',s.id===t)});
+  $('scroller').scrollTop=0;
+  if(t==='decide')pintaResumen();
+  if(t==='orden')pintaOrden();
+  if(t==='entrega'){pintaOrden();if(!$('eNombre').value)$('eNombre').value=$('nombre').value;}
+  if(t==='retos'&&!reto.lista)nuevaRonda();
+}
+tabs.forEach(function(b){b.addEventListener('click',function(){ir(b.dataset.t)})});
+document.querySelectorAll('[data-ir]').forEach(function(b){b.addEventListener('click',function(){ir(b.dataset.ir)})});
+function marcaHecho(t){tabs.forEach(function(b){if(b.dataset.t===t)b.classList.add('hecho')})}
+
+// --- tabla Kc y selector
+var tk='<tr><th>Cultivo</th><th>Kc</th></tr>';
+KC.forEach(function(c){tk+='<tr><td>'+c.n+'</td><td>'+kcf(c.kc)+'</td></tr>'});
+$('tablaKc').innerHTML=tk;
+KC.forEach(function(c){var o=document.createElement('option');o.value=c.id;o.textContent=c.n+' (Kc '+kcf(c.kc)+')';$('cultivo').appendChild(o)});
+$('cultivo').value='tomate';
+
+// --- quiz
+var QUIZ=[
+  {q:'1 mm de ETo equivale a…',o:['1 litro por m²','1 litro por planta','10 litros por m²'],c:0,e:'1 mm de agua sobre 1 m² son 1 litro.'},
+  {q:'Si el Kc de un cultivo es 1,15…',o:['Bebe menos que el césped','Bebe más que el césped','No necesita agua'],c:1,e:'Kc mayor que 1: pierde más agua que el césped de referencia.'},
+  {q:'Ayer cayeron 1,5 mm de lluvia. ¿La cuentas?',o:['Sí, toda','No, es menos de 2 mm','Solo la mitad'],c:1,e:'Regla de clase: menos de 2 mm casi no llega a la raíz.'}
+];
+var qh='';
+QUIZ.forEach(function(q,i){
+  qh+='<div class="q"><p><b>'+(i+1)+'. '+q.q+'</b></p><div class="opts">';
+  q.o.forEach(function(o,j){qh+='<button class="opt" data-q="'+i+'" data-o="'+j+'">'+o+'</button>'});
+  qh+='</div><div class="fb" id="fb'+i+'"></div></div>';
+});
+$('quiz').innerHTML=qh;
+document.querySelectorAll('#quiz .opt').forEach(function(b){b.addEventListener('click',function(){
+  var i=+b.dataset.q,j=+b.dataset.o,q=QUIZ[i];
+  document.querySelectorAll('#quiz .opt[data-q="'+i+'"]').forEach(function(x){x.classList.remove('ok','mal');if(+x.dataset.o===q.c&&j===q.c)x.classList.add('ok')});
+  if(j===q.c){b.classList.add('ok');$('fb'+i).innerHTML='<span class="ok-t">¡Correcto!</span> '+q.e;}
+  else{b.classList.add('mal');$('fb'+i).innerHTML='<span class="mal-t">Casi.</span> Vuelve a intentarlo.';}
+  st.quiz[i]=(j===q.c);
+  var ok=0;for(var k=0;k<QUIZ.length;k++)if(st.quiz[k])ok++;
+  $('quizRes').textContent='Aciertos: '+ok+' de '+QUIZ.length+(ok===QUIZ.length?' · ¡Listo para la misión! 🎉':'');
+  if(ok===QUIZ.length)marcaHecho('aprende');
+})});
+
+// --- días de ejemplo
+var dh='';
+DIAS.forEach(function(d,i){dh+='<button class="dia" data-d="'+i+'"><b>'+d.n+'</b>ETo '+fmt(d.eto)+' mm · Lluvia '+fmt(d.ll)+' mm</button>'});
+$('diasEj').innerHTML=dh;
+document.querySelectorAll('.dia').forEach(function(b){b.addEventListener('click',function(){
+  var d=DIAS[+b.dataset.d];
+  $('eto').value=d.eto;$('lluvia').value=d.ll;$('estacion').value='Día de ejemplo';
+  st.ejemplo=d.n;
+  $('origen').innerHTML='Usando el día de ejemplo: <b>'+d.n+'</b>.';
+  $('errDatos').textContent='';
+  resetDecision();
+})});
+['eto','lluvia','estacion'].forEach(function(id){$(id).addEventListener('input',function(){
+  if(id!=='estacion'||$('estacion').value!=='Día de ejemplo'){if(st.ejemplo&&id!=='estacion'){st.ejemplo=null;$('origen').textContent='Datos escritos por ti.';}}
+  resetDecision();
+})});
+['cultivo','m2'].forEach(function(id){$(id).addEventListener('input',resetDecision)});
+try{var hoy=new Date();hoy.setDate(hoy.getDate()-1);$('fecha').value=hoy.toISOString().slice(0,10);}catch(e){}
+
+function datosOK(){
+  var eto=num($('eto').value),ll=num($('lluvia').value),m2=num($('m2').value);
+  if(isNaN(eto))return 'Falta la ETo.';
+  if(eto<0||eto>15)return 'La ETo debe estar entre 0 y 15 mm. Revisa el dato.';
+  if(isNaN(ll))return 'Falta la lluvia (si no llovió, escribe 0).';
+  if(ll<0||ll>200)return 'La lluvia debe estar entre 0 y 200 mm.';
+  if(isNaN(m2)||m2<=0)return 'Escribe la superficie del bancal en la pestaña Misión.';
+  return '';
+}
+$('aDecidir').addEventListener('click',function(){
+  var e=datosOK();$('errDatos').textContent=e;
+  if(!e){marcaHecho('datos');marcaHecho('mision');ir('decide');}
+});
+
+// --- modelo
+function calcula(eto,ll,kc,m2){
+  var etc=eto*kc;
+  var util=ll<2?0:ll;
+  var nec=Math.max(0,etc-util);
+  var bruto=etc-util;
+  var nivel=nec<=0?0:(nec<=2?1:2);
+  return {etc:etc,util:util,nec:nec,bruto:bruto,litros:nec*m2,nivel:nivel};
+}
+function cultivoSel(){var id=$('cultivo').value;for(var i=0;i<KC.length;i++)if(KC[i].id===id)return KC[i];return KC[0]}
+
+function pintaResumen(){
+  var e=datosOK();
+  if(e){$('resumen').innerHTML='<p class="err">'+e+'</p><p>Vuelve a la pestaña <b>Datos</b>.</p>';return;}
+  var c=cultivoSel();
+  $('resumen').innerHTML='<div class="calc">'+
+    '<div class="l">📍 Estación: <b>'+esc($('estacion').value||'—')+'</b></div>'+
+    '<div class="l">☀️ ETo de ayer: <b>'+fmt(num($('eto').value))+' mm</b></div>'+
+    '<div class="l">🌧️ Lluvia de ayer: <b>'+fmt(num($('lluvia').value))+' mm</b></div>'+
+    '<div class="l">🌱 Cultivo: <b>'+c.n+'</b> (Kc '+kcf(c.kc)+')</div>'+
+    '<div class="l">📐 Bancal: <b>'+fmt(num($('m2').value))+' m²</b></div></div>';
+}
+function resetDecision(){st.comprobado=false;$('resultado').innerHTML='<p>Primero decide en la pestaña <b>4 · Decide</b> y pulsa «Comprobar».</p>';}
+document.querySelectorAll('#optsDec .opt').forEach(function(b){b.addEventListener('click',function(){
+  document.querySelectorAll('#optsDec .opt').forEach(function(x){x.classList.remove('on')});
+  b.classList.add('on');st.dec=+b.dataset.v;$('errDec').textContent='';resetDecision();
+})});
+$('litrosAl').addEventListener('input',resetDecision);
+$('comprobar').addEventListener('click',function(){
+  var e=datosOK();if(e){$('errDec').textContent=e;return;}
+  if(st.dec===null){$('errDec').textContent='Primero elige qué haces hoy.';return;}
+  var c=cultivoSel(),eto=num($('eto').value),ll=num($('lluvia').value),m2=num($('m2').value);
+  var r=calcula(eto,ll,c.kc,m2),n=NIV[r.nivel];
+  var acierto=st.dec===r.nivel;
+  var la=num($('litrosAl').value),pl=0,txtL='';
+  if(!isNaN(la)){
+    var ref=r.litros;
+    var okL=(ref===0)?(la===0):(Math.abs(la-ref)<=0.2*ref);
+    if(okL){pl=1;txtL='<span class="ok-t">✔ Tu estimación de litros ('+fmt(la,0)+' L) es buena.</span>';}
+    else txtL='<span class="mal-t">✘ Estimaste '+fmt(la,0)+' L y salen '+fmt(ref,0)+' L.</span>';
+  }
+  var pts=(acierto?2:0)+pl;
+  st.puntos=pts;st.comprobado=true;st.res=r;st.cult=c;
+  var h='<div class="semaforo '+n.cl+'"><span class="luz">'+n.ic.slice(0,2)+'</span><span>'+n.t+(r.nivel>0?': '+fmt(r.litros,0)+' litros para el bancal':'')+'</span></div>';
+  h+='<div class="grid"><div class="card"><h3>🧮 El cálculo con tus datos</h3><div class="calc">';
+  h+='<div class="l"><span class="n">1</span><span>ETc = '+fmt(eto)+' × '+kcf(c.kc)+' = <b>'+fmt(r.etc,2)+' mm</b></span></div>';
+  h+='<div class="l"><span class="n">2</span><span>Lluvia útil = <b>'+fmt(r.util)+' mm</b>'+(ll>0&&ll<2?' (menos de 2 mm, no cuenta)':'')+'</span></div>';
+  h+='<div class="l"><span class="n">3</span><span>Necesidad = '+fmt(r.etc,2)+' − '+fmt(r.util)+' = <b>'+(r.bruto<=0?fmt(r.bruto,2)+' → 0':fmt(r.nec,2))+' L/m²</b></span></div>';
+  h+='<div class="l"><span class="n">4</span><span>Litros = '+fmt(r.nec,2)+' × '+fmt(m2)+' m² = <b>'+fmt(r.litros,0)+' litros</b></span></div>';
+  h+='</div></div><div class="card '+(acierto?'v':'n')+'"><h3>'+(acierto?'✔ ¡Has acertado!':'✘ No coincide')+'</h3>';
+  h+='<p>Tu decisión: <b>'+NIV[st.dec].t+'</b>. El cálculo dice: <b>'+n.t+'</b>.</p>';
+  if(!acierto)h+='<p>'+pista(st.dec,r)+'</p>';
+  if(txtL)h+='<p>'+txtL+'</p>';
+  h+='<p class="puntos">Puntos: '+pts+' de '+(isNaN(la)?2:3)+'</p>';
+  h+='<label style="font-weight:normal"><input type="checkbox" id="ahorro" style="width:auto;margin-right:6px">Modo ahorro (riego deficitario): regar el 80 %</label><p id="ahorroTxt" class="aviso"></p>';
+  h+='</div></div><p class="aviso" style="margin-top:10px">Recuerda: antes de regar, toca la tierra. Si está húmeda a unos centímetros, puedes esperar.</p>';
+  $('resultado').innerHTML=h;
+  $('ahorro').addEventListener('change',function(){
+    $('ahorroTxt').innerHTML=this.checked?('Con el 80 %: <b>'+fmt(r.litros*0.8,0)+' litros</b>. Algunos cultivos aguantan regar menos en las fases menos delicadas y así se ahorra agua.'):'';
+    st.ahorro=this.checked;
+  });
+  st.ahorro=false;
+  marcaHecho('decide');marcaHecho('comprueba');
+  ir('comprueba');
+});
+function pista(d,r){
+  if(r.nivel===0)return 'La lluvia útil cubre lo que pierde el cultivo, o casi no ha perdido agua. Hoy no hace falta regar.';
+  if(d===0)return 'Aunque parezca poco, el cultivo ha perdido '+fmt(r.nec,1)+' litros por m² que nadie ha repuesto.';
+  if(d===1&&r.nivel===2)return 'Salen más de 2 litros por m²: hace falta un riego completo.';
+  if(d===2&&r.nivel===1)return 'Salen menos de 2 litros por m²: basta con un riego corto.';
+  return '';
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+// --- orden de trabajo
+function fechaES(v){if(!v)return '—';var p=v.split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:v}
+function pintaOrden(){
+  if(!st.comprobado){$('textoOrden').textContent='Primero completa los datos y pulsa «Comprobar» en la pestaña Decide.';$('minutos').textContent='';return;}
+  var r=st.res,c=st.cult,m2=num($('m2').value);
+  var litros=st.ahorro?r.litros*0.8:r.litros;
+  var g=num($('goteros').value),q=num($('caudal').value),min=NaN;
+  if(!isNaN(g)&&!isNaN(q)&&g>0&&q>0&&litros>0){min=litros/(g*q)*60;$('minutos').textContent='Goteo: unos '+fmt(Math.round(min),0)+' minutos';}else $('minutos').textContent='';
+  var t='ORDEN DE TRABAJO · RIEGO\n';
+  t+='Técnico/a: '+($('nombre').value||'—')+'\n';
+  t+='Fecha del dato: '+fechaES($('fecha').value)+' · Estación: '+($('estacion').value||'—')+(st.ejemplo?' ('+st.ejemplo+')':'')+'\n\n';
+  t+='DATOS: ETo = '+fmt(num($('eto').value))+' mm · Lluvia = '+fmt(num($('lluvia').value))+' mm (útil: '+fmt(r.util)+' mm)\n';
+  t+='Cultivo: '+c.n+' (Kc '+kcf(c.kc)+') · Bancal: '+fmt(m2)+' m²\n';
+  t+='CÁLCULO: ETc = '+fmt(r.etc,2)+' mm · Necesidad = '+fmt(r.nec,2)+' L/m²\n\n';
+  t+='DECISIÓN: '+NIV[r.nivel].t.toUpperCase()+' (yo decidí: '+NIV[st.dec].t.toLowerCase()+')\n';
+  if(r.nivel===0)t+='ACCIÓN: no regar hoy. Revisar mañana con los datos nuevos.\n';
+  else{
+    t+='ACCIÓN: dar '+fmt(litros,0)+' litros al bancal de '+c.n.toLowerCase()+(st.ahorro?' (modo ahorro, 80 %)':'')+'.\n';
+    if(!isNaN(min))t+='Goteo: '+fmt(g,0)+' goteros de '+fmt(q)+' L/h → unos '+fmt(Math.round(min),0)+' minutos.\n';
+  }
+  t+='Antes de regar: comprobar la humedad de la tierra con la mano.\n';
+  if($('coment').value.trim())t+='\nComentario: '+$('coment').value.trim()+'\n';
+  $('textoOrden').textContent=t;
+  marcaHecho('orden');
+}
+['goteros','caudal','coment'].forEach(function(id){$(id).addEventListener('input',pintaOrden)});
+// --- entrega
+var CIRC=[{p:'📡 Medir',c:'La estación'},{p:'🖥️ Analizar',c:'El simulador'},{p:'🧠 Decidir',c:'Yo'}];
+var OPC=['La estación','El simulador','Yo'];
+var ch='';
+CIRC.forEach(function(x,i){
+  ch+='<div class="l" style="align-items:center"><span style="min-width:110px"><b>'+x.p+'</b></span><select id="circ'+i+'"><option value="">Elige…</option>';
+  OPC.forEach(function(o){ch+='<option>'+o+'</option>'});
+  ch+='</select></div>';
+});
+$('circuloQ').innerHTML=ch;
+st.auto=null;
+document.querySelectorAll('#eAuto .opt').forEach(function(b){b.addEventListener('click',function(){
+  document.querySelectorAll('#eAuto .opt').forEach(function(x){x.classList.remove('on')});b.classList.add('on');st.auto=+b.dataset.v;
+})});
+var AUTO=['','Nada seguro/a','Poco seguro/a','Bastante seguro/a','Muy seguro/a'];
+$('generar').addEventListener('click',function(){
+  var nom=$('eNombre').value.trim();
+  if(!nom){$('errEnt').textContent='Escribe tu nombre.';return;}
+  var circOk=0,circTxt='',falta=false;
+  CIRC.forEach(function(x,i){var v=$('circ'+i).value;if(!v)falta=true;if(v===x.c)circOk++;circTxt+='  '+x.p.slice(x.p.indexOf(' ')+1)+': '+(v||'—')+(v===x.c?' ✔':' ✘')+'\n'});
+  if(falta){$('errEnt').textContent='Completa la pregunta 1 (los tres pasos del círculo).';return;}
+  $('errEnt').textContent='';
+  pintaOrden();
+  var qOk=0;for(var k=0;k<QUIZ.length;k++)if(st.quiz[k])qOk++;
+  var t='ENTREGA · ¿REGAMOS HOY? · UT2\n';
+  t+='Nombre: '+nom+' · Grupo: '+($('eGrupo').value.trim()||'—')+'\n';
+  t+='=================================\n';
+  t+=st.comprobado?$('textoOrden').textContent:'(Sin orden de trabajo: no se completó la decisión.)\n';
+  t+='=================================\n';
+  t+='PREGUNTAS\n1. Círculo 4.0 ('+circOk+'/3):\n'+circTxt;
+  t+='2. ¿Coincidió con el cálculo?: '+($('eP2').value.trim()||'—')+'\n';
+  t+='3. Ventaja para la finca: '+($('eP3').value.trim()||'—')+'\n';
+  t+='4. Ventaja para el cliente: '+($('eP4').value.trim()||'—')+'\n';
+  t+='5. Seguridad decidiendo con datos: '+(st.auto?AUTO[st.auto]:'—')+'\n';
+  t+='---------------------------------\n';
+  t+='PUNTUACIÓN: guía rápida '+qOk+'/'+QUIZ.length+' · decisión '+(st.comprobado?st.puntos+'/'+(isNaN(num($('litrosAl').value))?2:3):'—')+' · círculo '+circOk+'/3';
+  if(st.retos)t+=' · retos '+st.retos.ok+'/'+st.retos.total;
+  t+='\n';
+  $('textoEntrega').textContent=t;
+  marcaHecho('entrega');
+});
+function avisoCopia(m){$('copiado').textContent=m;setTimeout(function(){$('copiado').textContent=''},4000)}
+$('copiar').addEventListener('click',function(){
+  var t=$('textoEntrega').textContent;
+  function manual(){
+    var r=document.createRange();r.selectNodeContents($('textoEntrega'));var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+    var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    if(ok)s.removeAllRanges();
+    avisoCopia(ok?'¡Copiado! Pégalo en Classroom.':'Texto seleccionado: pulsa Ctrl+C para copiarlo.');
+  }
+  try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(function(){avisoCopia('¡Copiado! Pégalo en Classroom.')},manual)}else manual()}catch(e){manual()}
+});
+$('descargar').addEventListener('click',function(){
+  try{
+    var t=$('textoEntrega').textContent;
+    var nom=($('eNombre').value.trim()||'alumno').replace(/[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ_-]+/g,'_');
+    var blob=new Blob(['﻿'+t],{type:'text/plain;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='entrega_riego_'+nom+'.txt';
+    document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+  }catch(e){avisoCopia('No se puede descargar aquí: usa «Copiar».')}
+});
+
+// --- retos
+var reto={lista:null,i:0,ok:0,resp:false};
+function baraja(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}return a}
+function nuevaRonda(){
+  var dias=baraja(DIAS),cult=baraja(KC.concat(KC));
+  reto.lista=dias.map(function(d,i){return {d:d,c:cult[i]}});
+  reto.i=0;reto.ok=0;reto.resp=false;pintaReto();
+}
+function pintaReto(){
+  var b=$('retoBox');
+  if(reto.i>=reto.lista.length){
+    if(!st.retos||reto.ok>st.retos.ok)st.retos={ok:reto.ok,total:reto.lista.length};
+    b.innerHTML='<h3>🏁 Resultado: '+reto.ok+' de '+reto.lista.length+'</h3><p>'+(reto.ok===reto.lista.length?'¡Perfecto! Ya decides como un técnico de riego.':(reto.ok>=4?'¡Muy bien! Repasa los que fallaste.':'Repasa la guía rápida y vuelve a intentarlo.'))+'</p><p class="aviso">Tu mejor resultado se añade a la entrega: vuelve a «7 · Entrega» y pulsa otra vez «Generar mi entrega».</p><div class="sig" style="justify-content:flex-start"><button class="btn" id="otra">🔁 Otra ronda</button></div>';
+    $('otra').addEventListener('click',nuevaRonda);return;
+  }
+  var it=reto.lista[reto.i],r=calcula(it.d.eto,it.d.ll,it.c.kc,10);
+  var h='<p class="aviso">Día '+(reto.i+1)+' de '+reto.lista.length+' · Aciertos: '+reto.ok+'</p>';
+  h+='<div class="tarjeta"><b>'+it.d.n+'</b><div class="grid3" style="margin-top:8px"><div>☀️ ETo<br><span class="dato">'+fmt(it.d.eto)+' mm</span></div><div>🌧️ Lluvia<br><span class="dato">'+fmt(it.d.ll)+' mm</span></div><div>🌱 '+it.c.n+'<br><span class="dato">Kc '+kcf(it.c.kc)+'</span></div></div></div>';
+  h+='<div class="opts" style="margin-top:10px"><button class="opt" data-r="0">🚫 No riego</button><button class="opt" data-r="1">💧 Riego corto</button><button class="opt" data-r="2">💧💧 Riego</button></div><div id="retoFb"></div>';
+  b.innerHTML=h;reto.resp=false;
+  b.querySelectorAll('[data-r]').forEach(function(x){x.addEventListener('click',function(){
+    if(reto.resp)return;reto.resp=true;
+    var v=+x.dataset.r,ok=v===r.nivel;if(ok)reto.ok++;
+    x.classList.add(ok?'ok':'mal');
+    b.querySelectorAll('[data-r]').forEach(function(y){if(+y.dataset.r===r.nivel)y.classList.add('ok')});
+    $('retoFb').innerHTML='<p>'+(ok?'<span class="ok-t">✔ ¡Bien!</span> ':'<span class="mal-t">✘ No.</span> ')+'ETc = '+fmt(it.d.eto)+' × '+kcf(it.c.kc)+' = '+fmt(r.etc,2)+' mm; lluvia útil '+fmt(r.util)+' mm → necesidad '+fmt(r.nec,2)+' L/m²: <b>'+NIV[r.nivel].t.toLowerCase()+'</b>.</p><div class="sig" style="justify-content:flex-start"><button class="btn" id="sigReto">Siguiente día →</button></div>';
+    $('sigReto').addEventListener('click',function(){reto.i++;pintaReto()});
+  })});
+}
+})();
+</script>
+</body>
+</html>
