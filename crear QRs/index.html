@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infografía: Crea tu Código QR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            color: #334155;
+            line-height: 1.6;
+            padding: 40px 20px;
+        }
+
+        h1, h2, h3, .step-list li strong {
+            font-family: 'Nunito', sans-serif;
+        }
+
+        /* --- CONTENEDOR DE LA INFOGRAFÍA --- */
+        .infographic {
+            background: #ffffff;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+            max-width: 900px;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+
+        /* --- SECCIONES --- */
+        .section {
+            padding: 60px;
+            position: relative;
+        }
+
+        .bg-gradient {
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+        }
+
+        .bg-blue-light {
+            background-color: #f8fafc;
+            border-top: 2px dashed #e2e8f0;
+            border-bottom: 2px dashed #e2e8f0;
+        }
+
+        .bg-pink-light {
+            background: linear-gradient(135deg, #fff1f2 0%, #fce7f3 100%);
+        }
+
+        /* --- CABECERA --- */
+        .header {
+            text-align: center;
+            padding: 80px 40px;
+            background: linear-gradient(135deg, #e0e7ff 0%, #bae6fd 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '\f029'; /* QR icon */
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            position: absolute;
+            font-size: 300px;
+            color: rgba(255, 255, 255, 0.2);
+            top: -50px;
+            right: -50px;
+            transform: rotate(15deg);
+        }
+
+        .header h1 {
+            color: #1e3a8a;
+            font-size: 56px;
+            font-weight: 900;
+            letter-spacing: -1px;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            color: #334155;
+            font-size: 24px;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* --- TÍTULOS DE SECCIÓN --- */
+        .section-title {
+            font-size: 36px;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .section-title i {
+            color: #3b82f6;
+            background: #eff6ff;
+            padding: 15px;
+            border-radius: 16px;
+            font-size: 24px;
+        }
+
+        /* --- LAYOUTS DE MÉTODOS --- */
+        .method-container {
+            display: flex;
+            align-items: center;
+            gap: 50px;
+        }
+
+        .method-content {
+            flex: 1;
+        }
+
+        .method-image {
+            flex: 1;
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border: 2px solid #f1f5f9;
+        }
+
+        .method-image img {
+            width: 100%;
+            height: auto;
+            border-radius: 16px;
+            display: block;
+        }
+
+        .reverse {
+            flex-direction: row-reverse;
+        }
+
+        /* --- LISTAS NUMERADAS --- */
+        .step-list {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+
+        .step-list li {
+            position: relative;
+            padding-left: 60px;
+            margin-bottom: 20px;
+            font-size: 20px;
+            background: #ffffff;
+            padding-top: 15px;
+            padding-bottom: 15px;
+            padding-right: 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+            border: 1px solid #f1f5f9;
+        }
+
+        .step-list li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            background: #3b82f6;
+            color: #ffffff;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 18px;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .step-list li strong {
+            color: #2563eb;
+            font-weight: 800;
+        }
+
+        /* --- BENEFICIOS --- */
+        .benefits-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+        }
+
+        .benefit-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 30px 20px;
+            text-align: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.03);
+            border: 1px solid #f1f5f9;
+        }
+
+        .benefit-card .icon {
+            font-size: 40px;
+            margin-bottom: 20px;
+            height: 80px;
+            width: 80px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .b-1 { background: #f0fdf4; color: #10b981; }
+        .b-2 { background: #eff6ff; color: #3b82f6; }
+        .b-3 { background: #fdf4ff; color: #d946ef; }
+
+        .benefit-card h3 {
+            font-size: 22px;
+            margin-bottom: 10px;
+            color: #1e293b;
+        }
+
+        .benefit-card p {
+            font-size: 16px;
+            color: #64748b;
+        }
+
+        /* --- SECCIÓN FINAL --- */
+        .outro {
+            text-align: center;
+            padding: 60px;
+        }
+
+        .outro i {
+            font-size: 60px;
+            color: #f59e0b; /* Yellow/Gold for success */
+            margin-bottom: 20px;
+        }
+
+        .outro h2 {
+            font-size: 40px;
+            color: #1e293b;
+            margin-bottom: 15px;
+        }
+
+        .outro p {
+            font-size: 22px;
+            color: #475569;
+        }
+
+        /* --- RESPONSIVO (Para móviles y tablets) --- */
+        @media (max-width: 768px) {
+            .method-container, .method-container.reverse {
+                flex-direction: column;
+            }
+            .benefits-grid {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 40px;
+            }
+            .section {
+                padding: 40px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="infographic">
+    
+    <!-- CABECERA -->
+    <header class="header">
+        <h1>¡Crea tu Código QR!</h1>
+        <p>Tutorial Exprés: Gratis, permanente y en segundos</p>
+    </header>
+
+    <!-- MÉTODO 1 -->
+    <section class="section bg-gradient">
+        <h2 class="section-title"><i class="fa-solid fa-globe"></i> Método 1: QRCode Monkey</h2>
+        <div class="method-container">
+            <div class="method-content">
+                <ol class="step-list">
+                    <li><strong>Copia</strong> el enlace de tu página web (Google Sites).</li>
+                    <li><strong>Entra</strong> en la web <em>es.qrcode-monkey.com</em>.</li>
+                    <li><strong>Pega</strong> tu enlace en la casilla "Tu URL".</li>
+                    <li><strong>Haz clic</strong> en el botón verde "Crear código QR".</li>
+                    <li><strong>Descarga</strong> haciendo clic en el botón azul PNG.</li>
+                </ol>
+            </div>
+            <div class="method-image">
+                <img src="http://googleusercontent.com/image_collection/image_retrieval/12838126026709578130" alt="Generador de código QR">
+            </div>
+        </div>
+    </section>
+
+    <!-- MÉTODO 2 -->
+    <section class="section bg-blue-light">
+        <h2 class="section-title"><i class="fa-brands fa-chrome"></i> Método 2: Google Chrome</h2>
+        <div class="method-container reverse">
+            <div class="method-content">
+                <ol class="step-list">
+                    <li><strong>Abre</strong> tu sitio web en el navegador Google Chrome.</li>
+                    <li><strong>Haz clic derecho</strong> sobre cualquier área vacía de tu página.</li>
+                    <li><strong>Selecciona</strong> la opción "Crear un código QR...".</li>
+                    <li><strong>Haz clic</strong> en el botón de "Descargar".</li>
+                    <li><strong>Guarda</strong> la imagen generada en tu ordenador.</li>
+                </ol>
+            </div>
+            <div class="method-image">
+                <img src="http://googleusercontent.com/image_collection/image_retrieval/6334520570962994806" alt="Navegador web con código QR">
+            </div>
+        </div>
+    </section>
+
+    <!-- BENEFICIOS -->
+    <section class="section bg-gradient">
+        <h2 class="section-title" style="justify-content: center; margin-bottom: 50px;">¿Por qué usar estos métodos?</h2>
+        <div class="benefits-grid">
+            <div class="benefit-card">
+                <div class="icon b-1"><i class="fa-solid fa-infinity"></i></div>
+                <h3>No Caducan</h3>
+                <p>Tus códigos son <strong>estáticos</strong>. Funcionarán hoy, mañana y siempre sin sorpresas.</p>
+            </div>
+            <div class="benefit-card">
+                <div class="icon b-2"><i class="fa-solid fa-sack-dollar"></i></div>
+                <h3>100% Gratis</h3>
+                <p><strong>Sin pagar</strong>, sin crear cuentas molestas y sin periodos de prueba engañosos.</p>
+            </div>
+            <div class="benefit-card">
+                <div class="icon b-3"><i class="fa-solid fa-bolt"></i></div>
+                <h3>Súper Rápido</h3>
+                <p><strong>Copia y pega</strong>. En menos de 1 minuto tienes tu imagen descargada y lista.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- FINALIZACIÓN -->
+    <section class="section bg-pink-light outro">
+        <i class="fa-solid fa-medal"></i>
+        <h2>¡Reto Superado!</h2>
+        <p>Ya tienes tu código QR listo para usar. <br><strong>¡Añádelo a tu Google Sites y sorprende a todos!</strong></p>
+    </section>
+
+</div>
+
+</body>
+</html>
+```
