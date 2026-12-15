@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Escape forestal ODS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:#eef5ea;color:#17261b;font-size:17px;line-height:1.35;overflow-x:hidden;overflow-wrap:anywhere}
+#app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{background:#fff;border-bottom:2px solid #cfe0c8;padding:7px 12px;position:sticky;top:0;z-index:5}
+.hrow{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px}
+.locks{display:flex;gap:5px;margin-top:5px}
+.lk{flex:1;min-width:0;text-align:center;background:#f1f1ec;border:2px solid #d5d8cd;border-radius:8px;font-size:14px;padding:1px}
+.lk.on{background:#ffe9a6;border-color:#d9a400;font-weight:800}
+.lk.now{border-color:#1f6b3a}
+main{flex:1;min-width:0;padding:10px 12px 18px}
+.card{background:#fff;border:2px solid #d5e3cf;border-radius:16px;padding:12px;margin-bottom:9px}
+h1{font-size:25px;line-height:1.15;margin-bottom:6px}
+h2{font-size:20px;line-height:1.2;margin-bottom:8px}
+.small{font-size:14px;color:#4c5d50}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:13px;font:inherit;font-weight:800;background:#1f6b3a;color:#fff;margin-top:8px;cursor:pointer}
+.btn.sec{background:#fff;color:#1f6b3a;border:2px solid #1f6b3a}
+.btn:disabled{opacity:.4}
+.opt{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;background:#fff;border:2px solid #c3d3bd;border-radius:14px;padding:10px;margin-bottom:7px;font:inherit;color:inherit;cursor:pointer}
+.opt .ic{font-size:26px;flex:none;width:34px;text-align:center}
+.opt.sel{border-color:#1d5fa8;background:#e8f1fc}
+.opt.ok{border-color:#1c8a3c;background:#e2f6e5}
+.opt.ko{border-color:#c0392b;background:#fde8e5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.ods{min-width:0;border:4px solid transparent;border-radius:14px;padding:8px 6px;color:#fff;text-align:center;font:inherit;cursor:pointer;min-height:84px;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.ods b{display:block;font-size:21px}
+.ods span{display:block;font-size:13px;font-weight:700;line-height:1.15}
+.ods.sel{border-color:#10251a;box-shadow:0 0 0 3px #fff inset}
+.ods.ok{border-color:#0b5c22;outline:4px solid #54d374}
+.ods.ko{border-color:#7a1208;outline:4px solid #ff8a7a}
+.fb{border-radius:14px;padding:11px;margin-top:6px;border:2px solid}
+.fb.ok{background:#e2f6e5;border-color:#1c8a3c}
+.fb.mid{background:#fff4d6;border-color:#d39a00}
+.fb.ko{background:#fde8e5;border-color:#c0392b}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.fact{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;background:#f4f8f1;margin-bottom:7px}
+.fact i{font-style:normal;font-size:28px;flex:none}
+input,select,textarea{width:100%;max-width:100%;font:inherit;border:2px solid #b9cbb3;border-radius:12px;padding:10px;background:#fff;color:inherit;margin:4px 0 8px}
+label{font-weight:700;display:block}
+svg.scene{width:100%;height:auto;display:block;border-radius:14px;margin-bottom:9px}
+.big{font-size:54px;text-align:center;line-height:1.1}
+.digit{font-size:62px;font-weight:900;text-align:center;background:#ffe9a6;border-radius:16px;margin:8px 0}
+.stars{font-size:24px;color:#c98a00;white-space:nowrap}
+.code{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.code div{width:42px;height:56px;border:3px solid #1f6b3a;border-radius:10px;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;background:#fff}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.pad button{font:inherit;font-size:22px;font-weight:800;padding:9px;border-radius:12px;border:2px solid #b9cbb3;background:#fff;color:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{flex:1 1 30%;min-width:0;font:inherit;font-size:14px;font-weight:700;padding:9px 4px;border-radius:10px;border:2px solid #c3d3bd;background:#fff;color:inherit}
+.chip.sel{border-color:#1d5fa8;background:#e8f1fc}.chip.ok{border-color:#1c8a3c;background:#e2f6e5}.chip.ko{border-color:#c0392b;background:#fde8e5}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;border-radius:16px;margin-bottom:8px;background:linear-gradient(#cdeafc 0 25%,#a9d18e 25% 78%,#7cc4e8 78%)}
+.tiles .opt{flex-direction:column;text-align:center;gap:2px;margin:0;font-size:15px;justify-content:center;border-width:3px}
+.tiles .ic{font-size:36px;width:auto}
+.meter{display:flex;align-items:center;gap:8px;font-size:14px}.meter span{width:96px;flex:none}.meter div{flex:1;height:12px;background:#e6e9e2;border-radius:6px;overflow:hidden}.meter i{display:block;height:100%}.meter b{width:30px;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td{padding:6px 4px;border-bottom:1px solid #dde7d8;vertical-align:top}
+</style>
+</head>
+<body>
+<div id="app"><header id="hd"></header><main id="main"></main></div>
+<script>
+/* ========= PEGA AQUÍ LA URL DE TU APPS SCRIPT (termina en /exec) ========= */
+var ENDPOINT = "";
+/* ========================================================================= */
+var KEY="escapeODS_v2";
+var ODS={
+3:["❤️","Salud y bienestar","#3d8b37"],4:["📚","Educación","#c5192d"],5:["⚖️","Igualdad de género","#d6361f"],
+6:["💧","Agua limpia","#1590b5"],7:["⚡","Energía limpia","#b98a00"],8:["👷","Trabajo decente","#a21942"],
+11:["🏘️","Comunidades sostenibles","#c9730c"],12:["♻️","Consumo responsable","#a97b18"],13:["🌡️","Acción por el clima","#3f7e44"],
+14:["🐟","Vida submarina","#0a77b5"],15:["🌲","Vida terrestre","#3a8f27"],1:["🏠","Fin de la pobreza","#cf1f36"],9:["🏭","Industria e innovación","#d1561c"]};
+
+var ROOMS=[
+{t:"La brújula",ic:"🧭",crit:"Base para el criterio a",
+learn:[["🌍","<b>Sostenibilidad</b>: cubrir lo que necesitamos hoy sin dejar sin recursos a quienes vengan."],
+["⚖️","3 patas: <b>ambiental</b> 🌲 · <b>social</b> 👥 · <b>económica</b> 💶. Si falla una, se cae."],
+["🎯","<b>ODS</b>: 17 Objetivos de Desarrollo Sostenible. Los aprobó la ONU en 2015."],
+["📅","Son la <b>Agenda 2030</b>: metas para conseguir antes de 2030."]],
+q:[
+{s:"¿Cuántos ODS hay y para qué año?",o:[["🔢","17 objetivos para 2030"],["🔢","10 objetivos para 2050"],["🔢","27 objetivos para 2025"]],a:[0],f:"Son 17 objetivos y forman la Agenda 2030, aprobada por la ONU en 2015."},
+{s:"Una cuadrilla trabaja con contrato, formación y EPI. ¿Qué pata cuida sobre todo?",o:[["🌲","Ambiental"],["👥","Social"],["💶","Económica"]],a:[1],f:"Cuidar a las personas (seguridad, derechos, formación) es la pata social."},
+{s:"Dejas troncos secos en pie, sin peligro, para pájaros e insectos. ¿Qué pata es?",o:[["🌲","Ambiental"],["👥","Social"],["💶","Económica"]],a:[0],f:"La madera muerta da refugio y alimento: cuida la biodiversidad (ambiental)."},
+{s:"¿Qué aprovechamiento de un monte es SOSTENIBLE?",o:[["🪓","Cortar todo hoy para ganar más"],["🔁","Sacar madera al ritmo que el monte se recupera"],["🚫","No hacer nunca nada, aunque haya riesgo de incendio"]],a:[1],f:"Aprovechar sin agotar. Abandonar el monte tampoco es siempre sostenible: acumula combustible."}]},
+
+{t:"El mapa de mi oficio",ic:"🗺️",crit:"Criterio a · ODS de tu trabajo",
+learn:[["🌲","<b>ODS 15</b> Vida terrestre: gestionar bien los bosques y frenar la pérdida de suelo y especies."],
+["🌡️","<b>ODS 13</b> Clima · 💧 <b>ODS 6</b> Agua · ⚡ <b>ODS 7</b> Energía limpia."],
+["👷","<b>ODS 8</b> Trabajo decente y seguro · ♻️ <b>ODS 12</b> Producir y consumir bien."],
+["🔎","Truco: pregúntate <b>¿a quién o a qué protege mi tarea?</b>"]],
+q:[
+{s:"🛢️ Repostas la motosierra lejos del cauce y con bandeja antigoteo.",type:"ods",o:[6,7,5,4],a:[6],f:"ODS 6: evitas que aceite y gasolina contaminen el agua."},
+{s:"🔥 Las astillas del desbroce se usan en una caldera de biomasa.",type:"ods",o:[14,7,5,3],a:[7],f:"ODS 7: la biomasa de montes bien gestionados es energía renovable."},
+{s:"🦺 La empresa entrega pantalón anticorte y forma antes de usar la motosierra.",type:"ods",o:[14,15,8,6],a:[8],f:"ODS 8: trabajo decente incluye trabajar con seguridad. (También se relaciona con el 3, salud)."},
+{s:"🌱 Repoblas una ladera quemada con especies de la zona.",type:"ods",o:[5,15,9,4],a:[15],f:"ODS 15: recuperas el bosque, el suelo y la biodiversidad."},
+{s:"🎯 Elige los <b>3 ODS más relevantes</b> para un técnico forestal.",type:"ods",multi:3,o:[15,13,8,14,4,5],a:[15,13,8],f:"El núcleo de tu oficio: 15 (bosques), 13 (clima e incendios) y 8 (empleo rural seguro). Los otros también importan, pero tu trabajo les afecta menos directamente."}]},
+
+{t:"¿Riesgo u oportunidad?",ic:"⚖️",crit:"Criterio b · riesgos y oportunidades",
+learn:[["⚠️","<b>Riesgo</b>: algo que puede hacer daño al monte, a las personas o a la empresa."],
+["💡","<b>Oportunidad</b>: algo que puede traer empleo, ingresos o mejora."],
+["🔄","Los ODS traen las dos cosas: <b>si no te adaptas, riesgo; si te adelantas, oportunidad</b>."]],
+q:[
+{s:"🌡️ Veranos más largos y secos: más días de peligro de incendio.",type:"ro",a:[0],f:"Riesgo (ODS 13 y 15): peligro para el monte y la cuadrilla, y jornadas que no se pueden trabajar."},
+{s:"🏅 Clientes que piden madera con certificado de gestión sostenible (PEFC o FSC).",type:"ro",a:[1],f:"Oportunidad (ODS 12 y 15): quien certifica puede acceder a más mercados."},
+{s:"🔥 Nuevas calderas de biomasa en colegios y edificios de la comarca.",type:"ro",a:[1],f:"Oportunidad (ODS 7 y 8): demanda de astilla local y empleo en el monte."},
+{s:"📋 Normas ambientales más exigentes y la empresa no se ha preparado.",type:"ro",a:[0],f:"Riesgo: sanciones, pérdida de contratos o paralización de trabajos."},
+{s:"🏚️ Pueblos sin relevo: faltan personas formadas para trabajar el monte.",type:"ro",a:[0],f:"Riesgo social (ODS 8 y 11). Visto de otra forma, tu título tiene salida."},
+{s:"🍄 Gestionar setas, resina, miel o esparto además de madera.",type:"ro",a:[1],f:"Oportunidad (ODS 8 y 15): más ingresos repartidos durante el año."}]},
+
+{t:"Casos reales",ic:"📰",crit:"Criterio b · analizar situaciones reales",
+learn:[["🕵️","Vas a investigar 3 casos que han pasado de verdad."],
+["1️⃣","¿Qué ha pasado?"],["2️⃣","¿Qué ODS toca?"],["3️⃣","¿Qué riesgo u oportunidad ves?"]],
+q:[
+{ctx:"🔥 <b>Sierra de la Culebra (Zamora), junio de 2022.</b> Rayos de una tormenta seca inician un gran incendio: más de 24.000 ha afectadas.",s:"¿Qué DOS ODS se dañan de forma más directa en el monte?",type:"ods",multi:2,o:[15,13,5,4],a:[15,13],f:"ODS 15 (bosque, fauna, suelo) y 13 (el fuego emite CO₂ y la sequedad favorece grandes incendios)."},
+{ctx:"🔥 <b>Sierra de la Culebra.</b> En la zona había ganadería, apicultura, setas y turismo rural.",s:"¿Qué riesgo social y económico trae un incendio así?",o:[["📉","Se pierden ingresos y empleo en los pueblos"],["📈","Los pueblos ganan población enseguida"],["😐","Ninguno: solo se queman árboles"]],a:[0],f:"Un incendio también golpea a las personas: ODS 8 (empleo) y 11 (comunidades)."},
+{ctx:"🏜️ <b>Región de Murcia, 2014-2016.</b> Una sequía fuerte debilita los pinares: mueren muchos pinos carrascos y proliferan los barrenillos.",s:"¿Qué actuación forestal ayuda a reducir ese riesgo?",o:[["💦","Regar todo el monte"],["✂️","Claras para que haya menos competencia por el agua, vigilar plagas y retirar pies afectados"],["⏳","Esperar sin vigilar"]],a:[1],f:"Menos pies compitiendo por agua = árboles más fuertes. Vigilar y actuar pronto frena la plaga."},
+{ctx:"🪵 <b>Bullas y Cehegín (Murcia), 2026.</b> Tratamientos selvícolas en 132 ha: se extraen unas 2.046 t de biomasa y se generan 19 empleos.",s:"Marca los <b>3 beneficios</b> de este proyecto.",multi:3,o:[["🧯","Menos combustible: menos riesgo de incendio"],["👷","Empleo rural"],["⚡","Biomasa que puede aprovecharse como energía"],["🏗️","Permite urbanizar el monte"],["🚱","Gasta más agua de riego"]],a:[0,1,2],f:"Una sola actuación suma ODS 15, 13, 8 y 7: la prevención puede ser una oportunidad."}]},
+
+{t:"Plan de acción",ic:"🛠️",crit:"Criterio c · acciones en el trabajo y en tu vida",
+learn:[["👷","<b>Acción profesional</b>: lo que haces en el monte y en la empresa."],
+["🧍","<b>Acción personal</b>: lo que haces en casa, en el pueblo y como consumidor."],
+["✅","Una buena acción es <b>concreta, posible y se puede comprobar</b>."]],
+q:[
+{s:"🪨 Reto: tras desembosque, la pista y la ladera se erosionan. ¿Qué haces?",o:[["🚜","Pasar la maquinaria por máxima pendiente para acabar antes"],["🛤️","Usar vías marcadas, evitar suelo empapado y dejar restos protegiendo el suelo"],["🔥","Quemar los restos para dejarlo limpio"]],a:[1],f:"Proteger el suelo (ODS 15): planificar trazados y no dejarlo desnudo."},
+{s:"🐦 Reto: al desbrozar en primavera encuentras un nido ocupado.",o:[["⛔","Paro en ese punto, lo señalizo y aviso al responsable"],["🏃","Termino rápido sin decir nada"],["🤲","Me llevo los huevos a casa"]],a:[0],f:"Parar, señalizar y avisar. Muchas especies están protegidas."},
+{s:"👥 Reto social: entra una compañera nueva en la cuadrilla.",o:[["🧹","Que solo recoja ramas porque es mujer"],["🤝","Misma formación, mismos EPI de su talla y mismas tareas según su capacitación"],["🙄","Que aprenda sola mirando"]],a:[1],f:"ODS 5 y 8: igualdad de oportunidades y seguridad para todas las personas."},
+{s:"🧰 Marca las <b>3 acciones PROFESIONALES</b> sostenibles.",multi:3,o:[["🛢️","Usar aceite de cadena biodegradable"],["🗑️","Retirar envases y residuos del monte"],["🔧","Mantener la máquina: menos consumo y menos humo"],["💨","Dejar el motor encendido en las paradas"],["🌊","Lavar el equipo en el arroyo"]],a:[0,1,2],f:"Pequeños gestos diarios: menos contaminación (ODS 6, 12 y 13)."},
+{s:"🏡 Marca las <b>3 acciones PERSONALES</b> sostenibles.",multi:3,o:[["🚗","Compartir coche para ir al centro"],["🛒","Comprar producto local y de temporada"],["🚭","No tirar colillas ni hacer fuego en época de riesgo"],["🥤","Usar todo de un solo uso"],["🚿","Dejar correr el agua sin necesidad"]],a:[0,1,2],f:"Tu entorno personal también cuenta: ODS 11, 12 y 13."}]}
+];
+
+var TIPS=["Repasa las 3 patas de la sostenibilidad y qué es la Agenda 2030.",
+"Repasa qué protege cada ODS: 15 bosques, 13 clima, 8 trabajo, 6 agua, 7 energía.",
+"Practica: ¿puede hacer daño (riesgo) o traer mejora (oportunidad)?",
+"Ante un caso real, separa: qué pasa, qué ODS toca y qué consecuencias tiene.",
+"Elige acciones concretas, distinguiendo las del trabajo y las personales."];
+var PRO=["Repostar con bandeja antigoteo y lejos del agua","Usar aceite de cadena biodegradable","Recoger todos los residuos del monte","Revisar y mantener la maquinaria","Usar siempre los EPI y avisar de los peligros","Respetar nidos, fauna y flora protegida"];
+var PER=["Compartir coche o usar transporte público","Reducir plásticos de un solo uso","Comprar producto local","Ahorrar agua y energía en casa","No hacer fuego en época de riesgo","Participar en una repoblación o limpieza"];
+
+/* ===== AMPLIACIÓN ===== */
+ROOMS[0].q.push(
+{s:"🔗 Une cada ejemplo con su pata.",type:"match",cats:["🌲 Ambiental","👥 Social","💶 Económica"],items:[["Proteger una fuente del monte",0],["Formación en primeros auxilios",1],["Vender la madera a buen precio",2],["Evitar que se pierda suelo",0]],f:"Agua y suelo: ambiental. Formación: social. Venta: económica. Un buen trabajo cuida las tres."},
+{s:"🌳 Además de madera, ¿qué nos da un monte bien conservado?",multi:3,o:[["💧","Ayuda a regular el agua y frenar riadas"],["🪱","Protege el suelo"],["🌬️","Almacena carbono"],["🛢️","Produce petróleo"],["🧂","Fabrica sal"]],a:[0,1,2],f:"Son servicios que benefician a todos, aunque no siempre se paguen."});
+
+ROOMS[1].q.splice(4,0,
+{s:"♻️ Recoges protectores de plástico viejos de una repoblación y los llevas a gestionar.",type:"ods",o:[12,4,14,5],a:[12],f:"ODS 12: producir y consumir bien incluye gestionar los residuos."},
+{s:"📚 Haces un curso de motosierra y de primeros auxilios.",type:"ods",o:[4,14,6,7],a:[4],f:"ODS 4: la formación a lo largo de la vida. También mejora tu trabajo (ODS 8)."},
+{s:"🏘️ Mantienes la franja sin combustible alrededor de un pueblo.",type:"ods",o:[11,14,5,6],a:[11],f:"ODS 11: pueblos más seguros y preparados ante incendios."});
+
+ROOMS[2].q.push(
+{s:"🐛 Inviernos más suaves pueden favorecer algunas plagas del pinar.",type:"ro",a:[0],f:"Riesgo (ODS 13 y 15): más daños y más gasto en control."},
+{s:"🥾 Más visitantes buscan rutas y turismo de naturaleza en la comarca.",type:"ro",a:[1],f:"Oportunidad (ODS 8 y 11): nuevos empleos. Mal gestionado, también podría traer riesgos."},
+{s:"💧 Menos lluvia: la planta de una repoblación se seca con más facilidad.",type:"ro",a:[0],f:"Riesgo (ODS 13): hay que elegir bien especie, fecha y preparación del suelo."},
+{s:"🔄 Convierte cada riesgo en una oportunidad.",type:"match",cats:["🧹 Selvicultura preventiva","🐞 Vigilancia de plagas","🎓 Formar gente joven"],items:[["Mucho combustible acumulado",0],["Más insectos perforadores",1],["Falta de relevo en las cuadrillas",2]],f:"Cada riesgo puede generar trabajo si hay personas preparadas."});
+
+ROOMS[3].learn[0]=["🕵️","Vas a investigar varios casos que han pasado de verdad."];
+ROOMS[3].q.push(
+{ctx:"🔥 <b>Moratalla (Murcia), 1994.</b> Un gran incendio arrasa unas 24.800 ha de terreno forestal.",s:"¿Qué puede pasar con una ladera quemada si llueve con fuerza?",o:[["🌊","El suelo se erosiona y es arrastrado"],["🌳","El bosque vuelve entero en un mes"],["❄️","Nada: la ceniza lo protege para siempre"]],a:[0],f:"Sin vegetación, la lluvia arrastra el suelo. Perder suelo frena la recuperación (ODS 15)."},
+{ctx:"🔥 <b>Moratalla.</b> Años después, parte de la zona se usa para ensayar tratamientos en el pinar regenerado.",s:"En un pinar joven demasiado denso, ¿qué marcas como <b>2 mejoras</b>?",multi:2,o:[["✂️","Hacer claras para dar espacio a los mejores pies"],["🧹","Gestionar los restos y reducir la continuidad del combustible"],["🌲","Plantar todavía más pinos entre ellos"],["🚫","Prohibir cualquier seguimiento"]],a:[0,1],f:"Menos competencia y menos combustible: pinar más resistente (ODS 13 y 15)."},
+{ctx:"🐈 <b>Tierras Altas de Lorca (Murcia).</b> Desde 2023 se reintroduce el lince ibérico, y en 2025 se anuncian los primeros cachorros nacidos en libertad.",s:"¿Qué ODS es el protagonista?",type:"ods",o:[15,7,4,5],a:[15],f:"ODS 15: recuperar especies amenazadas y sus hábitats."},
+{ctx:"🐈 <b>Lince en Lorca.</b> Su presa principal es el conejo.",s:"¿Qué trabajo del medio natural ayuda al lince?",o:[["🐇","Mejorar el hábitat y favorecer al conejo"],["🏗️","Vallar y asfaltar la zona"],["🪤","Colocar cepos sin control"]],a:[0],f:"Hábitat y alimento. Además, es una oportunidad de empleo y de atraer visitantes."});
+
+ROOMS[4].q.push(
+{s:"🔍 Mira la jornada. Toca los <b>3 errores</b>.",type:"scene",multi:3,o:[["🛢️","Repostar junto al arroyo"],["🦺","Motoserrista con EPI"],["🚬","Fumar entre restos secos"],["🚩","Nido señalizado"],["🥫","Envases tirados"],["🚜","Máquina por la vía marcada"]],a:[0,2,4],f:"Errores: contaminar el agua (ODS 6), riesgo de incendio (ODS 13 y 15) y abandonar residuos (ODS 12)."},
+{s:"🪜 Ordena los pasos de un plan de acción.",type:"order",items:["Detectar el reto","Elegir una acción posible","Hacerla","Comprobar si ha funcionado"],f:"Detectar, elegir, hacer y comprobar. Si no se comprueba, no sabes si sirve."});
+
+var M="<b>Monte La Solana</b> (caso inventado): pinar denso, ladera con pendiente, arroyo abajo y un pueblo cerca.";
+function dec(s,o,f){return {ctx:"🗺️ "+M,s:s,type:"dec",o:o,a:[0],f:f}}
+/* opción: [icono, texto, puntos, consecuencia, monte, personas, economía] */
+ROOMS.push({t:"Misión La Solana",ic:"🚁",crit:"Criterios a, b y c · decide como técnico",
+learn:[["🗺️","Te encargan intervenir en un monte <b>inventado</b>: La Solana."],["📊","Vigila 3 marcadores: 🌲 monte · 👥 personas · 💶 economía."],["🎯","Toma 6 decisiones. Cada una tiene consecuencias."]],
+q:[
+dec("1. Antes de empezar…",[["📋","Reconocer el monte: riesgos, fauna, agua y accesos",1,"Detectas un nido y una fuente antes de causar daños.",8,8,3],["🪓","Empezar a cortar ya",0,"Aparecen problemas con el trabajo en marcha y hay que parar.",-8,-5,-8],["📸","Mirar solo el acceso",0.5,"Llegas bien, pero no sabes dónde están el agua ni la fauna.",-2,0,0]],"Planificar primero evita daños y paradas."),
+dec("2. El pinar está muy denso. ¿Qué haces?",[["✂️","Clara: quitar los pies peores y dejar espacio",1,"Los árboles que quedan tienen más agua y luz.",10,3,3],["🪚","Cortarlo todo",0,"La ladera queda desnuda y expuesta a la erosión.",-18,-5,5],["⏳","No tocar nada",0,"Sigue la competencia y se acumula combustible.",-8,-5,-3]],"La clara mejora la resistencia a sequía, plagas y fuego."),
+dec("3. ¿Qué haces con los restos?",[["⚡","Retirar una parte para biomasa y triturar el resto",1,"Menos combustible, suelo protegido e ingresos.",8,5,10],["🌾","Dejar todo amontonado junto a la pista",0,"Los montones aumentan el riesgo de incendio y de plagas.",-10,-8,-2],["🪵","Triturarlo todo y dejarlo",0.5,"Proteges el suelo, pero no aprovechas la biomasa.",5,2,-3]],"Cuando es viable, aprovechar la biomasa suma prevención, energía y empleo."),
+dec("4. Hay que sacar la madera.",[["🛤️","Vías planificadas, lejos del arroyo y sin suelo empapado",1,"El suelo y el agua se mantienen bien.",8,3,2],["⬇️","Arrastrar ladera abajo por el camino más corto",0,"Se abren surcos y el barro llega al arroyo.",-15,-5,-3],["🌧️","Por la vía marcada, aunque esté embarrada",0.5,"No abres vías nuevas, pero dañas el firme.",-5,-2,-2]],"La saca mal hecha es una causa importante de erosión."),
+dec("5. Necesitas ampliar la cuadrilla.",[["🤝","Contratar gente de la comarca, con formación y EPI",1,"Empleo local, seguro y con futuro.",2,15,5],["💸","Contratar sin formación para ahorrar",0,"Sube el riesgo de accidentes.",-3,-18,-5],["🚌","Traer una cuadrilla formada de lejos",0.5,"El trabajo sale, pero el pueblo no gana empleo.",0,-3,0]],"ODS 8: empleo digno, seguro y que fije población."),
+dec("6. Fin de obra.",[["✅","Revisar, retirar residuos y programar seguimiento",1,"Compruebas resultados y corriges fallos a tiempo.",8,5,3],["👋","Irse en cuanto se corta el último árbol",0,"Quedan envases y daños sin reparar.",-10,-5,-3],["🧹","Limpiar y no volver",0.5,"Queda limpio, pero no sabrás si ha funcionado.",2,0,0]],"El seguimiento cierra el plan de acción.")]});
+TIPS.push("En la misión: planifica antes, protege suelo y agua, cuida a la cuadrilla y haz seguimiento.");
+function meters(){var m=[50,50,50];ROOMS[5].q.forEach(function(q,i){var a=S.ans["5_"+i];if(a){var o=q.o[a.v[0]];for(var k=0;k<3;k++)m[k]=Math.max(0,Math.min(100,m[k]+o[4+k]))}});
+ return '<div class="card">'+[["🌲 Monte",m[0]],["👥 Personas",m[1]],["💶 Economía",m[2]]].map(function(x){return '<div class="meter"><span>'+x[0]+'</span><div><i style="width:'+x[1]+'%;background:'+(x[1]>=60?"#2e8b47":x[1]>=40?"#d39a00":"#c0392b")+'"></i></div><b>'+x[1]+'</b></div>'}).join("")+'</div>'}
+
+var S;
+function fresh(){return {step:"start",r:0,i:0,nom:"",num:"",ans:{},sel:[],order:{},t0:0,t1:0,code:"",fails:0,pro:"",per:"",why:"",sent:false}}
+try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function digit(r){var n=Number(S.num||1);return (n*(r+3)+r*7+2+(r===1?3*Math.floor(n/10):0))%10}
+function code(){return [0,1,2,3,4,5].map(digit).join("")}
+function go(step){S.step=step;S.sel=[];save();render();window.scrollTo(0,0)}
+
+function roomDone(r){return ROOMS[r].q.every(function(_,i){return S.ans[r+"_"+i]})}
+function frac(r){var q=ROOMS[r].q,s=0;q.forEach(function(_,i){var a=S.ans[r+"_"+i];if(a)s+=a.p});return s/q.length}
+function stars(r){var f=frac(r);return f>=0.9?4:f>=0.65?3:f>=0.4?2:1}
+function starTxt(n){return "★★★★".slice(0,n)+"☆☆☆☆".slice(0,4-n)}
+function total(){return [0,1,2,3,4,5].reduce(function(s,r){return s+stars(r)},0)}
+function note(){return Math.round((total()-6)/18*100)/10}
+function medal(){var t=total();return t>=22?"🥇":t>=17?"🥈":t>=12?"🥉":"🌱"}
+function mins(){return Math.max(1,Math.round(((S.t1||Date.now())-S.t0)/60000))}
+
+function header(){
+ var h='<div class="hrow"><span>🌲 Escape forestal ODS</span><span id="clock"></span></div><div class="locks">';
+ for(var r=0;r<6;r++){var done=S.t0&&roomDone(r)&&(r<S.r||S.step==="unlock"&&r===S.r||["final","pledge","result"].indexOf(S.step)>=0);
+  h+='<div class="lk'+(done?' on':'')+(r===S.r&&!done&&S.t0?' now':'')+'">'+(done?(S.step==="final"&&S.fails>=2?'🔓 '+digit(r):'🔓'):'🔒')+'</div>'}
+ $("hd").innerHTML=h+'</div>';tick();
+}
+function tick(){var c=$("clock");if(!c)return;if(!S.t0){c.textContent="⏱️ 45:00";return}
+ var left=45*60-Math.floor(((S.t1||Date.now())-S.t0)/1000);
+ c.textContent=left>=0?"⏱️ "+Math.floor(left/60)+":"+("0"+left%60).slice(-2):"⏱️ Tiempo cumplido: termina"}
+setInterval(tick,1000);
+
+function scene(open){
+ var t="";[[20,62,1],[55,70,.8],[92,58,1.15],[262,60,1.1],[302,72,.8],[338,60,1]].forEach(function(p){
+  t+='<g transform="translate('+p[0]+','+p[1]+') scale('+p[2]+')"><rect x="-3" y="18" width="6" height="16" fill="#7a5230"/><path d="M0-28L18 0H8L22 22H-22L-8 0H-18Z" fill="#2f7d45"/></g>'});
+ return '<svg class="scene" viewBox="0 0 360 120" role="img" aria-label="Monte con una puerta"><rect width="360" height="120" fill="#cdeafc"/><circle cx="314" cy="24" r="14" fill="#ffd34d"/><path d="M0 85Q90 45 180 80T360 70V120H0Z" fill="#a9d18e"/>'+t+
+ '<rect x="145" y="42" width="70" height="66" rx="8" fill="#9a6a3c" stroke="#5c3c1e" stroke-width="4"/><text x="180" y="88" font-size="34" text-anchor="middle">'+(open?"🔓":"🔒")+'</text><path d="M0 104H360V120H0Z" fill="#6fa857"/></svg>';
+}
+
+function render(){
+ header();var m=$("main"),h="",R=ROOMS[S.r];
+ if(S.step==="start"){
+  h=scene(false)+'<div class="card"><h1>El monte está bloqueado</h1><p>Tu cuadrilla no puede entrar a trabajar. Hay <b>6 candados</b>. Abre cada sala, consigue su número y escribe el <b>código final</b>.</p></div>'+
+  '<div class="card"><label for="nom">Nombre y apellidos</label><input id="nom" autocomplete="off" value="'+esc(S.nom)+'"><label for="num">Número de lista</label><input id="num" type="number" inputmode="numeric" min="1" max="40" value="'+esc(S.num)+'"><div id="err" class="small" style="color:#b02a1c"></div><button class="btn" id="b">Siguiente: cómo se juega ▶</button></div>';
+  m.innerHTML=h;$("b").onclick=function(){var n=$("nom").value.trim(),k=parseInt($("num").value,10);
+   if(n.length<3||!(k>=1&&k<=40)){$("err").textContent="Escribe tu nombre y un número de lista del 1 al 40.";return}
+   S.nom=n;S.num=k;go("rules")};return;
+ }
+ if(S.step==="rules"){
+  h='<div class="card"><h2>Cómo se juega</h2><div class="fact"><i>📖</i><div>Lee las fichas de cada sala.</div></div><div class="fact"><i>🎯</i><div>Responde. <b>Solo hay un intento</b> por pregunta.</div></div><div class="fact"><i>💬</i><div>Lee la explicación: te sirve para las siguientes.</div></div><div class="fact"><i>🔢</i><div><b>Apunta en tu cuaderno los 6 números</b>: al final los necesitas.</div></div></div>'+
+  '<div class="card"><h2>Tu nota</h2><table>'+ROOMS.map(function(r){return '<tr><td>'+r.ic+' '+r.t+'</td><td class="stars">1-4 ★</td></tr>'}).join("")+'</table><p class="small">Total sobre 24 ★, convertido a nota de 0 a 10.</p></div><button class="btn" id="b">🔑 Empezar (45 minutos)</button>';
+  m.innerHTML=h;$("b").onclick=function(){S.t0=Date.now();S.r=0;go("learn")};return;
+ }
+ if(S.step==="learn"){
+  h='<div class="card"><p class="small">Sala '+(S.r+1)+' de 6 · '+R.crit+'</p><h2>'+R.ic+' '+R.t+'</h2>'+R.learn.map(function(f){return '<div class="fact"><i>'+f[0]+'</i><div>'+f[1]+'</div></div>'}).join("")+'</div><button class="btn" id="b">¡Al reto! ▶</button>';
+  m.innerHTML=h;$("b").onclick=function(){S.i=0;go("q")};return;
+ }
+ if(S.step==="q"){question();return}
+ if(S.step==="unlock"){
+  var n=stars(S.r);
+  h=scene(true)+'<div class="card" style="text-align:center"><h2>¡Candado '+(S.r+1)+' abierto!</h2><div class="stars">'+starTxt(n)+'</div><p>Apunta este número:</p><div class="digit">'+digit(S.r)+'</div><p class="small">'+(n>=3?"Buen trabajo.":TIPS[S.r])+'</p></div><button class="btn" id="b">'+(S.r<5?"Siguiente sala ▶":"Ir al candado final ▶")+'</button>';
+  m.innerHTML=h;$("b").onclick=function(){if(S.r<5){S.r++;go("learn")}else{S.code="";go("final")}};return;
+ }
+ if(S.step==="final"){
+  h='<div class="card" style="text-align:center"><h2>🚪 Candado final</h2><p>Escribe los 6 números en orden de sala.</p><div class="code">'+[0,1,2,3,4,5].map(function(i){return '<div>'+(S.code[i]||"")+'</div>'}).join("")+'</div><div id="err" style="min-height:22px;color:#b02a1c">'+(S.fails?"Código incorrecto. Revisa el orden."+(S.fails>=2?" Pista: mira los candados de arriba.":""):"")+'</div><div class="pad">'+[1,2,3,4,5,6,7,8,9,"⌫",0,"OK"].map(function(k){return '<button data-k="'+k+'">'+k+'</button>'}).join("")+'</div></div>';
+  m.innerHTML=h;m.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-k");
+   if(k==="⌫")S.code=S.code.slice(0,-1);else if(k==="OK"){if(S.code===code()){go("pledge");return}if(S.code.length===6){S.fails++;S.code=""}}else if(S.code.length<6)S.code+=k;save();render()}});return;
+ }
+ if(S.step==="pledge"){
+  function sel(id,list,v){return '<select id="'+id+'"><option value="">— Elige —</option>'+list.map(function(x){return '<option'+(x===v?' selected':'')+'>'+x+'</option>'}).join("")+'</select>'}
+  h=scene(true)+'<div class="card"><h2>🤝 Has escapado. Tu compromiso</h2><label for="pro">👷 En mi trabajo voy a…</label>'+sel("pro",PRO,S.pro)+'<label for="per">🏡 En mi vida personal voy a…</label>'+sel("per",PER,S.per)+'<label for="why">🌍 ¿Qué reto ayudas a resolver? (una frase)</label><textarea id="why" rows="3">'+esc(S.why)+'</textarea><div id="err" class="small" style="color:#b02a1c"></div><button class="btn" id="b">Ver mi resultado ▶</button></div>';
+  m.innerHTML=h;
+  function keep(){S.pro=$("pro").value;S.per=$("per").value;S.why=$("why").value;save()}
+  ["pro","per","why"].forEach(function(i){$(i).oninput=keep;$(i).onchange=keep});
+  $("b").onclick=function(){keep();if(!S.pro||!S.per||S.why.trim().length<15){$("err").textContent="Elige las dos acciones y escribe una frase completa.";return}S.t1=Date.now();go("result")};return;
+ }
+ result();
+}
+
+function finish(){render();var n=$("n");if(n)n.scrollIntoView({block:"nearest"})}
+function feedback(p,txt,title){var c=p===1?"ok":p>0?"mid":"ko";return '<div class="fb '+c+'" id="fb"><b>'+(title||(p===1?"✅ ¡Correcto!":p>0?"🟡 Casi: revisa lo marcado":"❌ No es así"))+'</b><br>'+txt+'</div><button class="btn" id="n">Siguiente ▶</button>'}
+function nextStep(){if(S.i<ROOMS[S.r].q.length-1){S.i++;go("q")}else go("unlock")}
+function special(Q,k,done){
+ var R=ROOMS[S.r],h='<p class="small">'+R.ic+' Sala '+(S.r+1)+' · Paso '+(S.i+1)+' de '+R.q.length+'</p><div class="card"><h2>'+Q.s+'</h2></div>';
+ if(!Array.isArray(S.sel))S.sel=[];
+ if(!S.order[k]){var o=Q.items.map(function(_,i){return i});if(Q.type==="order"){o.reverse();o.push(o.shift())}S.order[k]=o;save()}
+ var ready;
+ if(Q.type==="match"){
+  h+=Q.items.map(function(it,i){return '<div class="card"><b>'+it[0]+'</b><div class="chips">'+Q.cats.map(function(c,j){var cl="";if(done){cl=j===it[1]?" ok":done.v[i]===j?" ko":""}else if(S.sel[i]===j)cl=" sel";return '<button class="chip'+cl+'" data-m="'+i+'_'+j+'">'+c+(done&&j===it[1]?" ✔":done&&done.v[i]===j?" ✘":"")+'</button>'}).join("")+'</div></div>'}).join("");
+  ready=Q.items.every(function(_,i){return typeof S.sel[i]==="number"});
+ }else{
+  var seq=done?done.v:S.sel;
+  h+='<p class="small">Toca en orden: primero, segundo…</p>'+S.order[k].map(function(i){var pos=seq.indexOf(i),cl=done?(pos===i?" ok":" ko"):pos>=0?" sel":"";return '<button class="opt'+cl+'" data-o="'+i+'"><span class="ic">'+(pos>=0?(pos+1)+"º":"▫️")+'</span><span>'+Q.items[i]+(done?" (va "+(i+1)+"º)":"")+'</span></button>'}).join("");
+  ready=S.sel.length===Q.items.length;
+ }
+ if(done)h+=feedback(done.p,Q.f);
+ else h+=(Q.type==="order"?'<button class="btn sec" id="cl">Borrar y repetir el orden</button>':'')+'<button class="btn" id="c"'+(ready?'':' disabled')+'>Comprobar</button>';
+ $("main").innerHTML=h;
+ function redraw(){save();var y=window.scrollY;render();window.scrollTo(0,y)}
+ if(!done){
+  $("main").querySelectorAll("[data-m]").forEach(function(b){b.onclick=function(){var x=b.getAttribute("data-m").split("_");S.sel[+x[0]]=+x[1];redraw()}});
+  $("main").querySelectorAll("[data-o]").forEach(function(b){b.onclick=function(){var i=+b.getAttribute("data-o");if(S.sel.indexOf(i)<0){S.sel.push(i);redraw()}}});
+  if($("cl"))$("cl").onclick=function(){S.sel=[];redraw()};
+  $("c").onclick=function(){var v=S.sel.slice(),hits=Q.items.filter(function(it,i){return Q.type==="match"?v[i]===it[1]:v[i]===i}).length;S.ans[k]={v:v,p:hits/Q.items.length};S.sel=[];save();finish()};
+ }else $("n").onclick=nextStep;
+}
+function mission(Q,k,done){
+ if(!S.order[k]){var o=[0,1,2];for(var i=2;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}S.order[k]=o;save()}
+ var h='<p class="small">🚁 Sala 6 · Decisión '+(S.i+1)+' de '+ROOMS[S.r].q.length+'</p>'+meters()+'<div class="card" style="background:#fff8e6">'+Q.ctx+'</div><div class="card"><h2>'+Q.s+'</h2></div>';
+ h+=S.order[k].map(function(i){var o=Q.o[i],cl=done?(o[2]===1?" ok":done.v[0]===i?" ko":""):"";return '<button class="opt'+cl+'" data-d="'+i+'"><span class="ic">'+o[0]+'</span><span>'+o[1]+(done&&done.v[0]===i?" ← tu decisión":"")+'</span></button>'}).join("");
+ if(done){var c=Q.o[done.v[0]];h+=feedback(done.p,"<b>Consecuencia:</b> "+c[3]+"<br>"+Q.f,done.p===1?"✅ Buena decisión":done.p>0?"🟡 Mejorable":"❌ Mala decisión")}
+ $("main").innerHTML=h;
+ if(!done)$("main").querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){var i=+b.getAttribute("data-d");S.ans[k]={v:[i],p:Q.o[i][2]};save();finish()}});
+ else $("n").onclick=nextStep;
+}
+function question(){
+ var R=ROOMS[S.r],Q=R.q[S.i],k=S.r+"_"+S.i,done=S.ans[k],need=Q.multi||1;
+ if(Q.type==="match"||Q.type==="order"){special(Q,k,done);return}
+ if(Q.type==="dec"){mission(Q,k,done);return}
+ var opts=Q.type==="ro"?[["⚠️","Riesgo"],["💡","Oportunidad"]]:Q.o;
+ if(!S.order[k]){var o=opts.map(function(_,i){return i});if(Q.type!=="ro"){for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}}S.order[k]=o;save()}
+ function val(i){return Q.type==="ods"?Q.o[i]:i}
+ function cls(v){if(!done)return S.sel.indexOf(v)>=0?" sel":"";var good=Q.a.indexOf(v)>=0,mine=done.v.indexOf(v)>=0;return good?" ok":mine?" ko":""}
+ function mark(v){if(!done)return "";return Q.a.indexOf(v)>=0?" ✔":done.v.indexOf(v)>=0?" ✘":""}
+ var h='<p class="small">'+R.ic+' Sala '+(S.r+1)+' · Paso '+(S.i+1)+' de '+R.q.length+'</p>';
+ if(Q.ctx)h+='<div class="card" style="background:#fff8e6">'+Q.ctx+'</div>';
+ h+='<div class="card"><h2>'+Q.s+'</h2>'+(Q.multi&&!done?'<p class="small">Toca '+need+' respuestas y comprueba.</p>':'')+'</div>';
+ if(Q.type==="ods"){h+='<div class="grid">'+S.order[k].map(function(i){var n=Q.o[i],d=ODS[n];return '<button class="ods'+cls(n)+'" style="background:'+d[2]+'" data-v="'+n+'"><b>'+d[0]+' '+n+mark(n)+'</b><span>'+d[1]+'</span></button>'}).join("")+'</div>'}
+ else{var btns=S.order[k].map(function(i){return '<button class="opt'+cls(i)+'" data-v="'+i+'"><span class="ic">'+opts[i][0]+'</span><span>'+opts[i][1]+mark(i)+'</span></button>'}).join("");h+=Q.type==="scene"?'<div class="tiles">'+btns+'</div>':btns}
+ if(done){var c=done.p===1?"ok":done.p>0?"mid":"ko";h+='<div class="fb '+c+'" id="fb"><b>'+(done.p===1?"✅ ¡Correcto!":done.p>0?"🟡 Casi: mira las marcadas con ✔":"❌ No es así")+'</b><br>'+Q.f+'</div><button class="btn" id="n">Siguiente ▶</button>'}
+ else if(Q.multi)h+='<button class="btn" id="c"'+(S.sel.length===need?'':' disabled')+'>Comprobar ('+S.sel.length+'/'+need+')</button>';
+ $("main").innerHTML=h;
+ function answer(v){var hits=v.filter(function(x){return Q.a.indexOf(x)>=0}).length;S.ans[k]={v:v,p:hits/need};S.sel=[];save();render();var f=$("fb");if(f&&f.scrollIntoView)f.scrollIntoView({block:"nearest"});if($("n"))$("n").scrollIntoView({block:"nearest"})}
+ if(!done)$("main").querySelectorAll("[data-v]").forEach(function(b){b.onclick=function(){var v=Number(b.getAttribute("data-v"));
+  if(!Q.multi){answer([v]);return}var p=S.sel.indexOf(v);if(p>=0)S.sel.splice(p,1);else if(S.sel.length<need)S.sel.push(v);save();var y=window.scrollY;render();window.scrollTo(0,y)}});
+ if($("c"))$("c").onclick=function(){answer(S.sel.slice())};
+ if($("n"))$("n").onclick=function(){if(S.i<R.q.length-1){S.i++;go("q")}else go("unlock")};
+}
+
+function data(){
+ var good=[],bad=[],det=[],hits=0,n=0;
+ ROOMS.forEach(function(R,r){(stars(r)>=3?good:bad).push(r);R.q.forEach(function(q,i){var p=S.ans[r+"_"+i]?S.ans[r+"_"+i].p:0;n++;if(p===1)hits++;det.push("S"+(r+1)+"."+(i+1)+"="+(p===1?"bien":p>0?"parcial":"mal"))})});
+ var bien=good.length?"Dominas: "+good.map(function(r){return ROOMS[r].t}).join(", ")+".":"Has completado el escape: ya conoces los ODS de tu oficio.";
+ var mejora=bad.length?bad.map(function(r){return TIPS[r]}).join(" "):hits<n?"Repasa las pocas preguntas que has fallado.":"¡Pleno! Reto extra: explica a un compañero un riesgo y una oportunidad de tu comarca.";
+ var d={app:"escapeODS",nombre:S.nom,lista:S.num,grupo:"2º ACMN",nota:note(),total:total(),medalla:medal(),estrellas:[0,1,2,3,4,5].map(stars),aciertos:hits+"/"+n,minutos:mins(),detalle:det.join(" "),accionProfesional:S.pro,accionPersonal:S.per,reflexion:S.why,bien:bien,mejora:mejora};
+ d.informe="ESCAPE FORESTAL ODS · RA3\n"+d.nombre+" (nº "+d.lista+") · "+d.grupo+"\nNota: "+d.nota+"/10 · "+d.total+"/24 ★ "+d.medalla+"\n"+ROOMS.map(function(R,r){return R.t+": "+stars(r)+"/4"}).join("\n")+"\nAciertos completos: "+d.aciertos+" · Minutos: "+d.minutos+"\nTrabajo: "+S.pro+"\nPersonal: "+S.per+"\nReto: "+S.why+"\nBien: "+bien+"\nMejorar: "+mejora;
+ return d;
+}
+
+function result(){
+ var d=data();
+ var h='<div class="card" style="text-align:center"><div class="big">'+d.medalla+'</div><h1>Nota: '+String(d.nota).replace(".",",")+' / 10</h1><p>'+d.total+' de 24 ★ · '+esc(d.nombre)+'</p></div>'+
+ '<div class="card"><table>'+ROOMS.map(function(R,r){return '<tr><td>'+R.ic+' <b>'+R.t+'</b><br><span class="small">'+(stars(r)===4?"Excelente.":TIPS[r])+'</span></td><td class="stars">'+starTxt(stars(r))+'</td></tr>'}).join("")+'</table></div>'+
+ '<div class="fb ok"><b>👍 Lo que hiciste bien</b><br>'+d.bien+'</div><div class="fb mid"><b>🔧 Qué mejorar</b><br>'+d.mejora+'</div>'+
+ (ENDPOINT?'<button class="btn" id="send">'+(S.sent?"✔ Enviado (pulsar para reenviar)":"📤 Enviar a mi profesor")+'</button>':'<div class="fb ko">El envío aún no está configurado. Pulsa «Copiar» y entrega el texto.</div>')+
+ '<div id="msg" class="small"></div><div class="row"><button class="btn sec" id="cp">📋 Copiar</button><button class="btn sec" id="dl">💾 Descargar</button></div><textarea id="txt" rows="8" readonly>'+esc(d.informe)+'</textarea><button class="btn sec" id="re">🧑 Otro alumno (borra este resultado)</button>';
+ $("main").innerHTML=h;
+ if($("send"))$("send").onclick=function(){var b=$("send");b.disabled=true;$("msg").textContent="Enviando…";
+  fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data())}).then(function(){S.sent=true;save();b.disabled=false;b.textContent="✔ Enviado (pulsar para reenviar)";$("msg").textContent="Enviado. Tu profesor lo comprobará en su hoja."}).catch(function(){b.disabled=false;$("msg").textContent="No se ha podido enviar. Revisa la conexión y vuelve a pulsar."})};
+ $("cp").onclick=function(){var t=$("txt");t.select();function ok(){$("msg").textContent="Copiado."}try{navigator.clipboard.writeText(t.value).then(ok,function(){document.execCommand("copy");ok()})}catch(e){document.execCommand("copy");ok()}};
+ $("dl").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([d.informe],{type:"text/plain"}));a.download="escape_ods_"+d.lista+".txt";a.click()};
+ var armed=false;$("re").onclick=function(){if(!armed){armed=true;$("re").textContent="Pulsa otra vez para borrar";return}try{localStorage.removeItem(KEY)}catch(e){}S=fresh();render();window.scrollTo(0,0)};
+}
+render();
+</script>
+</body>
+</html>
