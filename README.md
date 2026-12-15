@@ -28,5 +28,5 @@ LICENSE                    ← licencia CC BY-SA 4.0
 
 ## Licencia
 
-Creado por Lucía (CIFEA Jumilla). Licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es):
+Creado por Lucía Carrasco Blázquez. Licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es):
 puedes usar, copiar y adaptar estos simuladores citando la autoría y compartiendo con la misma licencia.

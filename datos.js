@@ -7,7 +7,7 @@
 const WEB = {
   titulo: "Campo Abierto",
   subtitulo: "Simuladores interactivos para los ciclos de Producción Agroecológica y Aprovechamiento y Conservación del Medio Natural",
-  autoria: "Lucía · CIFEA Jumilla",
+  autoria: "Lucía Carrasco Blázquez",
   contacto: "",            // opcional: un correo o web de contacto
   licencia: "CC BY-SA 4.0"
 };
