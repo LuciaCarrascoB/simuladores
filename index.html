@@ -1,1040 +1,1029 @@
 <!DOCTYPE html>
+<!--
+  ============================================================
+   MOTOSIERRA SEGURA · Juego de unir con flechas
+   2.º CFGM Aprovechamiento y Conservación del Medio Natural
+   Módulo: Aprovechamiento del medio natural
+
+   Cómo se juega:
+   - En cada ronda aparecen 5 dibujos de la motosierra, cada uno
+     con un elemento de seguridad resaltado, y 5 nombres.
+   - Se unen con una flecha: arrastrando desde el dibujo hasta el
+     nombre, o tocando primero el dibujo y luego el nombre.
+   - Acierto: +10 puntos. Fallo: −5 puntos (nunca baja de 0).
+   - 3 rondas de 5 uniones = los 15 elementos, sin tiempo límite.
+   - Al final: resultado, elementos para repasar y una pregunta
+     de reflexión del módulo.
+
+   Un único archivo (HTML + CSS + JS). Funciona sin internet.
+  ============================================================
+-->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Simulador FP · RA3 Gestión del Alcornoque y Saca del Corcho</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f28c28">
+<title>Motosierra segura</title>
+
 <style>
+  /* ============================================================
+     ESTILOS (mobile-first: primero el móvil, luego pantallas grandes)
+     ============================================================ */
   :root {
-    --bg: #f6f8f5;
-    --card: #ffffff;
-    --ink: #17221b;
-    --muted: #4b5d52;
-    --verde: #1b6b3a;
-    --verde-soft: #e6f3eb;
-    --azul: #155e75;
-    --azul-soft: #e4f3f7;
-    --naranja: #b45309;
-    --naranja-soft: #fef3c7;
-    --rojo: #b91c1c;
-    --rojo-soft: #fee2e2;
-    --borde: #cbd5cf;
+    --naranja: #f28c28;
+    --naranja-osc: #c4610a;
+    --verde: #2fa84f;
+    --verde-osc: #1d7a36;
+    --rojo: #e63946;
+    --azul: #1e88e5;
+    --amarillo: #ffd23f;
+    --crema: #fff8ec;
+    --texto: #2b2420;
+    --gris: #6d655e;
   }
-  * { box-sizing: border-box; min-width: 0; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-    font-size: 17px;
-    line-height: 1.45;
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #fff4df; }
+
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: var(--texto);
+    background: linear-gradient(180deg, #d9f2c9 0%, #fff4df 100%) fixed;
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
-    overflow-wrap: anywhere;
   }
-  .app {
-    max-width: 1160px;
-    margin: 0 auto;
-    padding: 14px;
-  }
-  .top-bar {
-    background: var(--card);
-    border: 2px solid var(--borde);
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 12px;
-  }
-  .top-bar h1 {
-    margin: 0 0 6px 0;
-    font-size: 22px;
-    color: var(--verde);
-  }
-  .meta-row {
+
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ---------- Cabecera con marcador ---------- */
+  .cabecera {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
     align-items: center;
-    font-size: 14px;
-    color: var(--muted);
-  }
-  .badge {
-    background: var(--verde-soft);
-    color: var(--verde);
-    border: 1px solid #9ec9ae;
-    border-radius: 999px;
-    padding: 3px 10px;
-    font-weight: 700;
-  }
-  .badge-azul {
-    background: var(--azul-soft);
-    color: var(--azul);
-    border-color: #99cbd9;
-  }
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 12px;
-  }
-  .tab-btn {
-    background: var(--card);
-    color: var(--ink);
-    border: 2px solid var(--borde);
-    border-radius: 10px;
-    padding: 9px 12px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .tab-btn.active {
-    background: var(--verde);
+    justify-content: space-between;
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    background: var(--naranja);
     color: #fff;
-    border-color: var(--verde);
+    box-shadow: 0 3px 0 var(--naranja-osc);
   }
-  .panel {
-    display: none;
-    background: var(--card);
-    border: 2px solid var(--borde);
-    border-radius: 12px;
-    padding: 16px;
-    max-height: 76vh;
-    overflow-y: auto;
-    overflow-x: hidden;
+  .cabecera h1 { font-size: 17px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .marcador { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+  .pastilla {
+    background: rgba(255,255,255,.95);
+    color: var(--texto);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-weight: bold;
+    font-size: 15px;
+    white-space: nowrap;
   }
-  .panel.active { display: block; }
-  .que-haces {
-    background: var(--azul-soft);
-    border-left: 6px solid var(--azul);
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin-bottom: 14px;
-  }
-  .que-haces h2 {
-    margin: 0 0 6px 0;
+  .btn-sonido {
+    border: none;
+    background: rgba(255,255,255,.25);
+    border-radius: 50%;
+    width: 36px; height: 36px;
     font-size: 18px;
-    color: var(--azul);
   }
-  .que-haces ol {
-    margin: 0;
-    padding-left: 20px;
+
+  main { max-width: 820px; margin: 0 auto; padding: 12px 12px 24px; }
+
+  /* ---------- Instrucción de la ronda ---------- */
+  .instruccion {
+    text-align: center;
+    font-size: 15px;
+    margin-bottom: 10px;
+    color: var(--gris);
   }
-  .que-haces li { margin-bottom: 4px; font-weight: 600; }
-  .split-2 {
+  .instruccion b { color: var(--texto); }
+
+  .puntos-ronda { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
+  .puntos-ronda span {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--naranja);
+  }
+  .puntos-ronda span.hecha { background: var(--verde); border-color: var(--verde-osc); }
+  .puntos-ronda span.actual { background: var(--amarillo); }
+
+  /* ---------- Tablero: dibujos | hueco para las flechas | nombres ---------- */
+  .tablero {
+    position: relative;
     display: grid;
-    grid-template-columns: 1.05fr 0.95fr;
-    gap: 14px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) clamp(30px, 11vw, 120px) minmax(0, 1fr);
+    grid-auto-rows: minmax(76px, auto);
+    row-gap: 10px;
+    max-width: 660px;
+    margin: 0 auto;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  .grid-2 {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+
+  /* Tarjeta con el dibujo */
+  .tarjeta-img {
+    grid-column: 1;
+    position: relative;
+    border: 4px solid #fff;
+    border-radius: 16px;
+    background: linear-gradient(160deg, #e8f6ff, #ffffff);
+    box-shadow: 0 4px 0 #c9b9a0, 0 6px 14px rgba(0,0,0,.08);
+    padding: 2px;
+    touch-action: none;           /* permite arrastrar la flecha con el dedo */
+    transition: transform .12s, border-color .15s, box-shadow .15s;
+    min-height: 76px;
   }
-  .card {
-    background: #fbfdfb;
-    border: 1.5px solid var(--borde);
-    border-radius: 10px;
-    padding: 12px 14px;
-    margin-bottom: 12px;
+  .tarjeta-img svg { display: block; width: 100%; height: 100%; aspect-ratio: 1.6 / 1; }
+  .tarjeta-img { background: linear-gradient(160deg, #eef6fb, #ffffff 70%, #f4efe6); }
+
+  /* Botón con el nombre */
+  .nombre {
+    grid-column: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    border: 4px solid #fff;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 4px 0 #c9b9a0, 0 6px 14px rgba(0,0,0,.08);
+    padding: 8px 10px;
+    font-size: 15px;
+    font-weight: bold;
+    line-height: 1.2;
+    color: var(--texto);
+    transition: transform .12s, border-color .15s, background .15s;
   }
-  .card h3 {
-    margin: 0 0 6px 0;
-    font-size: 17px;
-    color: var(--verde);
+  .nombre .emo { font-size: 22px; flex-shrink: 0; }
+
+  .tarjeta-img:hover:not(.hecho), .nombre:hover:not(.hecho) { transform: translateY(-2px); }
+  .seleccionado { border-color: var(--azul) !important; box-shadow: 0 0 0 4px rgba(30,136,229,.3), 0 4px 0 #c9b9a0 !important; }
+  .hecho { border-color: var(--verde) !important; background: #eafaea; cursor: default; }
+  .tarjeta-img.hecho { background: linear-gradient(160deg, #e3f7e3, #fff); }
+  .mal { animation: temblor .4s; border-color: var(--rojo) !important; }
+  @keyframes temblor {
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
   }
-  .visor-box {
-    background: #eef4ef;
-    border: 2px solid #9bb6a2;
-    border-radius: 10px;
-    padding: 12px;
-  }
-  svg {
+
+  /* Capa SVG donde se dibujan las flechas, encima del tablero */
+  .flechas {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: auto;
-    display: block;
-    border-radius: 8px;
-    background: #f8faf7;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 2;
   }
-  table {
+  .flecha-mal { animation: desvanecer .9s forwards; }
+  @keyframes desvanecer { 60% { opacity: 1; } to { opacity: 0; } }
+
+  /* ---------- Mensaje de acierto / fallo ---------- */
+  .mensaje {
+    margin-top: 14px;
+    min-height: 64px;
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 15px;
+    line-height: 1.4;
+    background: #fff;
+    border: 3px dashed #e3d3b8;
+    text-align: center;
+  }
+  .mensaje.ok { background: #eafaea; border: 3px solid var(--verde); text-align: left; }
+  .mensaje.ko { background: #ffeceb; border: 3px solid var(--rojo); }
+
+  /* ---------- Dibujo esquemático de la motosierra ---------- */
+  .dib .pieza { opacity: .32; filter: grayscale(.9); transition: opacity .2s; }
+  .dib.completo .pieza { opacity: 1; filter: none; }
+  /* La pieza preguntada conserva su color y se rodea de un halo amarillo */
+  .dib .pieza.resalte { opacity: 1; filter: drop-shadow(0 0 1px #d62828) drop-shadow(0 0 3px #ffc400) drop-shadow(0 0 3px #ffc400); }
+  .dib .resalte .muelle { stroke: #ffd23f; }
+  .dib .anillo { fill: none; stroke: var(--rojo); stroke-width: 2.5; stroke-dasharray: 6 4; animation: girar 1.2s linear infinite; }
+  @keyframes girar { to { stroke-dashoffset: -20; } }
+
+  /* ---------- Pantallas superpuestas (inicio, ronda, final) ---------- */
+  .capa {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    padding: 16px;
+    overflow-y: auto;
+    background: rgba(43, 36, 32, .45);
+    backdrop-filter: blur(3px);
+  }
+  .oculto { display: none !important; }
+  .tarjeta {
+    margin: auto;
     width: 100%;
-    border-collapse: collapse;
-    margin: 10px 0;
+    max-width: 560px;
+    background: var(--crema);
+    border: 5px solid var(--naranja);
+    border-radius: 26px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: 0 8px 0 var(--naranja-osc), 0 14px 34px rgba(0,0,0,.25);
+    animation: aparecer .3s ease-out;
+  }
+  @keyframes aparecer { from { transform: scale(.88) translateY(16px); opacity: 0; } }
+  .tarjeta h2 { font-size: 28px; color: var(--naranja-osc); margin: 6px 0; }
+  .tarjeta .sub { font-size: 14px; color: var(--gris); margin-bottom: 10px; }
+  .portada svg { width: 100%; max-width: 380px; height: auto; display: block; margin: 0 auto; }
+
+  .reglas { display: grid; gap: 8px; text-align: left; margin: 12px 0 16px; }
+  .reglas div {
+    background: #fff;
+    border-radius: 14px;
+    padding: 8px 12px;
+    border: 2px dashed #f2c89a;
     font-size: 15px;
   }
-  th, td {
-    border: 1px solid var(--borde);
-    padding: 8px 10px;
-    text-align: left;
+
+  .boton {
+    font-size: 21px;
+    font-weight: bold;
+    color: #fff;
+    background: var(--verde);
+    border: none;
+    border-radius: 999px;
+    padding: 14px 30px;
+    min-height: 56px;
+    box-shadow: 0 5px 0 var(--verde-osc);
+    transition: transform .1s;
   }
-  th {
-    background: var(--verde-soft);
-    color: var(--ink);
-    font-weight: 700;
-  }
-  label {
-    display: block;
-    font-weight: 700;
-    margin: 8px 0 4px;
-  }
-  input[type="text"], input[type="number"], select, textarea {
-    width: 100%;
-    padding: 10px;
-    font-size: 16px;
-    border: 2px solid var(--borde);
-    border-radius: 8px;
-    background: #fff;
-    color: var(--ink);
-  }
-  textarea { min-height: 76px; }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 11px 16px;
-    font-size: 16px;
-    font-weight: 700;
-    border-radius: 10px;
-    border: 2px solid transparent;
-    cursor: pointer;
-    margin-top: 8px;
-    margin-right: 6px;
-  }
-  .btn-primary { background: var(--verde); color: #fff; }
-  .btn-azul { background: var(--azul); color: #fff; }
-  .btn-naranja { background: var(--naranja); color: #fff; }
-  .btn-outline {
-    background: #fff;
-    color: var(--ink);
-    border-color: var(--borde);
-  }
-  .nav-bar {
-    display: flex;
-    justify-content: space-between;
+  .boton:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--verde-osc); }
+  .boton.secundario { background: #fff; color: var(--naranja-osc); box-shadow: 0 5px 0 #e0c9a8; border: 3px solid #f2c89a; }
+
+  .grande { font-size: 56px; line-height: 1.1; }
+  .resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .resumen div { background: #fff; border-radius: 14px; padding: 8px 4px; border: 2px solid #f2dcc0; }
+  .resumen b { display: block; font-size: 26px; color: var(--naranja-osc); }
+  .resumen span { font-size: 12px; color: var(--gris); }
+
+  .bloque { text-align: left; margin-top: 16px; }
+  .bloque h3 { font-size: 19px; color: var(--verde-osc); margin-bottom: 8px; }
+  .repaso { display: grid; gap: 8px; }
+  .repaso div {
+    display: grid;
+    grid-template-columns: 96px 1fr;
     gap: 10px;
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 2px solid var(--borde);
+    align-items: center;
+    background: #fff;
+    border-radius: 14px;
+    padding: 6px;
+    border: 2px solid #ffd2cf;
+    font-size: 14px;
+    line-height: 1.35;
   }
-  .msg-ok {
-    background: var(--verde-soft);
-    border: 2px solid var(--verde);
-    color: var(--verde);
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-weight: 700;
-    margin-top: 8px;
+  .repaso svg { width: 96px; height: 60px; display: block; background: #eef8ff; border-radius: 10px; }
+
+  .reflexion {
+    background: #fff6cc;
+    border-radius: 16px;
+    padding: 12px 14px;
+    border: 3px solid var(--amarillo);
   }
-  .msg-warn {
-    background: var(--naranja-soft);
-    border: 2px solid var(--naranja);
-    color: var(--naranja);
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-weight: 700;
-    margin-top: 8px;
+  .reflexion p { font-size: 16px; font-weight: bold; line-height: 1.4; }
+  .reflexion textarea {
+    width: 100%;
+    min-height: 90px;
+    margin-top: 10px;
+    border-radius: 12px;
+    border: 2px solid #e6c64b;
+    padding: 10px;
+    font-family: inherit;
+    font-size: 16px;
+    resize: vertical;
   }
-  .msg-err {
-    background: var(--rojo-soft);
-    border: 2px solid var(--rojo);
-    color: var(--rojo);
-    padding: 10px 12px;
-    border-radius: 8px;
-    font-weight: 700;
-    margin-top: 8px;
+  .ideas { margin-top: 10px; background: #fff; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.45; }
+  .ideas li { margin: 4px 0 4px 18px; }
+  .acciones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+
+  /* Confeti de emojis al final */
+  .confeti { position: fixed; top: -40px; font-size: 26px; z-index: 20; pointer-events: none; animation: caer linear forwards; }
+  @keyframes caer { to { transform: translateY(110vh) rotate(540deg); } }
+
+  /* ---------- Pantallas más grandes ---------- */
+  @media (min-width: 640px) {
+    .cabecera h1 { font-size: 22px; }
+    .pastilla { font-size: 17px; padding: 5px 14px; }
+    .tablero { row-gap: 14px; grid-auto-rows: minmax(96px, auto); grid-template-columns: minmax(0, 210px) minmax(60px, 1fr) minmax(0, 300px); }
+    .mensaje { max-width: 660px; margin-left: auto; margin-right: auto; }
+    .nombre { font-size: 19px; padding: 10px 16px; }
+    .nombre .emo { font-size: 28px; }
+    .instruccion, .mensaje { font-size: 17px; }
   }
-  .mono-box {
-    background: #142119;
-    color: #e8f5ec;
-    padding: 12px;
-    border-radius: 8px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 13px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    margin-top: 8px;
-  }
-  @media (max-width: 760px) {
-    .split-2, .grid-2 { grid-template-columns: 1fr; }
-    .panel { max-height: none; }
+  @media (max-width: 380px) {
+    .cabecera h1 { font-size: 15px; }
+    .pastilla { font-size: 13px; padding: 3px 8px; }
+    .nombre { font-size: 13px; padding: 6px 7px; gap: 5px; }
+    .nombre .emo { font-size: 18px; }
   }
 </style>
 </head>
+
 <body>
-<div class="app">
-  <div class="top-bar">
-    <h1>🌳 Simulador RA3 · Alcornoque, Descorche y Usos del Corcho</h1>
-    <div class="meta-row">
-      <span class="badge">RA3 · CE 3.1 a 3.7</span>
-      <span class="badge badge-azul" id="duracionTotalLbl">Duracion prevista: 80 min (2 sesiones / repaso final)</span>
-      <span id="estadoAlumnoLbl">Alumno: sin identificar</span>
-      <span id="relojLbl">Tiempo activo: 0 min</span>
+  <!-- Degradados compartidos por todos los dibujos -->
+  <svg id="defsGlobales" width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
+  <!-- ============ CABECERA ============ -->
+  <header class="cabecera">
+    <h1>🪚 Motosierra segura</h1>
+    <div class="marcador">
+      <span class="pastilla" id="hudRonda">Ronda 1/3</span>
+      <span class="pastilla">⭐ <span id="hudPuntos">0</span></span>
+      <button class="btn-sonido" id="btnSonido" aria-label="Activar o silenciar el sonido">🔊</button>
     </div>
-  </div>
+  </header>
 
-  <div class="tabs" id="tabsBar"></div>
+  <!-- ============ JUEGO ============ -->
+  <main>
+    <div class="puntos-ronda" id="puntosRonda"></div>
+    <p class="instruccion">🏹 <b>Arrastra una flecha</b> desde cada dibujo hasta su nombre
+      <br>(o toca el dibujo y después el nombre)</p>
 
-  <!-- 1. MISION Y RUBRICA -->
-  <section class="panel active" id="tab-mision">
-    <div class="que-haces">
-      <h2>Qué haces aquí (8 minutos)</h2>
-      <ol>
-        <li>Escribe tu nombre y tu número de lista (no pongas grupo).</li>
-        <li>Revisa tu lote asignado y la rúbrica de 1 a 4 estrellas.</li>
-        <li>Pulsa «Guardar misión y empezar» para activar el cronómetro.</li>
-      </ol>
+    <div class="tablero" id="tablero"><!-- se rellena con JavaScript --></div>
+
+    <div class="mensaje" id="mensaje" aria-live="polite">
+      🔎 Fíjate en la pieza <b>en color y con halo amarillo</b>.
     </div>
-    <div class="split-2">
-      <div class="card">
-        <h3>👷 Tu rol profesional en el monte</h3>
-        <p>Eres <strong>técnico/a de aprovechamientos forestales</strong> en un alcornocal. Debes planificar la saca, proteger la capa madre y clasificar el corcho según el RA3 (CE 3.1 a 3.7).</p>
-        <label for="inpNombre">Nombre y apellidos</label>
-        <input type="text" id="inpNombre" placeholder="Ej. Lucía Navarro">
-        <label for="inpLista">Número de lista (1 a 30)</label>
-        <input type="number" id="inpLista" min="1" max="30" placeholder="Ej. 7">
-        <button class="btn btn-primary" id="btnGuardarMision">✅ Guardar misión y empezar</button>
-        <div id="misionMsg"></div>
+  </main>
+
+  <!-- ============ PANTALLA DE INICIO ============ -->
+  <section class="capa" id="pantallaInicio">
+    <div class="tarjeta">
+      <div class="portada" id="portada"></div>
+      <h2>🌲 Motosierra segura 🦺</h2>
+      <p class="sub">2.º CFGM Aprovechamiento y Conservación del Medio Natural<br>
+        Módulo: Aprovechamiento del medio natural</p>
+      <div class="reglas">
+        <div>🏹 Une con una flecha cada <b>dibujo</b> con el <b>nombre</b> del elemento de seguridad resaltado.</div>
+        <div>✅ Acierto: <b>+10 puntos</b> · ❌ Fallo: <b>−5 puntos</b></div>
+        <div>🔁 <b>3 rondas de 5</b>: verás los 15 elementos de seguridad. ¡Sin prisa, no hay tiempo límite!</div>
       </div>
-      <div class="card">
-        <h3>⭐ Rúbrica visible desde el inicio (1 a 4 estrellas)</h3>
-        <p>La nota final va de <strong>0 a 10</strong> con la fórmula oficial: <code>(total - minimo) / (maximo - minimo) × 10</code>. Medallas: 🥇 ≥ 90 %, 🥈 ≥ 70 %, 🥉 ≥ 50 %, 🌱 < 50 %.</p>
-        <table>
-          <thead>
-            <tr><th>Criterio</th><th>1 ★ (Mejora)</th><th>4 ★ (Experto)</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>1. Terreno e itinerario (3.1)</td><td>Riesgo alto o ruta confusa.</td><td>Itinerario seguro y sin atascos.</td></tr>
-            <tr><td>2. Herramienta y saca (3.2–3.4)</td><td>Daña la capa madre o usa mal el hacha.</td><td>Cortes limpios, pan entera y sin herir.</td></tr>
-            <tr><td>3. Cargadero, norma y lote (3.5–3.7)</td><td>Omite normativa, peso o calibre.</td><td>Aplica norma/FSC, apila, clasifica y pesa.</td></tr>
-            <tr><td>4. Justificación técnica</td><td>Responde sin motivo claro.</td><td>Explica el porqué con datos reales.</td></tr>
-            <tr><td>5. Precisión y ritmo</td><td>Acierta al azar o muy rápido.</td><td>Constante, reflexivo y sin fallos por prisa.</td></tr>
-            <tr><td>6. Retos (intermedios + final)</td><td>Muchos fallos en casos prácticos.</td><td>Resuelve casos reales y de otro día.</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <button class="boton" id="btnEmpezar">¡A trabajar! 🪚</button>
     </div>
   </section>
 
-  <!-- 2. APRENDE Y GLOSARIO -->
-  <section class="panel" id="tab-aprende">
-    <div class="que-haces">
-      <h2>Qué haces aquí (10 minutos)</h2>
-      <ol>
-        <li>Lee las tarjetas clave sobre perímetro a 1,30 m, turnos de saca y criterios de extracción.</li>
-        <li>Consulta el glosario de términos técnicos del alcornocal y la industria corchera.</li>
-        <li>Responde las 5 preguntas rápidas (solo cuenta el primer clic; el fallo resta).</li>
-      </ol>
-    </div>
-    <div class="split-2">
-      <div>
-        <div class="card">
-          <h3>📏 Perímetro a 1,30 m, turnos de saca y por qué cambian los criterios</h3>
-          <p><strong>Perímetro a 1,30 m (c1,30):</strong> se mide a 1,30 m del suelo. Referencia práctica habitual para primera saca (bornizo): en torno a <strong>60–70 cm</strong>, según estación y vigor.</p>
-          <p><strong>Turnos de saca (años entre pelas):</strong> suele ir de <strong>9 a 14 años</strong>. En zonas más frescas o fértiles puede acercarse a 9–11 años; en zonas más secas o de mayor altitud, a 11–14 años.</p>
-          <p><strong>¿Por qué hay distintos criterios de extracción?</strong> No es lo mismo extraer <strong>bornizo</strong> (primera pela, corcho más basto y duro, útil para triturado/aglomerados) que <strong>corcho de reproducción</strong> (segundero y posteriores, más elástico y homogéneo, clave para tapones naturales y piezas de valor). Además, el clima, la humedad del suelo y el plan técnico/certificación marcan cuándo y cuánto extraer sin agotar el árbol.</p>
-        </div>
-        <div class="card" id="testRapidoBox">
-          <h3>⚡ 5 preguntas rápidas (primera respuesta válida · fallo resta)</h3>
-          <div id="preguntasRapidas"></div>
-        </div>
-      </div>
-      <div class="card">
-        <h3>📖 Glosario técnico del alcornoque y el corcho</h3>
-        <label for="filtroGlosario">Buscar término en el glosario</label>
-        <input type="text" id="filtroGlosario" placeholder="Ej. bornizo, pana, felógeno, cargadero, FSC...">
-        <table id="tablaGlosario">
-          <thead><tr><th>Término</th><th>Significado práctico en campo / industria</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
+  <!-- ============ FIN DE RONDA ============ -->
+  <section class="capa oculto" id="pantallaRonda">
+    <div class="tarjeta">
+      <div class="grande">🎉</div>
+      <h2 id="rondaTitulo"></h2>
+      <p class="sub" id="rondaTexto"></p>
+      <button class="boton" id="btnSiguiente">Siguiente ronda ➡️</button>
     </div>
   </section>
 
-  <!-- 3. TERRENO, HERRAMIENTA Y DESCORCHE (CE 3.1, 3.2, 3.3, 3.4) -->
-  <section class="panel" id="tab-descorche">
-    <div class="que-haces">
-      <h2>Qué haces aquí (14 minutos)</h2>
-      <ol>
-        <li>Revisa el terreno (CE 3.1) y elige herramienta y corte (CE 3.2–3.3).</li>
-        <li>Ajusta el ángulo de palanca y el punto de rajado en el visor interactivo (CE 3.4).</li>
-        <li>Escribe el motivo técnico y comprueba el estado de la capa madre.</li>
-      </ol>
-    </div>
-    <div class="split-2">
-      <div class="visor-box">
-        <h3>🔍 Visor de corte y dislocación de pana (CE 3.3 y 3.4)</h3>
-        <svg viewBox="0 0 540 270" aria-label="Esquema interactivo de tronco de alcornoque, corte y pana">
-          <rect x="0" y="0" width="540" height="270" fill="#eef6ef"/>
-          <text x="16" y="24" font-size="14" font-weight="bold" fill="#17221b">TRONCO (c1,30) · CAPA MADRE (FELÓGENO)</text>
-          <rect x="0" y="232" width="540" height="38" fill="#8d6e4c"/>
-          <text x="16" y="255" font-size="13" fill="#ffffff" font-weight="bold">Suelo del monte / pista de saca</text>
-          <rect x="130" y="38" width="110" height="194" rx="8" fill="#d9b382" stroke="#7c5832" stroke-width="2"/>
-          <text x="142" y="135" font-size="12" font-weight="bold" fill="#3b2611">Leño</text>
-          <rect id="svgCapaMadre" x="240" y="38" width="14" height="194" fill="#22c55e"/>
-          <text x="262" y="58" font-size="12" font-weight="bold" fill="#15803d">Capa madre (felógeno)</text>
-          <rect id="svgPana" x="254" y="54" width="68" height="156" rx="4" fill="#9c5a2b" stroke="#5c3114" stroke-width="2"/>
-          <text x="262" y="125" font-size="13" font-weight="bold" fill="#fff">Pana</text>
-          <text x="260" y="144" font-size="11" fill="#fde68a">Calibre: <tspan id="svgCalibreTxt">28 mm</tspan></text>
-          <line id="svgHacha" x1="395" y1="90" x2="322" y2="132" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
-          <polygon points="322,132 342,115 347,134" fill="#64748b" stroke="#1e293b" stroke-width="1.5"/>
-          <text x="355" y="76" font-size="12" font-weight="bold" fill="#155e75">Ángulo palanca: <tspan id="svgAnguloTxt">25°</tspan></text>
-          <text x="355" y="196" font-size="12" font-weight="bold" fill="#17221b">Estado: <tspan id="svgEstadoTxt">Listo para probar</tspan></text>
-        </svg>
-        <p id="resumenCorteTxt" class="msg-ok" style="margin-top:10px;">
-          Sin heridas en la capa madre: la panza del hacha trabaja suave y disloca la pana sin hundir el filo.
-        </p>
+  <!-- ============ PANTALLA FINAL ============ -->
+  <section class="capa oculto" id="pantallaFinal">
+    <div class="tarjeta">
+      <div class="grande" id="finMedalla">🏆</div>
+      <h2 id="finTitulo"></h2>
+      <p class="sub" id="finTexto"></p>
+
+      <div class="resumen">
+        <div><b id="finPuntos">0</b><span>puntos de 150</span></div>
+        <div><b id="finAciertos">0</b><span>aciertos</span></div>
+        <div><b id="finFallos">0</b><span>fallos</span></div>
       </div>
-      <div class="card">
-        <h3>🛠️ Decisiones de campo (CE 3.1 a 3.4)</h3>
-        <label for="selRuta31">CE 3.1 · Reconocimiento del terreno e itinerario</label>
-        <select id="selRuta31">
-          <option value="">-- Elige opción --</option>
-          <option value="ok">Marcar itinerario sin zonas encharcadas ni pendientes peligrosas y avisar de colmenas/fauna</option>
-          <option value="mal1">Entrar directo con vehículo pesado campo a través en terreno blando</option>
-          <option value="mal2">No revisar accesos ni puntos de giro antes de empezar</option>
-        </select>
 
-        <label for="selHerr32">CE 3.2 · Selección de herramienta para descorchar</label>
-        <select id="selHerr32">
-          <option value="">-- Elige opción --</option>
-          <option value="ok">Hacha corchera (mango curvo y panza para palanca) y EPI adecuado</option>
-          <option value="mal1">Motosierra de poda para abrir la pana longitudinalmente</option>
-          <option value="mal2">Pala de zanja y azada pesada de obra</option>
-        </select>
-
-        <label for="rngAngulo34">CE 3.3–3.4 · Ángulo de palanca al dislocar la pana (°)</label>
-        <input type="range" id="rngAngulo34" min="5" max="60" value="25">
-
-        <label for="txtMotivo34">Justifica por qué no se debe profundizar hasta la madera ni rajar la pana con violencia</label>
-        <textarea id="txtMotivo34" placeholder="Explica qué pasa si dañas la capa madre o rompes la pana..."></textarea>
-
-        <button class="btn btn-primary" id="btnEvaluarDescorche">Comprobar descorche (1.ª respuesta)</button>
-        <div id="msgDescorche"></div>
+      <div class="bloque" id="bloqueRepaso">
+        <h3>🔁 Para repasar</h3>
+        <div class="repaso" id="listaRepaso"></div>
       </div>
-    </div>
-  </section>
 
-  <!-- 4. CARGADERO, NORMATIVA, CALIDAD Y PESAJE (CE 3.5, 3.6, 3.7) -->
-  <section class="panel" id="tab-cargadero">
-    <div class="que-haces">
-      <h2>Qué haces aquí (14 minutos)</h2>
-      <ol>
-        <li>Define el transporte hasta el cargadero y la normativa/certificación (CE 3.5–3.6).</li>
-        <li>Clasifica por calidad y calcula el peso total del lote de planchas (CE 3.7).</li>
-        <li>Escribe el motivo de tu clasificación y comprueba la validación.</li>
-      </ol>
-    </div>
-    <div class="split-2">
-      <div class="card">
-        <h3>⚖️ Cargadero, normativa (CE 3.5–3.6) y pesaje/calidad (CE 3.7)</h3>
-        <p id="datosLoteCargadero"></p>
-
-        <label for="selNorma36">CE 3.5–3.6 · Transporte a cargadero y normativa / certificación</label>
-        <select id="selNorma36">
-          <option value="">-- Elige opción --</option>
-          <option value="ok">Sacar a cargadero ordenado, respetar autorización/plan de aprovechamiento y trazabilidad FSC/PEFC</option>
-          <option value="mal1">Dejar las panas tiradas en vaguada y omitir registro de aprovechamiento</option>
-          <option value="mal2">Mezclar lotes sin identificar en el cargadero para ahorrar etiquetas</option>
-        </select>
-
-        <label for="selCalidad37">CE 3.7 · Clasificación de calidad del lote</label>
-        <select id="selCalidad37">
-          <option value="">-- Elige opción --</option>
-          <option value="reproduccion">Corcho de reproducción (calibre apto para taponería / uso noble)</option>
-          <option value="bornizo">Bornizo / triturado (primera saca o calibre bajo para granulado/aislamiento)</option>
-          <option value="desecho">Desecho no aprovechable por pudrición severa</option>
-        </select>
-
-        <label for="inpPesoTotal">CE 3.7 · Peso total del lote en kg (n.º planchas × kg/plancha)</label>
-        <input type="number" id="inpPesoTotal" step="0.1" placeholder="Calcula el total en kg">
-
-        <label for="txtMotivo37">Motivo de tu clasificación de calidad y control de apilado/pesaje</label>
-        <textarea id="txtMotivo37" placeholder="Indica calibre, tipo de saca y por qué se apila y pesa en cargadero..."></textarea>
-
-        <button class="btn btn-primary" id="btnEvaluarCargadero">Validar cargadero y pesaje</button>
-        <div id="msgCargadero"></div>
-      </div>
-      <div class="card">
-        <h3>🏭 De la pana al uso final: tabla de referencia</h3>
-        <table>
-          <thead>
-            <tr><th>Tipo de corcho</th><th>Característica</th><th>Uso habitual</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Bornizo</td><td>1.ª saca · textura más irregular</td><td>Triturado, granulado, aislamientos</td></tr>
-            <tr><td>Reproducción (segundero+)</td><td>2.ª saca o más · calibre superior</td><td>Tapones de vino, discos, piezas</td></tr>
-            <tr><td>Refugo / recortes</td><td>Bordes, roturas o calibres finos</td><td>Aglomerado negro / expandido, energía</td></tr>
-          </tbody>
-        </table>
-        <div class="visor-box">
-          <strong>Control de orden en cargadero:</strong>
-          <p style="margin:6px 0 0;">Apila las planchas por tipo y calibre sobre base seca y ventilada, anota el peso real y enlaza con el albarán del aprovechamiento.</p>
+      <div class="bloque">
+        <h3>🤔 Pregunta de reflexión</h3>
+        <div class="reflexion">
+          <p>Llegas a la zona de trabajo y, al revisar la motosierra, compruebas que el
+            <u>freno de cadena no detiene la cadena</u>. ¿Qué harías y por qué?
+            ¿Qué otros dispositivos de seguridad revisarías antes de empezar a cortar?</p>
+          <textarea id="respuesta" placeholder="Escribe aquí tu respuesta…"></textarea>
+          <div class="acciones" style="margin-top:10px">
+            <button class="boton secundario" id="btnIdeas" style="font-size:17px;min-height:48px;padding:8px 18px">💡 Ver ideas clave</button>
+          </div>
+          <div class="ideas oculto" id="ideas">
+            <ul>
+              <li>🚫 <b>No se arranca ni se usa.</b> Una motosierra con un dispositivo de seguridad que falla no es apta para trabajar.</li>
+              <li>🏷️ Se <b>retira, se señaliza</b> y se <b>comunica</b> al responsable para repararla. Nunca se anula ni se «apaña» un dispositivo de seguridad.</li>
+              <li>🔍 Antes de empezar se revisan: freno de cadena, bloqueo del acelerador, interruptor de parada, captor de cadena, que la cadena <b>no gire al ralentí</b>, tensión y afilado, silenciador y parachispas, protectores sin roturas y antivibración sin grietas.</li>
+              <li>🦺 Y siempre con los EPI completos puestos.</li>
+            </ul>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- 5. RETOS INTERMEDIOS -->
-  <section class="panel" id="tab-retos1">
-    <div class="que-haces">
-      <h2>Qué haces aquí (14 minutos)</h2>
-      <ol>
-        <li>Resuelve 3 retos prácticos encadenados sobre terreno, descorche y cargadero.</li>
-        <li>Responde con cuidado: no hay pistas que regalen la solución.</li>
-        <li>Escribe un breve porqué en cada reto antes de comprobar.</li>
-      </ol>
-    </div>
-    <div id="contenedorRetosIntermedios"></div>
-    <button class="btn btn-azul" id="btnEvaluarRetos1">Corregir retos intermedios</button>
-    <div id="msgRetos1"></div>
-  </section>
-
-  <!-- 6. RETO DE REPASO FINAL (OTRA SESION / CIERRE) -->
-  <section class="panel" id="tab-final">
-    <div class="que-haces">
-      <h2>Qué haces aquí (12 minutos · ideal para otra sesión de repaso)</h2>
-      <ol>
-        <li>Enfrenta el caso integral de cierre combinando c1,30, turno, normativa y calidad.</li>
-        <li>Calcula el rendimiento y redacta el plan de acción del lote.</li>
-        <li>Completa la entrega para generar tu informe y tu línea de corrección.</li>
-      </ol>
-    </div>
-    <div class="card">
-      <h3>🎯 Caso integral de repaso final (CE 3.1 a 3.7)</h3>
-      <p id="enunciadoFinal"></p>
-      <label for="inpDecFinal">Decisión de saca (escribe: DESCORCHAR o RESERVAR)</label>
-      <input type="text" id="inpDecFinal" placeholder="DESCORCHAR o RESERVAR">
-      <label for="inpKgFinal">Peso estimado final del lote (kg)</label>
-      <input type="number" id="inpKgFinal" step="0.1" placeholder="Ej. 450">
-      <label for="txtPlanFinal">Justificación técnica (c1,30, turno, herramienta, normativa/FSC y uso final)</label>
-      <textarea id="txtPlanFinal" placeholder="Resume tu criterio técnico completo..."></textarea>
-      <button class="btn btn-naranja" id="btnEvaluarFinal">Evaluar reto de repaso final</button>
-      <div id="msgFinal"></div>
-    </div>
-  </section>
-
-  <!-- 7. ENTREGA -->
-  <section class="panel" id="tab-entrega">
-    <div class="que-haces">
-      <h2>Qué haces aquí (8 minutos)</h2>
-      <ol>
-        <li>Selecciona tu valoración final y escribe un breve comentario de cierre.</li>
-        <li>Pulsa «Generar mi entrega» para ver nota, medalla y texto de corrección.</li>
-        <li>Copia, descarga el .txt o envía a tu profesor.</li>
-      </ol>
-    </div>
-    <div class="split-2">
-      <div class="card">
-        <h3>📦 Resumen y cierre de la entrega</h3>
-        <label for="selAutoeval">¿Cómo has trabajado los criterios del RA3?</label>
-        <select id="selAutoeval">
-          <option value="Alto">Con rigor y revisando cada paso</option>
-          <option value="Medio">Bien, con algún fallo puntual</option>
-          <option value="Bajo">Con prisas o dudas por repasar</option>
-        </select>
-        <label for="selCarita">Valoración de la sesión</label>
-        <select id="selCarita">
-          <option value="😄">😄 Muy útil y claro</option>
-          <option value="🙂">🙂 Bien, práctico</option>
-          <option value="😐">😐 Regular, algo largo</option>
-          <option value="😕">😕 Difícil de seguir</option>
-        </select>
-        <label for="txtCierre">Comentario breve de cierre (mín. 15 caracteres)</label>
-        <textarea id="txtCierre" placeholder="¿Qué has aprendido sobre el alcornoque y el corcho?"></textarea>
-
-        <button class="btn btn-primary" id="btnGenerarEntrega">📄 Generar mi entrega</button>
-        <button class="btn btn-outline" id="btnCopiarEntrega">📋 Copiar</button>
-        <button class="btn btn-outline" id="btnDescargarEntrega">💾 Descargar (.txt)</button>
-        <button class="btn btn-azul" id="btnEnviarProfe" style="display:none;">🚀 Enviar a mi profesor</button>
-        <div id="msgEntrega"></div>
-      </div>
-      <div class="card">
-        <h3>🏅 Calificación y texto de entrega</h3>
-        <div id="resumenNotaBox"></div>
-        <div class="mono-box" id="textoEntregaBox">Pulsa «Generar mi entrega» para construir tu informe y la línea [DATOS-CORRECCION].</div>
+      <div class="acciones">
+        <button class="boton" id="btnOtraVez">Jugar otra vez 🔁</button>
       </div>
     </div>
   </section>
-
-  <div class="nav-bar">
-    <button class="btn btn-outline" id="btnAtras">⬅️ Atrás</button>
-    <button class="btn btn-primary" id="btnSiguiente">Siguiente ➡️</button>
-  </div>
-</div>
 
 <script>
-// Configuracion editable por el docente
-const TAREA_ID = "RA3_ALCORNOQUE_CORCHO";
-const ENDPOINT = "";
+'use strict';
 
-const PERFIL_POR_LISTA = [
-  { lista: 1, paraje: "Umbría de Los Llanos", c130: 74, turnoAnos: 11, calibreMm: 31, planchas: 18, kgPlancha: 24, autorizacion: "Vigente + FSC" },
-  { lista: 2, paraje: "Solana del Collado", c130: 56, turnoAnos: 8, calibreMm: 18, planchas: 12, kgPlancha: 19, autorizacion: "Pendiente plan" },
-  { lista: 3, paraje: "Hoya de La Jarilla", c130: 82, turnoAnos: 12, calibreMm: 34, planchas: 22, kgPlancha: 26, autorizacion: "Vigente + PEFC" },
-  { lista: 4, paraje: "Loma del Berrocal", c130: 66, turnoAnos: 10, calibreMm: 24, planchas: 15, kgPlancha: 21, autorizacion: "Vigente + FSC" },
-  { lista: 5, paraje: "Cañada de El Robledal", c130: 58, turnoAnos: 9, calibreMm: 20, planchas: 14, kgPlancha: 18, autorizacion: "Vigente + FSC" },
-  { lista: 6, paraje: "Cerro de Las Peñas", c130: 78, turnoAnos: 13, calibreMm: 33, planchas: 20, kgPlancha: 25, autorizacion: "Vigente + PEFC" }
+/* ============================================================
+   1. DATOS: los 15 elementos de seguridad
+   - zona: parte del dibujo que se amplía en la tarjeta (viewBox)
+   - centro y radio: círculo rojo que señala la pieza
+   ============================================================ */
+const ELEMENTOS = [
+  { id: 'freno', nombre: 'Freno de cadena', emoji: '🛑',
+    funcion: 'Se acciona empujando hacia delante el protector de mano delantero (o solo, por inercia, si hay rebote) y detiene la cadena al instante.',
+    zona: [356, 3, 220, 137.5], centro: [466, 72], radio: 62 },
+  { id: 'protTras', nombre: 'Protector de mano trasero', emoji: '🖐️',
+    funcion: 'Protege la mano derecha si la cadena se rompe o se sale de la espada.',
+    zona: [0, 140, 230, 144], centro: [114, 226], radio: 0 },
+  { id: 'captor', nombre: 'Captor de cadena', emoji: '🪝',
+    funcion: 'Retiene la cadena si se rompe o se sale, para que no golpee al operario.',
+    zona: [479, 172, 150, 94], centro: [554, 219], radio: 17 },
+  { id: 'bloqueo', nombre: 'Bloqueo del acelerador', emoji: '🔒',
+    funcion: 'Impide acelerar si no se agarra bien la empuñadura trasera.',
+    zona: [43, 40, 170, 106], centro: [128, 86], radio: 27 },
+  { id: 'stop', nombre: 'Interruptor de parada', emoji: '🔴',
+    funcion: 'Para el motor al instante. Debe poder accionarse sin soltar la empuñadura.',
+    zona: [148, 60, 150, 94], centro: [223, 107], radio: 21 },
+  { id: 'antivib', nombre: 'Sistema antivibración', emoji: '〰️',
+    funcion: 'Amortiguadores de goma y muelles entre el motor y las empuñaduras: reducen las vibraciones y previenen el «dedo blanco».',
+    zona: [80, 78, 280, 175], anillos: [[199, 100, 15], [199, 226, 15], [282, 238, 15]] },
+  { id: 'silen', nombre: 'Silenciador', emoji: '🔇',
+    funcion: 'Reduce el ruido y dirige los gases de escape lejos del operario.',
+    zona: [329, 101, 190, 119], centro: [424, 160], radio: 38 },
+  { id: 'chispas', nombre: 'Rejilla parachispas', emoji: '🔥',
+    funcion: 'Evita que salgan chispas por el escape: clave para prevenir incendios forestales.',
+    zona: [360, 156, 130, 81], centro: [425, 196], radio: 19 },
+  { id: 'cadena', nombre: 'Cadena de bajo rebote', emoji: '⛓️',
+    funcion: 'Lleva eslabones de protección que reducen la fuerza del rebote.',
+    zona: [540, 105, 260, 162], centro: [670, 186], radio: 0 },
+  { id: 'espada', nombre: 'Espada de bajo rebote', emoji: '🗡️',
+    funcion: 'Su punta de radio pequeño reduce la zona que puede provocar el rebote.',
+    zona: [612, 121, 200, 125], centro: [780, 183], radio: 27 },
+  { id: 'funda', nombre: 'Funda de la espada', emoji: '🛡️',
+    funcion: 'Cubre la espada y la cadena durante el transporte y el almacenamiento para evitar cortes.',
+    zona: [520, 90, 300, 187], centro: [670, 183], radio: 0 },
+  { id: 'empun', nombre: 'Empuñaduras', emoji: '🤲',
+    funcion: 'Permiten sujetar siempre la motosierra con las dos manos y los pulgares rodeando las empuñaduras.',
+    zona: [20, 10, 460, 287], centro: [250, 140], radio: 0 },
+  { id: 'garras', nombre: 'Tope de garras', emoji: '🦷',
+    funcion: 'Punto de apoyo y pivote al cortar: ayuda a controlar la máquina y evita tirones hacia delante.',
+    zona: [499, 111, 150, 94], centro: [574, 158], radio: 25 },
+  { id: 'tapa', nombre: 'Tapa del piñón', emoji: '⚙️',
+    funcion: 'Cubre el piñón y el embrague, que giran con la cadena, y aloja el mecanismo del freno de cadena. Nunca se trabaja sin ella.',
+    zona: [393, 111, 220, 137.5], centro: [503, 180], radio: 0 },
+  { id: 'picto', nombre: 'Pictogramas de seguridad', emoji: '⚠️',
+    funcion: 'Recuerdan en la propia máquina los riesgos y las normas: leer el manual, usar los EPI y peligro de rebote.',
+    zona: [250, 74, 180, 112.5], centro: [340, 130], radio: 52 }
 ];
 
-const GLOSARIO = [
-  { term: "c1,30 (perímetro normal)", def: "Circunferencia del tronco medida a 1,30 m del suelo para valorar aptitud de saca." },
-  { term: "Turno de saca", def: "Años transcurridos entre dos extracciones sucesivas de corcho en el mismo árbol." },
-  { term: "Bornizo", def: "Corcho de la primera pela del alcornoque; más duro e irregular, apto para triturado." },
-  { term: "Corcho de reproducción", def: "Corcho de segunda saca (segundero) y posteriores; más elástico y apto para taponería." },
-  { term: "Felógeno / capa madre", def: "Tejido generador vivo bajo el corcho que produce nueva corteza; no debe herirse." },
-  { term: "Pana", def: "Plancha de corcho extraída del tronco o ramas gruesas durante la saca." },
-  { term: "Cargadero", def: "Punto accesible del monte donde se concentran, apilan y pesan las panas para su saca." },
-  { term: "Certificación forestal (FSC / PEFC)", def: "Acredita gestión sostenible, legalidad y trazabilidad del aprovechamiento." }
-];
+const PUNTOS_ACIERTO = 10;
+const PUNTOS_FALLO = 5;
+const POR_RONDA = 5;
+const N_RONDAS = 3;
 
-const PREGUNTAS_RAPIDAS = [
-  { id: "q1", p: "1. ¿Dónde se mide habitualmente el perímetro normal de referencia?", opts: ["A 1,30 m del suelo", "En la copa más alta", "Debajo de la raíz"], ok: 0 },
-  { id: "q2", p: "2. ¿Qué ocurre si el hacha hiere la capa madre (felógeno)?", opts: ["Daña el árbol y frena la regeneración", "Aumenta el calibre al instante", "No afecta en nada"], ok: 0 },
-  { id: "q3", p: "3. ¿Por qué varían los turnos y criterios de extracción?", opts: ["Por vigor, turno/calibre y objetivo de uso", "Porque el corcho caduca cada mes", "Solo por el color del cielo"], ok: 0 },
-  { id: "q4", p: "4. ¿Qué es el cargadero en el aprovechamiento corchero?", opts: ["Lugar de acopio, clasificación y pesaje", "Un tipo de taponería", "Una plaga del tronco"], ok: 0 },
-  { id: "q5", p: "5. ¿Para qué sirve la certificación forestal en la saca?", opts: ["Garantiza gestión legal y trazable", "Sustituye al pesaje", "Evita revisar el terreno"], ok: 0 }
-];
-
-const TABS = [
-  { id: "tab-mision", label: "1. Misión (8m)", mins: 8 },
-  { id: "tab-aprende", label: "2. Aprende y Glosario (10m)", mins: 10 },
-  { id: "tab-descorche", label: "3. Saca y Corte (14m)", mins: 14 },
-  { id: "tab-cargadero", label: "4. Cargadero y Calidad (14m)", mins: 14 },
-  { id: "tab-retos1", label: "5. Retos Intermedios (14m)", mins: 14 },
-  { id: "tab-final", label: "6. Repaso Final (12m)", mins: 12 },
-  { id: "tab-entrega", label: "7. Entrega (8m)", mins: 8 }
-];
-
-const state = {
-  tabIdx: 0,
-  nombre: "",
-  lista: 1,
-  inicioMs: Date.now(),
-  finMs: null,
-  primerosIntentos: {},
-  tiemposTab: {},
-  ultimoCambioTabMs: Date.now(),
-  puntos: { qRapidas: 0, descorche: 0, cargadero: 0, retos1: 0, final: 0 },
-  fallos: [],
-  aciertos: [],
-  entregaGenerada: ""
-};
-
-function getPerfil() {
-  const idx = (Math.max(1, Number(state.lista) || 1) - 1) % PERFIL_POR_LISTA.length;
-  return PERFIL_POR_LISTA[idx];
+/* ============================================================
+   2. DIBUJO DE LA MOTOSIERRA (SVG, vista lateral derecha)
+   Lienzo de 820 × 260 con volumen: degradados, brillos y sombra
+   (definidos una sola vez en <svg id="defsGlobales">).
+   Cada pieza es un grupo <g class="pieza">. La pieza preguntada
+   lleva la clase «resalte»: conserva su color y se rodea de un
+   halo amarillo; el resto de la máquina se atenúa en gris.
+   ============================================================ */
+function pieza(id, sel, contenido) {
+  return `<g class="pieza${id === sel ? ' resalte' : ''}">${contenido}</g>`;
 }
 
-function registrarIntento(clave, esAcierto, ptsAcierto, ptsFallo, etiquetaFallo) {
-  if (Object.prototype.hasOwnProperty.call(state.primerosIntentos, clave)) {
-    return { yaRegistrado: true, esAcierto: state.primerosIntentos[clave] };
+// Eslabones de la cadena: tramo superior (cortantes hacia la punta)
+// y tramo inferior (simétrico respecto al eje de la espada, y = 183)
+function eslabonesCadena() {
+  let lat = '', cort = '', filo = '', limit = '';
+  const tramo = (espejo) => {
+    const Y = (y) => (espejo ? 366 - y : y);
+    for (let x = 550; x < 772; x += 10) {
+      lat += `M${x} ${Y(159)} h8 v${espejo ? -6 : 6} h-8 Z `;              // eslabones laterales
+    }
+    for (let x = 556; x < 766; x += 20) {
+      const X = (dx) => (espejo ? x + 12 - dx : x + dx);
+      cort += `M${X(0)} ${Y(159)} L${X(1)} ${Y(152)} Q${X(2)} ${Y(149.5)} ${X(5)} ${Y(149.5)} L${X(12)} ${Y(150.5)} L${X(13)} ${Y(153)} L${X(11)} ${Y(159)} Z `;
+      filo += `M${X(3)} ${Y(151)} L${X(12)} ${Y(151.6)} `;                    // filo cromado
+      limit += `M${X(-5)} ${Y(159)} l${espejo ? -1 : 1} ${espejo ? 4.5 : -4.5} h${espejo ? -3 : 3} l${espejo ? -1 : 1} ${espejo ? -4.5 : 4.5} Z `; // limitador de profundidad
+    }
+  };
+  tramo(false); tramo(true);
+  return { lat, cort, filo, limit };
+}
+
+function piezasMotosierra(sel) {
+  const c = eslabonesCadena();
+  let aletas = '';
+  for (let i = 0; i < 8; i++) { const x = 236 + i * 12; aletas += `M${x} 94 L${x + 9} 62 L${x + 15} 62 L${x + 6} 94 Z `; }
+  let estrias = '';
+  for (let x = 100; x <= 184; x += 6) estrias += `M${x} 94 v13 `;
+  // Amortiguador: taco de goma con muelle metálico
+  const amort = (x, y) => `
+    <rect x="${x - 8}" y="${y - 8}" width="16" height="16" rx="4" fill="#1b1d20"/>
+    <path class="trazo muelle" d="M${x - 5} ${y - 5} q3 -2 5 0 q2 2 5 0 M${x - 5} ${y} q3 -2 5 0 q2 2 5 0 M${x - 5} ${y + 5} q3 -2 5 0 q2 2 5 0" fill="none" stroke="#c3cad0" stroke-width="1.6" stroke-linecap="round"/>`;
+
+  return `<g filter="url(#sombraSuave)">` + [
+    // Sombra en el suelo
+    pieza('base', sel, `<ellipse cx="420" cy="250" rx="400" ry="6" fill="rgba(0,0,0,.14)"/>`),
+
+    // --- Espada ---
+    pieza('espada', sel, `
+      <path d="M546 165 L780 165 A18 18 0 0 1 780 201 L546 201 Z" fill="url(#gMetal)" stroke="#5e666d" stroke-width="1"/>
+      <path d="M562 183 H760" stroke="#7c858c" stroke-width="1.6"/>
+      <rect x="598" y="172" width="118" height="22" rx="5" fill="url(#gNegro)" opacity=".92"/>
+      <path d="M606 177 H708" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
+      <circle cx="780" cy="183" r="11" fill="url(#gMetalOsc)" stroke="#444b51"/>
+      <circle cx="780" cy="183" r="2.6" fill="#33393e"/>
+      ${[0, 60, 120, 180, 240, 300].map((a) => `<circle cx="${780 + 6.5 * Math.cos(a * Math.PI / 180)}" cy="${183 + 6.5 * Math.sin(a * Math.PI / 180)}" r="1.1" fill="#3b4146"/>`).join('')}
+      <circle cx="757" cy="175" r="1.8" fill="#59616a"/><circle cx="757" cy="191" r="1.8" fill="#59616a"/>`),
+
+    // --- Cadena ---
+    pieza('cadena', sel, `
+      <path d="M546 162 L780 162 A21 21 0 0 1 780 204 L546 204" fill="none" stroke="#2b2f33" stroke-width="5"/>
+      <path d="M780 162 A21 21 0 0 1 780 204" fill="none" stroke="url(#gMetalOsc)" stroke-width="6" stroke-dasharray="5 2.5"/>
+      <path d="${c.lat}" fill="url(#gMetalOsc)" stroke="#23272a" stroke-width=".5"/>
+      <path d="${c.limit}" fill="#5c646b" stroke="#23272a" stroke-width=".4"/>
+      <path d="${c.cort}" fill="url(#gMetal)" stroke="#2a2e32" stroke-width=".7"/>
+      <path d="${c.filo}" stroke="#ffffff" stroke-width="1.1" fill="none"/>`),
+
+    // --- Funda (solo cuando se pregunta por ella) ---
+    sel === 'funda' ? pieza('funda', sel, `
+      <path d="M538 150 L786 150 A33 33 0 0 1 786 216 L538 216 Z" fill="url(#gNegro)" stroke="#0e0f11" stroke-width="1.2"/>
+      <path d="M560 156 H780" stroke="rgba(255,255,255,.18)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M660 152 v62 M720 152 v62" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+      <rect x="590" y="146" width="18" height="74" rx="4" fill="url(#gNaranja)" stroke="#7a3600"/>`) : '',
+
+    // --- Cuerpo: cárter y depósitos (gris) + tapa del motor (naranja) ---
+    pieza('base', sel, `
+      <path d="M206 140 L468 136 L474 222 C474 232 466 238 456 238 L222 240 C212 240 206 232 206 222 Z" fill="url(#gGris)" stroke="#262a2e" stroke-width="1.2"/>
+      <path d="M216 230 H462" stroke="rgba(255,255,255,.12)" stroke-width="2"/>
+      <path d="M204 104 C204 74 222 54 254 48 L338 38 C392 30 440 38 460 62 C472 76 474 96 474 118 L474 150 C474 156 470 158 464 158 L214 162 C208 162 204 158 204 152 Z" fill="url(#gNaranja)" stroke="#8a3f00" stroke-width="1.2"/>
+      <path d="M228 60 C272 46 380 34 444 54" stroke="rgba(255,255,255,.5)" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M206 114 C262 108 380 104 472 112" stroke="rgba(90,40,0,.35)" stroke-width="1.4" fill="none"/>
+      <path d="${aletas}" fill="#6e3000" opacity=".5"/>
+      <circle cx="402" cy="70" r="12" fill="url(#gNegro)"/><path d="M394 70 h16" stroke="#8a8f94" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="238" cy="212" r="14" fill="url(#gNegro)" stroke="#0c0d0e"/><circle cx="238" cy="212" r="8.5" fill="none" stroke="#5a5f64" stroke-width="1.5"/>
+      <path d="M238 206 q-4.5 5.5 0 9 q4.5 -3.5 0 -9 Z" fill="#43a047"/>
+      <circle cx="432" cy="214" r="12" fill="url(#gNegro)" stroke="#0c0d0e"/>
+      <path d="M432 208 q-4.5 5.5 0 9 q4.5 -3.5 0 -9 Z" fill="#d9a72b"/>
+      <circle cx="222" cy="150" r="2.2" fill="#5a2a00"/><circle cx="458" cy="146" r="2.2" fill="#5a2a00"/><circle cx="330" cy="152" r="2.2" fill="#5a2a00"/>
+      <path d="M140 109 L172 108 C172 120 164 130 154 130 C145 130 140 121 140 109 Z" fill="url(#gGris)" stroke="#111"/>`),
+
+    // --- Pictogramas de seguridad (adhesivo en la tapa) ---
+    pieza('picto', sel, `<g transform="translate(-42 0)">
+      <rect x="338" y="114" width="90" height="32" rx="4" fill="#fafafa" stroke="#333" stroke-width="1"/>
+      <rect x="343" y="118" width="24" height="24" rx="2" fill="#1565c0"/>
+      <path d="M347 124 h7 v13 h-7 Z M356 124 h7 v13 h-7 Z" fill="#fff"/>
+      <rect x="371" y="118" width="24" height="24" rx="2" fill="#1565c0"/>
+      <path d="M375 133 a8 8 0 0 1 16 0 Z M374 133 h18 v2 h-18 Z" fill="#fff"/>
+      <path d="M411 118 L424 141 H398 Z" fill="#ffcc00" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M411 125 v8 M411 136 v1.5" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></g>`),
+
+    // --- Amortiguadores antivibración ---
+    pieza('antivib', sel, `${amort(199, 100)}${amort(199, 226)}${amort(282, 238)}`),
+
+    // --- Empuñadura trasera (goma) ---
+    pieza('empun', sel, `
+      <path d="M192 90 L96 92 C66 92 46 106 44 140 L44 214 L62 214 L62 142 C62 120 74 110 96 110 L192 108 Z" fill="url(#gNegro)" stroke="#0d0e10" stroke-width="1"/>
+      <path d="${estrias}" stroke="rgba(255,255,255,.13)" stroke-width="2"/>
+      <path d="M50 136 C52 112 66 98 92 96" stroke="rgba(255,255,255,.22)" stroke-width="2.5" fill="none" stroke-linecap="round"/>`),
+
+    // --- Bloqueo del acelerador ---
+    pieza('bloqueo', sel, `<path d="M104 93 C114 79 140 77 154 89 L152 92 C140 84 118 85 110 94 Z" fill="url(#gGris)" stroke="#111" stroke-width="1"/>`),
+
+    // --- Protector de mano trasero ---
+    pieza('protTras', sel, `
+      <path d="M38 214 L194 218 L194 234 L52 238 C38 238 30 230 32 222 Z" fill="url(#gNegro)" stroke="#0d0e10" stroke-width="1"/>
+      <path d="M46 222 L186 225" stroke="rgba(255,255,255,.16)" stroke-width="2"/>`),
+
+    // --- Interruptor de parada ---
+    pieza('stop', sel, `
+      <rect x="210" y="92" width="26" height="30" rx="6" fill="#26292d"/>
+      <rect x="214" y="96" width="18" height="22" rx="4" fill="#d32f2f" stroke="#5c0000" stroke-width="1"/>
+      <text x="223" y="111" font-size="11" text-anchor="middle" fill="#fff" font-weight="bold" font-family="sans-serif">0</text>`),
+
+    // --- Empuñadura delantera (tubo envolvente) ---
+    pieza('empun', sel, `
+      <path d="M284 238 C270 170 278 74 340 44 C382 26 428 30 440 70" fill="none" stroke="#24272b" stroke-width="14" stroke-linecap="round"/>
+      <path d="M279 214 C270 160 282 82 338 50 C374 34 412 34 428 56" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="3" stroke-linecap="round"/>`),
+
+    // --- Silenciador ---
+    pieza('silen', sel, `
+      <path d="M404 132 L440 130 C445 130 447 133 447 137 L447 184 C447 188 444 190 440 190 L408 191 C404 191 402 188 402 184 L402 136 C402 133 403 132 404 132 Z" fill="url(#gMetal)" stroke="#5e666d" stroke-width="1.2"/>
+      <path d="M408 142 h34 M408 151 h34 M408 160 h34 M408 169 h34 M408 178 h34" stroke="#858e96" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="424" cy="135.5" r="2" fill="#5e666d"/>`),
+
+    // --- Rejilla parachispas ---
+    pieza('chispas', sel, `<rect x="410" y="190" width="30" height="12" rx="3" fill="url(#malla)" stroke="#2a2e32" stroke-width="1.2"/>`),
+
+    // --- Tapa del piñón (aloja embrague y freno) ---
+    pieza('tapa', sel, `
+      <path d="M446 132 C462 122 520 120 548 132 C558 138 562 152 560 172 L556 222 C554 232 546 238 534 238 L456 238 C448 238 446 232 446 224 Z" fill="url(#gCarcasa)" stroke="#0b0c0d" stroke-width="1.2"/>
+      <path d="M456 140 C472 130 516 128 540 138" stroke="rgba(255,255,255,.22)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <circle cx="494" cy="186" r="33" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="3"/>
+      <circle cx="494" cy="186" r="22" fill="url(#gCarcasa)" stroke="rgba(0,0,0,.6)" stroke-width="1.5"/>
+      <path d="M478 154 l14 -4 l-3 4 h10" stroke="#e8e8e8" stroke-width="1.6" fill="none"/>
+      ${[170, 200].map((y) => `<polygon points="${[0, 60, 120, 180, 240, 300].map((a) => `${536 + 7 * Math.cos(a * Math.PI / 180)},${y + 7 * Math.sin(a * Math.PI / 180)}`).join(' ')}" fill="url(#gMetalOsc)" stroke="#222"/>`).join('')}
+      <circle cx="553" cy="186" r="4" fill="url(#gMetalOsc)" stroke="#222"/><path d="M550 186 h6" stroke="#222" stroke-width="1.2"/>`),
+
+    // --- Tope de garras ---
+    pieza('garras', sel, `
+      <path d="M556 136 L566 136 L588 144 L570 152 L588 160 L570 168 L588 176 L556 182 Z" fill="url(#gMetalOsc)" stroke="#2a2e32" stroke-width="1"/>
+      <circle cx="563" cy="159" r="2.6" fill="#2a2e32"/>`),
+
+    // --- Captor de cadena ---
+    pieza('captor', sel, `<path d="M538 210 L560 210 C565 210 568 214 568 219 L568 230 L560 230 L560 220 L538 220 Z" fill="url(#gGris)" stroke="#111" stroke-width="1"/>`),
+
+    // --- Freno de cadena: protector de mano delantero (palanca) ---
+    pieza('freno', sel, `
+      <path d="M446 128 L462 130 C470 96 478 58 486 22 C488 14 478 10 472 16 C462 48 452 90 446 128 Z" fill="url(#gNegro)" stroke="#0d0e10" stroke-width="1"/>
+      <path d="M476 24 C468 54 460 90 454 120" stroke="rgba(255,255,255,.22)" stroke-width="2.2" fill="none"/>
+      <circle cx="454" cy="127" r="4" fill="url(#gMetalOsc)" stroke="#111"/>`)
+  ].join('') + `</g>`;
+}
+
+// Degradados, tramas y sombra compartidos por todos los dibujos
+const DEFS_GLOBALES = `
+  <linearGradient id="gNaranja" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffb25e"/><stop offset=".5" stop-color="#f07f12"/><stop offset="1" stop-color="#b95300"/></linearGradient>
+  <linearGradient id="gGris" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#7a8188"/><stop offset="1" stop-color="#3a3f44"/></linearGradient>
+  <linearGradient id="gNegro" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#50555b"/><stop offset=".5" stop-color="#2a2d31"/><stop offset="1" stop-color="#151719"/></linearGradient>
+  <linearGradient id="gCarcasa" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#4f545a"/><stop offset="1" stop-color="#1a1d20"/></linearGradient>
+  <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f5f8fa"/><stop offset=".45" stop-color="#c3cbd2"/><stop offset=".55" stop-color="#9aa3ab"/><stop offset="1" stop-color="#d6dce1"/></linearGradient>
+  <linearGradient id="gMetalOsc" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#b0b8bf"/><stop offset="1" stop-color="#525a61"/></linearGradient>
+  <pattern id="malla" width="3" height="3" patternUnits="userSpaceOnUse">
+    <rect width="3" height="3" fill="#3d4247"/><path d="M0 0 L3 3 M3 0 L0 3" stroke="#c5ccd2" stroke-width=".6"/></pattern>
+  <filter id="sombraSuave" x="-5%" y="-5%" width="110%" height="115%">
+    <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" flood-color="#000" flood-opacity=".35"/></filter>`;
+
+// Devuelve el SVG completo: ampliado sobre la pieza si se indica una
+function dibujo(idSel, claseExtra = '') {
+  const el = ELEMENTOS.find((e) => e.id === idSel);
+  const vb = el ? el.zona.join(' ') : '10 4 812 252';
+  // Círculo (o círculos) rojos que señalan la pieza
+  const lista = !el ? [] : el.anillos ? el.anillos : el.radio ? [[el.centro[0], el.centro[1], el.radio]] : [];
+  const anillo = lista.map(([x, y, r]) => `<circle class="anillo" cx="${x}" cy="${y}" r="${r}"/>`).join('');
+  return `<svg class="dib ${el ? '' : 'completo'} ${claseExtra}" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    ${piezasMotosierra(idSel)}${anillo}</svg>`;
+}
+
+/* ============================================================
+   3. ESTADO DE LA PARTIDA
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+let rondas = [];          // 3 grupos de 5 elementos
+let ronda = 0;            // ronda actual (0, 1, 2)
+let puntos = 0, aciertos = 0, fallos = 0;
+let aciertosRonda = 0, fallosRonda = 0, puntosInicioRonda = 0;
+let unidos = new Set();   // ids ya unidos correctamente en esta ronda
+let fallosPor = {};       // fallos por elemento (para el repaso final)
+let seleccion = null;     // { tipo: 'img' | 'nom', id }
+
+// Mezcla una lista (algoritmo de Fisher-Yates)
+function mezclar(lista) {
+  const a = [...lista];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
   }
-  state.primerosIntentos[clave] = esAcierto;
-  const delta = esAcierto ? ptsAcierto : ptsFallo;
-  if (esAcierto) {
-    state.aciertos.push(etiquetaFallo);
-  } else {
-    state.fallos.push(etiquetaFallo);
+  return a;
+}
+
+/* ============================================================
+   4. SONIDO (pitidos generados con Web Audio)
+   ============================================================ */
+let audio = null, sonidoActivo = true;
+function iniciarAudio() {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch (e) { audio = null; }
+}
+function pitido(f, dur, tipo = 'triangle', vol = 0.15, retraso = 0) {
+  if (!audio || !sonidoActivo) return;
+  try {
+    const t = audio.currentTime + retraso;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + dur);
+  } catch (e) { /* sin sonido */ }
+}
+const sonidoBien = () => { pitido(660, 0.1); pitido(990, 0.15, 'triangle', 0.13, 0.08); };
+const sonidoMal = () => { pitido(200, 0.25, 'sawtooth', 0.1); };
+const sonidoRonda = () => [523, 659, 784, 1046].forEach((f, i) => pitido(f, 0.16, 'triangle', 0.12, i * 0.1));
+const sonidoClic = () => pitido(520, 0.05, 'sine', 0.08);
+
+$('btnSonido').addEventListener('click', () => {
+  sonidoActivo = !sonidoActivo;
+  $('btnSonido').textContent = sonidoActivo ? '🔊' : '🔇';
+  if (sonidoActivo) iniciarAudio();
+});
+
+/* ============================================================
+   5. PREPARAR PARTIDA Y RONDAS
+   ============================================================ */
+function nuevaPartida() {
+  iniciarAudio();
+  const todos = mezclar(ELEMENTOS);
+  rondas = [];
+  for (let r = 0; r < N_RONDAS; r++) rondas.push(todos.slice(r * POR_RONDA, (r + 1) * POR_RONDA));
+  ronda = 0; puntos = 0; aciertos = 0; fallos = 0; fallosPor = {};
+  $('respuesta').value = '';
+  $('ideas').classList.add('oculto');
+  ['pantallaInicio', 'pantallaRonda', 'pantallaFinal'].forEach((id) => $(id).classList.add('oculto'));
+  empezarRonda();
+}
+
+function empezarRonda() {
+  unidos = new Set();
+  seleccion = null;
+  aciertosRonda = 0; fallosRonda = 0; puntosInicioRonda = puntos;
+  actualizarMarcador();
+
+  const elems = rondas[ronda];
+  const ordenImg = mezclar(elems);
+  const ordenNom = mezclar(elems);
+
+  // Columna 1: dibujos · Columna 3: nombres · En medio: hueco para las flechas
+  let html = '<svg class="flechas" id="flechas"><defs>' +
+    marcador('punta-ok', '#2fa84f') + marcador('punta-mal', '#e63946') + marcador('punta-temp', '#1e88e5') +
+    '</defs><g id="capaFlechas"></g></svg>';
+  ordenImg.forEach((e, i) => {
+    html += `<button class="tarjeta-img" data-id="${e.id}" style="grid-row:${i + 1}" aria-label="Dibujo ${i + 1}">${dibujo(e.id)}</button>`;
+  });
+  ordenNom.forEach((e, i) => {
+    html += `<button class="nombre" data-id="${e.id}" style="grid-row:${i + 1}"><span class="emo">${e.emoji}</span><span>${e.nombre}</span></button>`;
+  });
+  $('tablero').innerHTML = html;
+  conectarEventos();
+
+  mostrarMensaje('', `🔎 Ronda ${ronda + 1}: fíjate en la pieza <b>en color y con halo amarillo</b> de cada dibujo.`);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Punta de flecha para la capa SVG
+function marcador(id, color) {
+  return `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+    <path d="M0 0 L10 5 L0 10 Z" fill="${color}"/></marker>`;
+}
+
+function actualizarMarcador() {
+  $('hudRonda').textContent = `Ronda ${ronda + 1}/${N_RONDAS}`;
+  $('hudPuntos').textContent = puntos;
+  $('puntosRonda').innerHTML = rondas.map((_, i) =>
+    `<span class="${i < ronda ? 'hecha' : i === ronda ? 'actual' : ''}"></span>`).join('');
+}
+
+/* ============================================================
+   6. FLECHAS: se calculan sobre la posición real de las tarjetas
+   ============================================================ */
+function puntoDe(el, lado) {
+  const t = $('tablero').getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { x: (lado === 'der' ? r.right : r.left) - t.left, y: r.top + r.height / 2 - t.top };
+}
+
+function rutaFlecha(a, b) {
+  // Curva suave entre los dos puntos
+  const dx = Math.max(20, (b.x - a.x) * 0.5);
+  return `M${a.x} ${a.y} C${a.x + dx} ${a.y} ${b.x - dx} ${b.y} ${b.x} ${b.y}`;
+}
+
+const elImg = (id) => document.querySelector(`.tarjeta-img[data-id="${id}"]`);
+const elNom = (id) => document.querySelector(`.nombre[data-id="${id}"]`);
+
+// Redibuja todas las flechas correctas (por si cambia el tamaño de la pantalla)
+function redibujarFlechas() {
+  const capa = $('capaFlechas');
+  if (!capa) return;
+  capa.querySelectorAll('.flecha-ok').forEach((p) => p.remove());
+  unidos.forEach((id) => {
+    const a = puntoDe(elImg(id), 'der'), b = puntoDe(elNom(id), 'izq');
+    capa.insertAdjacentHTML('beforeend',
+      `<path class="flecha-ok" d="${rutaFlecha(a, b)}" fill="none" stroke="#2fa84f" stroke-width="5" stroke-linecap="round" marker-end="url(#punta-ok)"/>`);
+  });
+}
+
+function flechaFallida(idImg, idNom) {
+  const a = puntoDe(elImg(idImg), 'der'), b = puntoDe(elNom(idNom), 'izq');
+  const capa = $('capaFlechas');
+  capa.insertAdjacentHTML('beforeend',
+    `<path class="flecha-mal" d="${rutaFlecha(a, b)}" fill="none" stroke="#e63946" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 6" marker-end="url(#punta-mal)"/>`);
+  const p = capa.lastElementChild;
+  setTimeout(() => p.remove(), 950);
+}
+
+// Flecha azul que sigue al dedo o al ratón mientras se arrastra
+function flechaTemporal(desde, x, y) {
+  let p = $('flechaTemp');
+  if (!p) {
+    $('capaFlechas').insertAdjacentHTML('beforeend',
+      '<path id="flechaTemp" fill="none" stroke="#1e88e5" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 6" marker-end="url(#punta-temp)"/>');
+    p = $('flechaTemp');
   }
-  return { yaRegistrado: false, esAcierto, delta };
+  const t = $('tablero').getBoundingClientRect();
+  p.setAttribute('d', rutaFlecha(desde, { x: x - t.left, y: y - t.top }));
 }
+function quitarFlechaTemporal() { const p = $('flechaTemp'); if (p) p.remove(); }
 
-function renderTabs() {
-  const bar = document.getElementById("tabsBar");
-  bar.innerHTML = "";
-  TABS.forEach((t, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "tab-btn" + (i === state.tabIdx ? " active" : "");
-    b.textContent = t.label;
-    b.addEventListener("click", () => irATab(i));
-    bar.appendChild(b);
-  });
-  document.querySelectorAll(".panel").forEach((p, i) => {
-    p.classList.toggle("active", i === state.tabIdx);
-  });
-}
+/* ============================================================
+   7. INTERACCIÓN: arrastrar o tocar dibujo → nombre
+   ============================================================ */
+let arrastre = null;   // { id, desde, x0, y0, movido }
 
-function irATab(nuevoIdx) {
-  if (nuevoIdx < 0 || nuevoIdx >= TABS.length) return;
-  const ahora = Date.now();
-  const actualId = TABS[state.tabIdx].id;
-  state.tiemposTab[actualId] = (state.tiemposTab[actualId] || 0) + Math.round((ahora - state.ultimoCambioTabMs) / 1000);
-  state.ultimoCambioTabMs = ahora;
-  state.tabIdx = nuevoIdx;
-  renderTabs();
-  actualizarCabecera();
-}
-
-function actualizarCabecera() {
-  const totalMin = TABS.reduce((acc, t) => acc + t.mins, 0);
-  document.getElementById("duracionTotalLbl").textContent = "Duracion prevista: " + totalMin + " min (varias fases / repaso final)";
-  document.getElementById("estadoAlumnoLbl").textContent = state.nombre
-    ? "Alumno: " + state.nombre + " · Lista #" + state.lista
-    : "Alumno: sin identificar";
-  const minsActivos = Math.max(1, Math.round((Date.now() - state.inicioMs) / 60000));
-  document.getElementById("relojLbl").textContent = "Tiempo activo: " + minsActivos + " min";
-}
-
-function renderGlosario(filtro = "") {
-  const q = filtro.trim().toLowerCase();
-  const tbody = document.querySelector("#tablaGlosario tbody");
-  tbody.innerHTML = "";
-  GLOSARIO.filter(item => !q || item.term.toLowerCase().includes(q) || item.def.toLowerCase().includes(q))
-    .forEach(item => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = "<td><strong>" + item.term + "</strong></td><td>" + item.def + "</td>";
-      tbody.appendChild(tr);
+function conectarEventos() {
+  document.querySelectorAll('.tarjeta-img').forEach((card) => {
+    // Inicio del arrastre (ratón o dedo)
+    card.addEventListener('pointerdown', (e) => {
+      if (card.classList.contains('hecho')) return;
+      iniciarAudio();
+      arrastre = { id: card.dataset.id, desde: puntoDe(card, 'der'), x0: e.clientX, y0: e.clientY, movido: false };
+      try { card.setPointerCapture(e.pointerId); } catch (err) { /* opcional */ }
     });
-}
-
-function renderPreguntasRapidas() {
-  const box = document.getElementById("preguntasRapidas");
-  box.innerHTML = "";
-  PREGUNTAS_RAPIDAS.forEach(item => {
-    const div = document.createElement("div");
-    div.className = "card";
-    div.innerHTML = "<p><strong>" + item.p + "</strong></p>";
-    item.opts.forEach((optTxt, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn btn-outline";
-      btn.textContent = optTxt;
-      btn.addEventListener("click", () => {
-        const res = registrarIntento(item.id, idx === item.ok, 2, -1, item.p.slice(0, 28));
-        const fb = document.createElement("div");
-        if (res.yaRegistrado) {
-          fb.className = "msg-warn";
-          fb.textContent = "Solo cuenta tu primera respuesta en esta pregunta.";
-        } else if (res.esAcierto) {
-          state.puntos.qRapidas += res.delta;
-          fb.className = "msg-ok";
-          fb.textContent = "Correcto (+2 pts).";
-        } else {
-          state.puntos.qRapidas += res.delta;
-          fb.className = "msg-err";
-          fb.textContent = "Incorrecto (-1 pt por fallo). Repasa la tarjeta de teoría.";
-        }
-        div.appendChild(fb);
-      });
-      div.appendChild(btn);
+    card.addEventListener('pointermove', (e) => {
+      if (!arrastre) return;
+      if (!arrastre.movido && Math.hypot(e.clientX - arrastre.x0, e.clientY - arrastre.y0) > 8) {
+        arrastre.movido = true;
+        marcarSeleccion({ tipo: 'img', id: arrastre.id });
+      }
+      if (arrastre.movido) flechaTemporal(arrastre.desde, e.clientX, e.clientY);
     });
-    box.appendChild(div);
+    card.addEventListener('pointerup', (e) => {
+      if (!arrastre) return;
+      const a = arrastre;
+      arrastre = null;
+      quitarFlechaTemporal();
+      if (a.movido) {
+        // ¿Se ha soltado encima de un nombre?
+        const destino = document.elementFromPoint(e.clientX, e.clientY);
+        const nom = destino && destino.closest('.nombre');
+        if (nom && !nom.classList.contains('hecho')) comprobar(a.id, nom.dataset.id);
+        else marcarSeleccion(null);
+      } else {
+        tocar('img', a.id);   // fue un toque, no un arrastre
+      }
+    });
+    card.addEventListener('pointercancel', () => { arrastre = null; quitarFlechaTemporal(); });
+    // Teclado (Intro / Espacio sobre el dibujo)
+    card.addEventListener('click', (e) => { if (e.detail === 0 && !card.classList.contains('hecho')) tocar('img', card.dataset.id); });
+  });
+
+  document.querySelectorAll('.nombre').forEach((b) => {
+    b.addEventListener('click', () => { if (!b.classList.contains('hecho')) tocar('nom', b.dataset.id); });
   });
 }
 
-function actualizarVisorDescorche() {
-  const ang = Number(document.getElementById("rngAngulo34").value) || 25;
-  const perfil = getPerfil();
-  document.getElementById("svgAnguloTxt").textContent = ang + "°";
-  document.getElementById("svgCalibreTxt").textContent = perfil.calibreMm + " mm";
-  const capa = document.getElementById("svgCapaMadre");
-  const est = document.getElementById("svgEstadoTxt");
-  const box = document.getElementById("resumenCorteTxt");
-  if (ang <= 32) {
-    capa.setAttribute("fill", "#22c55e");
-    est.textContent = "Palanca controlada";
-    box.className = "msg-ok";
-    box.textContent = "Ángulo controlado (" + ang + "°): se separa la pana sin dañar la capa madre en " + perfil.paraje + ".";
-  } else if (ang <= 44) {
-    capa.setAttribute("fill", "#eab308");
-    est.textContent = "Atención: fuerza alta";
-    box.className = "msg-warn";
-    box.textContent = "Ángulo exigente (" + ang + "°): vigila que no se astille la pana ni se marque el felógeno.";
+// Selección por toques: primero uno, luego el otro (en cualquier orden)
+function tocar(tipo, id) {
+  iniciarAudio();
+  if (seleccion && seleccion.tipo !== tipo) {
+    const idImg = tipo === 'img' ? id : seleccion.id;
+    const idNom = tipo === 'nom' ? id : seleccion.id;
+    comprobar(idImg, idNom);
+    return;
+  }
+  if (seleccion && seleccion.id === id) { marcarSeleccion(null); return; }
+  sonidoClic();
+  marcarSeleccion({ tipo, id });
+  mostrarMensaje('', tipo === 'img'
+    ? '👉 Ahora toca el <b>nombre</b> de esa pieza (o arrastra la flecha hasta él).'
+    : '👈 Ahora toca el <b>dibujo</b> que corresponde a ese nombre.');
+}
+
+function marcarSeleccion(sel) {
+  seleccion = sel;
+  document.querySelectorAll('.seleccionado').forEach((el) => el.classList.remove('seleccionado'));
+  if (sel) (sel.tipo === 'img' ? elImg(sel.id) : elNom(sel.id)).classList.add('seleccionado');
+}
+
+/* ============================================================
+   8. COMPROBAR UNA UNIÓN Y PUNTUAR
+   ============================================================ */
+function comprobar(idImg, idNom) {
+  marcarSeleccion(null);
+  const el = ELEMENTOS.find((e) => e.id === idImg);
+  if (idImg === idNom) {
+    // ✅ Acierto
+    unidos.add(idImg);
+    puntos += PUNTOS_ACIERTO; aciertos++; aciertosRonda++;
+    elImg(idImg).classList.add('hecho');
+    elNom(idNom).classList.add('hecho');
+    redibujarFlechas();
+    sonidoBien();
+    mostrarMensaje('ok', `✅ <b>+${PUNTOS_ACIERTO}</b> · ${el.emoji} <b>${el.nombre}</b>: ${el.funcion}`);
+    if (unidos.size === POR_RONDA) setTimeout(finRonda, 1400);
   } else {
-    capa.setAttribute("fill", "#ef4444");
-    est.textContent = "Riesgo de herida/rotura";
-    box.className = "msg-err";
-    box.textContent = "Ángulo excesivo (" + ang + "°): alto riesgo de herir la capa madre o partir la pana.";
+    // ❌ Fallo
+    puntos = Math.max(0, puntos - PUNTOS_FALLO);
+    fallos++; fallosRonda++;
+    fallosPor[idImg] = (fallosPor[idImg] || 0) + 1;
+    flechaFallida(idImg, idNom);
+    [elImg(idImg), elNom(idNom)].forEach((x) => {
+      x.classList.remove('mal'); void x.offsetWidth; x.classList.add('mal');
+      setTimeout(() => x.classList.remove('mal'), 450);
+    });
+    sonidoMal();
+    if (navigator.vibrate) navigator.vibrate(90);
+    const nom = ELEMENTOS.find((e) => e.id === idNom);
+    mostrarMensaje('ko', `❌ <b>−${PUNTOS_FALLO}</b> · Esa pieza no es «${nom.nombre}». ¡Fíjate bien y vuelve a intentarlo!`);
+  }
+  actualizarMarcador();
+}
+
+function mostrarMensaje(tipo, html) {
+  const m = $('mensaje');
+  m.className = 'mensaje' + (tipo ? ' ' + tipo : '');
+  m.innerHTML = html;
+}
+
+/* ============================================================
+   9. FIN DE RONDA Y PANTALLA FINAL
+   ============================================================ */
+function finRonda() {
+  sonidoRonda();
+  const ganados = puntos - puntosInicioRonda;
+  if (ronda < N_RONDAS - 1) {
+    $('rondaTitulo').textContent = `¡Ronda ${ronda + 1} superada!`;
+    $('rondaTexto').innerHTML = `✅ ${aciertosRonda} aciertos · ❌ ${fallosRonda} fallos · ⭐ ${ganados >= 0 ? '+' : ''}${ganados} puntos<br>Llevas <b>${puntos}</b> puntos.`;
+    $('pantallaRonda').classList.remove('oculto');
+  } else {
+    mostrarFinal();
   }
 }
 
-function renderLoteCargadero() {
-  const p = getPerfil();
-  document.getElementById("datosLoteCargadero").innerHTML =
-    "<strong>Tu lote asignado (Lista #" + p.lista + " · " + p.paraje + "):</strong> " +
-    p.planchas + " planchas · peso unitario de referencia: <strong>" + p.kgPlancha + " kg/plancha</strong> · " +
-    "c1,30: <strong>" + p.c130 + " cm</strong> · turno: <strong>" + p.turnoAnos + " años</strong> · estado normativo: <strong>" + p.autorizacion + "</strong>.";
-  document.getElementById("enunciadoFinal").innerHTML =
-    "En <strong>" + p.paraje + "</strong> (Lista #" + p.lista + "), el inventario registra c1,30 = <strong>" + p.c130 + " cm</strong>, " +
-    "turno acumulado = <strong>" + p.turnoAnos + " años</strong>, <strong>" + p.planchas + " planchas</strong> a <strong>" + p.kgPlancha + " kg</strong> " +
-    "y documentación: <strong>" + p.autorizacion + "</strong>. Decide si procede descorchar, calcula el peso total y justifica el plan.";
+$('btnSiguiente').addEventListener('click', () => {
+  $('pantallaRonda').classList.add('oculto');
+  ronda++;
+  empezarRonda();
+});
+
+function mostrarFinal() {
+  const max = ELEMENTOS.length * PUNTOS_ACIERTO;
+  const pct = puntos / max;
+  const [medalla, titulo, texto] =
+    pct >= 0.9 ? ['🥇', '¡Experto/a en seguridad!', 'Conoces la motosierra al dedillo. Así da gusto trabajar en el monte. 🌲'] :
+    pct >= 0.7 ? ['🥈', '¡Muy bien!', 'Dominas casi todos los dispositivos. Repasa los que se te resistieron.'] :
+    pct >= 0.5 ? ['🥉', '¡Buen trabajo!', 'Vas por buen camino. Echa un ojo al repaso y vuelve a intentarlo.'] :
+                 ['🔁', '¡A repasar!', 'Revisa los elementos de abajo y juega otra vez: la seguridad se aprende practicando.'];
+  $('finMedalla').textContent = medalla;
+  $('finTitulo').textContent = titulo;
+  $('finTexto').textContent = texto;
+  $('finPuntos').textContent = puntos;
+  $('finAciertos').textContent = aciertos;
+  $('finFallos').textContent = fallos;
+
+  // Elementos fallados, con su dibujo y su función
+  const fallados = ELEMENTOS.filter((e) => fallosPor[e.id]).sort((a, b) => fallosPor[b.id] - fallosPor[a.id]);
+  if (fallados.length) {
+    $('bloqueRepaso').classList.remove('oculto');
+    $('listaRepaso').innerHTML = fallados.map((e) =>
+      `<div>${dibujo(e.id)}<span>${e.emoji} <b>${e.nombre}</b> (${fallosPor[e.id]} ${fallosPor[e.id] === 1 ? 'fallo' : 'fallos'})<br>${e.funcion}</span></div>`).join('');
+  } else {
+    $('bloqueRepaso').classList.add('oculto');
+  }
+
+  $('pantallaFinal').classList.remove('oculto');
+  $('pantallaFinal').scrollTop = 0;
+  if (pct >= 0.7) confeti();
 }
 
-function renderRetosIntermedios() {
-  const p = getPerfil();
-  const box = document.getElementById("contenedorRetosIntermedios");
-  box.innerHTML =
-    '<div class="card">' +
-    '<h3>Reto A · Selección de ruta y herramienta (CE 3.1–3.2)</h3>' +
-    '<p>En ' + p.paraje + ', la pista forestal tiene barro tras lluvia y hay un tramo estrecho. ¿Qué haces primero?</p>' +
-    '<select id="r1Opt"><option value="">-- Elige --</option><option value="ok">Reconocer el itinerario, planificar el paso seguro y usar hacha corchera</option><option value="no">Entrar rápido sin mirar el terreno ni el estado del suelo</option></select>' +
-    '<label for="r1Mot">Motivo (mín. 12 caracteres)</label><input type="text" id="r1Mot" placeholder="Escribe el porqué...">' +
-    '</div>' +
-    '<div class="card">' +
-    '<h3>Reto B · Criterio de c1,30 y turno de saca (CE 3.3–3.4)</h3>' +
-    '<p>Un alcornoque tiene c1,30 = ' + p.c130 + ' cm y ' + p.turnoAnos + ' años desde la última saca. ¿Qué exige la técnica?</p>' +
-    '<select id="r2Opt"><option value="">-- Elige --</option><option value="ok">Comprobar umbral/turno y dislocar la pana cuidando la capa madre</option><option value="no">Cortar a ciegas sin medir perímetro ni cuidar la capa madre</option></select>' +
-    '<label for="r2Mot">Motivo (mín. 12 caracteres)</label><input type="text" id="r2Mot" placeholder="Escribe el porqué...">' +
-    '</div>' +
-    '<div class="card">' +
-    '<h3>Reto C · Cargadero, norma y pesaje (CE 3.5–3.7)</h3>' +
-    '<p>¿Cuál es el peso exacto de ' + p.planchas + ' planchas a ' + p.kgPlancha + ' kg cada una en el cargadero?</p>' +
-    '<input type="number" id="r3Kg" step="0.1" placeholder="Peso total en kg">' +
-    '<label for="r3Mot">Motivo de registrar peso y certificación (mín. 12 caracteres)</label><input type="text" id="r3Mot" placeholder="Escribe el porqué...">' +
-    '</div>';
+// Lluvia de emojis para celebrar
+function confeti() {
+  const emojis = ['🌲', '🪵', '⭐', '🎉', '🦺', '🍃'];
+  for (let i = 0; i < 28; i++) {
+    const s = document.createElement('span');
+    s.className = 'confeti';
+    s.textContent = emojis[i % emojis.length];
+    s.style.left = Math.random() * 92 + 'vw';
+    s.style.animationDuration = 2.5 + Math.random() * 2 + 's';
+    s.style.animationDelay = Math.random() * 0.8 + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 5500);
+  }
 }
 
-document.getElementById("btnGuardarMision").addEventListener("click", () => {
-  const nom = document.getElementById("inpNombre").value.trim();
-  const lst = Number(document.getElementById("inpLista").value);
-  const msg = document.getElementById("misionMsg");
-  if (!nom || nom.length < 2) {
-    msg.className = "msg-err";
-    msg.textContent = "Escribe tu nombre antes de empezar.";
-    return;
-  }
-  if (!lst || lst < 1) {
-    msg.className = "msg-err";
-    msg.textContent = "Indica un número de lista válido (1 o superior).";
-    return;
-  }
-  state.nombre = nom;
-  state.lista = lst;
-  actualizarCabecera();
-  renderLoteCargadero();
-  renderRetosIntermedios();
-  actualizarVisorDescorche();
-  msg.className = "msg-ok";
-  msg.textContent = "Misión guardada para " + nom + " (Lista #" + lst + "). Ya puedes pasar a la pestaña 2.";
-});
+$('btnIdeas').addEventListener('click', () => $('ideas').classList.toggle('oculto'));
+$('btnOtraVez').addEventListener('click', nuevaPartida);
+$('btnEmpezar').addEventListener('click', nuevaPartida);
 
-document.getElementById("rngAngulo34").addEventListener("input", actualizarVisorDescorche);
-
-document.getElementById("btnEvaluarDescorche").addEventListener("click", () => {
-  const r31 = document.getElementById("selRuta31").value;
-  const r32 = document.getElementById("selHerr32").value;
-  const ang = Number(document.getElementById("rngAngulo34").value);
-  const mot = document.getElementById("txtMotivo34").value.trim();
-  const msg = document.getElementById("msgDescorche");
-  if (!r31 || !r32 || mot.length < 15) {
-    msg.className = "msg-warn";
-    msg.textContent = "Completa CE 3.1, CE 3.2 y un motivo de al menos 15 caracteres.";
-    return;
-  }
-  const ok = (r31 === "ok" && r32 === "ok" && ang >= 15 && ang <= 35);
-  const res = registrarIntento("descorche", ok, 6, -2, "Descorche/corte (CE 3.1-3.4)");
-  if (res.yaRegistrado) {
-    msg.className = "msg-warn";
-    msg.textContent = "Solo cuenta tu primer envío de descorche.";
-    return;
-  }
-  state.puntos.descorche += res.delta;
-  msg.className = ok ? "msg-ok" : "msg-err";
-  msg.textContent = ok
-    ? "Buen trabajo (+6 pts): itinerario seguro, hacha corchera y ángulo controlado sin dañar la capa madre."
-    : "Revisa (-2 pts): comprueba itinerario (CE 3.1), hacha corchera (CE 3.2) y ángulo entre 15° y 35° (CE 3.4).";
-});
-
-document.getElementById("btnEvaluarCargadero").addEventListener("click", () => {
-  const p = getPerfil();
-  const norm = document.getElementById("selNorma36").value;
-  const cal = document.getElementById("selCalidad37").value;
-  const peso = Number(document.getElementById("inpPesoTotal").value);
-  const mot = document.getElementById("txtMotivo37").value.trim();
-  const msg = document.getElementById("msgCargadero");
-  const esperadoKg = p.planchas * p.kgPlancha;
-  const calidadEsperada = (p.c130 >= 65 && p.turnoAnos >= 9) ? "reproduccion" : "bornizo";
-  if (!norm || !cal || !peso || mot.length < 15) {
-    msg.className = "msg-warn";
-    msg.textContent = "Rellena normativa, calidad, peso en kg y motivo (mín. 15 caracteres).";
-    return;
-  }
-  const ok = (norm === "ok" && cal === calidadEsperada && Math.abs(peso - esperadoKg) < 0.01);
-  const res = registrarIntento("cargadero", ok, 6, -2, "Cargadero/calidad/peso (CE 3.5-3.7)");
-  if (res.yaRegistrado) {
-    msg.className = "msg-warn";
-    msg.textContent = "Solo cuenta tu primer envío de cargadero y pesaje.";
-    return;
-  }
-  state.puntos.cargadero += res.delta;
-  msg.className = ok ? "msg-ok" : "msg-err";
-  msg.textContent = ok
-    ? "Correcto (+6 pts): peso exacto (" + esperadoKg + " kg), calidad acorde y normativa/certificación aplicadas."
-    : "Revisa (-2 pts): peso esperado = " + esperadoKg + " kg y calidad esperada = " + calidadEsperada + ", con normativa/certificación.";
-});
-
-document.getElementById("btnEvaluarRetos1").addEventListener("click", () => {
-  const p = getPerfil();
-  const r1 = document.getElementById("r1Opt").value;
-  const m1 = document.getElementById("r1Mot").value.trim();
-  const r2 = document.getElementById("r2Opt").value;
-  const m2 = document.getElementById("r2Mot").value.trim();
-  const kg3 = Number(document.getElementById("r3Kg").value);
-  const m3 = document.getElementById("r3Mot").value.trim();
-  const msg = document.getElementById("msgRetos1");
-  if (!r1 || !r2 || !kg3 || m1.length < 12 || m2.length < 12 || m3.length < 12) {
-    msg.className = "msg-warn";
-    msg.textContent = "Completa los 3 retos y cada motivo (mín. 12 caracteres por motivo).";
-    return;
-  }
-  const esperadoKg = p.planchas * p.kgPlancha;
-  const aciertosReto = (r1 === "ok" ? 1 : 0) + (r2 === "ok" ? 1 : 0) + (Math.abs(kg3 - esperadoKg) < 0.01 ? 1 : 0);
-  const ok = aciertosReto === 3;
-  const res = registrarIntento("retos1", ok, 6, -2, "Retos intermedios");
-  if (res.yaRegistrado) {
-    msg.className = "msg-warn";
-    msg.textContent = "Solo cuenta tu primer envío de los retos intermedios.";
-    return;
-  }
-  state.puntos.retos1 += res.delta;
-  msg.className = ok ? "msg-ok" : "msg-warn";
-  msg.textContent = "Retos intermedios resueltos: " + aciertosReto + "/3 (" + (ok ? "+6 pts" : "-2 pts") + ").";
-});
-
-document.getElementById("btnEvaluarFinal").addEventListener("click", () => {
-  const p = getPerfil();
-  const dec = document.getElementById("inpDecFinal").value.trim().toUpperCase();
-  const kg = Number(document.getElementById("inpKgFinal").value);
-  const plan = document.getElementById("txtPlanFinal").value.trim();
-  const msg = document.getElementById("msgFinal");
-  if (!dec || !kg || plan.length < 20) {
-    msg.className = "msg-warn";
-    msg.textContent = "Indica DESCORCHAR o RESERVAR, el peso en kg y un plan técnico (mín. 20 caracteres).";
-    return;
-  }
-  const debeDescorchar = (p.c130 >= 65 && p.turnoAnos >= 9 && p.autorizacion.includes("Vigente"));
-  const decCorrecta = (debeDescorchar && dec === "DESCORCHAR") || (!debeDescorchar && dec === "RESERVAR");
-  const kgExacto = Math.abs(kg - (p.planchas * p.kgPlancha)) < 0.01;
-  const ok = decCorrecta && kgExacto;
-  const res = registrarIntento("final", ok, 6, -2, "Reto final de repaso");
-  if (res.yaRegistrado) {
-    msg.className = "msg-warn";
-    msg.textContent = "Solo cuenta tu primer envío del reto final.";
-    return;
-  }
-  state.puntos.final += res.delta;
-  msg.className = ok ? "msg-ok" : "msg-err";
-  msg.textContent = ok
-    ? "Reto final superado (+6 pts): decisión, peso (" + (p.planchas * p.kgPlancha) + " kg) y justificación coherentes."
-    : "Revisa (-2 pts): comprueba c1,30, turno, vigencia normativa y peso total (" + (p.planchas * p.kgPlancha) + " kg).";
-});
-
-function calcularNotaFinal() {
-  const minPts = -9;
-  const maxPts = 28;
-  const bruto = state.puntos.qRapidas + state.puntos.descorche + state.puntos.cargadero + state.puntos.retos1 + state.puntos.final;
-  const clampeado = Math.max(minPts, Math.min(maxPts, bruto));
-  const nota10 = Number((((clampeado - minPts) / (maxPts - minPts)) * 10).toFixed(2));
-  const pct = ((clampeado - minPts) / (maxPts - minPts)) * 100;
-  let medalla = "🌱";
-  if (pct >= 90) medalla = "🥇";
-  else if (pct >= 70) medalla = "🥈";
-  else if (pct >= 50) medalla = "🥉";
-  return { bruto: clampeado, minPts, maxPts, nota10, medalla };
-}
-
-document.getElementById("btnGenerarEntrega").addEventListener("click", () => {
-  const cierre = document.getElementById("txtCierre").value.trim();
-  const msg = document.getElementById("msgEntrega");
-  if (cierre.length < 15) {
-    msg.className = "msg-warn";
-    msg.textContent = "Escribe un comentario de cierre de al menos 15 caracteres.";
-    return;
-  }
-  state.finMs = Date.now();
-  const p = getPerfil();
-  const n = calcularNotaFinal();
-  const autoEval = document.getElementById("selAutoeval").value;
-  const carita = document.getElementById("selCarita").value;
-  const bien = state.aciertos.length > 0
-    ? "Has acertado en: " + state.aciertos.slice(0, 3).join(", ") + "."
-    : "Has completado el recorrido del simulador de descorche y cargadero.";
-  const mejorar = state.fallos.length > 0
-    ? "Repasa: " + state.fallos.join("; ") + " (c1,30, capa madre, cargadero y trazabilidad)."
-    : "Mantén la precisión en cálculos de peso y justificación técnica en cada paso.";
-
-  document.getElementById("resumenNotaBox").innerHTML =
-    '<div class="msg-ok">Nota: <strong>' + n.nota10 + '/10</strong> · Medalla: <strong>' + n.medalla + '</strong> · Puntos: <strong>' + n.bruto + '</strong> (rango ' + n.minPts + ' a ' + n.maxPts + ')</div>' +
-    '<p><strong>Lo que hiciste bien:</strong> ' + bien + '</p>' +
-    '<p><strong>Qué mejorar:</strong> ' + mejorar + '</p>';
-
-  const tiemposStr = Object.entries(state.tiemposTab).map(([k, v]) => k + "=" + v + "s").join(",");
-  const respStr = "auto=" + autoEval + ",carita=" + encodeURIComponent(carita) + ",cierre=" + cierre.replace(/\|/g, "/");
-  const lineaFija = "[DATOS-CORRECCION] tarea=" + TAREA_ID +
-    "|nombre=" + (state.nombre || "SinNombre") +
-    "|lista=" + state.lista +
-    "|caso=" + p.paraje +
-    "|r1=" + state.puntos.qRapidas +
-    "|r2=" + state.puntos.descorche +
-    "|r3=" + state.puntos.cargadero +
-    "|r4=" + state.puntos.retos1 +
-    "|r5=" + state.puntos.final +
-    "|total=" + n.bruto +
-    "|nota10=" + n.nota10 +
-    "|medalla=" + n.medalla +
-    "|respuestas=" + respStr +
-    "|tiempos=" + tiemposStr + " [FIN]";
-
-  const informeTexto =
-    "INFORME DE APROVECHAMIENTO FORESTAL (RA3)\n" +
-    "Alumno: " + (state.nombre || "SinNombre") + " | Lista: " + state.lista + " | Ubicacion: " + p.paraje + "\n" +
-    "Dato: c1,30=" + p.c130 + " cm, turno=" + p.turnoAnos + " anos, lote=" + p.planchas + " planchas x " + p.kgPlancha + " kg (" + (p.planchas * p.kgPlancha) + " kg).\n" +
-    "Decision y accion: control de saca, proteccion de capa madre, transporte a cargadero, normativa/certificacion y pesaje.\n" +
-    "Valoracion alumno: " + autoEval + " " + carita + " | " + cierre + "\n\n" +
-    lineaFija;
-
-  state.entregaGenerada = informeTexto;
-  document.getElementById("textoEntregaBox").textContent = informeTexto;
-  const btnEnv = document.getElementById("btnEnviarProfe");
-  btnEnv.style.display = ENDPOINT.trim() ? "inline-flex" : "none";
-  msg.className = "msg-ok";
-  msg.textContent = "Entrega generada. Ya puedes copiarla, descargar el .txt o enviarla a tu profesor.";
-});
-
-document.getElementById("btnCopiarEntrega").addEventListener("click", () => {
-  const txt = state.entregaGenerada || document.getElementById("textoEntregaBox").textContent;
-  navigator.clipboard.writeText(txt).then(() => {
-    document.getElementById("msgEntrega").className = "msg-ok";
-    document.getElementById("msgEntrega").textContent = "Texto copiado al portapapeles.";
-  });
-});
-
-document.getElementById("btnDescargarEntrega").addEventListener("click", () => {
-  const txt = state.entregaGenerada || document.getElementById("textoEntregaBox").textContent;
-  const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "entrega_ra3_lista_" + state.lista + ".txt";
-  a.click();
-  URL.revokeObjectURL(url);
-});
-
-document.getElementById("btnEnviarProfe").addEventListener("click", () => {
-  if (!ENDPOINT.trim() || !state.entregaGenerada) return;
-  fetch(ENDPOINT, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: state.entregaGenerada
-  }).then(() => {
-    document.getElementById("msgEntrega").className = "msg-ok";
-    document.getElementById("msgEntrega").textContent = "Envío cursado. Revisa la hoja de cálculo o Ejecuciones en Apps Script para confirmar llegada.";
-  });
-});
-
-document.getElementById("btnAtras").addEventListener("click", () => irATab(state.tabIdx - 1));
-document.getElementById("btnSiguiente").addEventListener("click", () => irATab(state.tabIdx + 1));
-
-renderTabs();
-renderGlosario("");
-renderPreguntasRapidas();
-actualizarVisorDescorche();
-renderLoteCargadero();
-renderRetosIntermedios();
-actualizarCabecera();
-setInterval(actualizarCabecera, 30000);
+/* ============================================================
+   10. ARRANQUE
+   ============================================================ */
+document.querySelector('#defsGlobales defs').innerHTML = DEFS_GLOBALES;
+$('portada').innerHTML = dibujo(null);
+window.addEventListener('resize', redibujarFlechas);
 </script>
 </body>
 </html>
