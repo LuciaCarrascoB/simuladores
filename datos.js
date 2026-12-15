@@ -57,14 +57,14 @@ const CICLOS = [
       { codigo: "0836", nombre: "Prevención de incendios forestales",      icono: "🔥", carpeta: "medio-natural/0836-incendios-forestales" },
       { codigo: "0837", nombre: "Maquinaria e instalaciones forestales",   icono: "🪚", carpeta: "medio-natural/0837-maquinaria-forestal" },
       { codigo: "0838", nombre: "Uso público en espacios naturales",       icono: "🥾", carpeta: "medio-natural/0838-uso-publico" },
-      { codigo: "1664", nombre: "Digitalización aplicada a los sectores productivos", icono: "💻", carpeta: "medio-natural/1664-digitalizacion" }
+      { codigo: "1664", nombre: "Digitalización aplicada a los sectores productivos", icono: "💻", carpeta: "medio-natural/1664-digitalizacion" },
+      { codigo: "1708", nombre: "Sostenibilidad aplicada al sistema productivo", icono: "♻️", carpeta: "medio-natural/1708-sostenibilidad" }
     ]
   }
 ];
 
-/* Módulos comunes a los dos ciclos (se muestran en ambos) */
+/* Módulos comunes a los dos ciclos (se muestran en ambos). Ahora no hay ninguno. */
 const COMUNES = [
-  { codigo: "1708", nombre: "Sostenibilidad aplicada al sistema productivo",      icono: "♻️", carpeta: "comunes/sostenibilidad" }
 ];
 
 /* ---------- 3. TUS SIMULADORES ----------
@@ -188,6 +188,56 @@ const SIMULADORES = [
     tipo: "Juego",
     para: "Móvil y ordenador",
     icono: "🪚"
+  },
+  {
+    titulo: "Escape forestal ODS",
+    descripcion: "Escape room sobre sostenibilidad y Agenda 2030 aplicadas al monte.",
+    ciclos: ["medio-natural"],
+    modulo: "1708",
+    enlace: "simuladores/medio-natural/1708-sostenibilidad/escape-ods/index.html",
+    tipo: "Escape room",
+    para: "Móvil y ordenador",
+    icono: "🌍"
+  },
+  {
+    titulo: "Escape room: de la forcípula al LiDAR",
+    descripcion: "Viaja desde los instrumentos clásicos de inventario hasta el LiDAR y genera tu informe.",
+    ciclos: ["medio-natural"],
+    modulo: "1664",
+    enlace: "simuladores/medio-natural/1664-digitalizacion/forcipula-lidar/index.html",
+    tipo: "Escape room",
+    para: "Móvil y ordenador",
+    icono: "🛰️"
+  },
+  {
+    titulo: "¿Bulo o 4.0 de verdad?",
+    descripcion: "El móvil del técnico forestal: distingue tecnología real de bulos.",
+    ciclos: ["medio-natural"],
+    modulo: "1664",
+    enlace: "simuladores/medio-natural/1664-digitalizacion/bulos-tecnologia/index.html",
+    tipo: "Tarea autocorregida",
+    para: "Móvil y ordenador",
+    icono: "📱"
+  },
+  {
+    titulo: "¿Habrá riesgo de incendio?",
+    descripcion: "Previsión del riesgo de incendio con datos probables (AEMET) y lluvia real (IMIDA).",
+    ciclos: ["medio-natural"],
+    modulo: "1664",
+    enlace: "simuladores/medio-natural/1664-digitalizacion/riesgo-incendio/index.html",
+    tipo: "Simulador de previsión",
+    para: "Móvil y ordenador",
+    icono: "🔥"
+  },
+  {
+    titulo: "Crea tu código QR",
+    descripcion: "Infografía paso a paso para crear un código QR.",
+    ciclos: ["agroecologica", "medio-natural"],
+    modulo: "1664",
+    enlace: "simuladores/comunes/crear-qr/index.html",
+    tipo: "Infografía",
+    para: "Móvil y ordenador",
+    icono: "🔳"
   },
   /* Plantilla para añadir uno nuevo (cópiala encima de esta línea):
   {
