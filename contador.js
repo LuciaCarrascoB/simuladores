@@ -4,7 +4,7 @@
    Escribe entre las comillas el código de tu cuenta de GoatCounter
    (lo que va delante de .goatcounter.com). Si está vacío, no cuenta nada.
    ===================================================================== */
-var CODIGO_GOATCOUNTER = "";
+var CODIGO_GOATCOUNTER = "simuladoresagraria";
 
 (function () {
   if (!CODIGO_GOATCOUNTER) return;
