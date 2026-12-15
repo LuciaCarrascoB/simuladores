@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual Técnico de Aprovechamientos Forestales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* Correcciones para Google Sites iframe */
+        html, body { height: 100%; margin: 0; padding: 0; overflow-x: hidden; }
+        
+        .bg-forest { background: linear-gradient(rgba(20, 83, 45, 0.95), rgba(6, 78, 59, 0.95)), url('https://images.unsplash.com/photo-1448375240586-dfd8d395ea6c?auto=format&fit=crop&q=80'); background-size: cover; background-position: center; }
+        .tab-btn { transition: all 0.3s ease; border-bottom: 4px solid transparent; opacity: 0.7; cursor: pointer; }
+        .tab-btn.active { opacity: 1; border-color: #fbbf24; background: rgba(255,255,255,0.1); }
+        
+        /* Ocultar secciones por defecto */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .draggable { cursor: grab; transition: transform 0.2s; user-select: none; }
+        .draggable:active { cursor: grabbing; transform: scale(0.95); }
+        .drop-target { border: 2px dashed #cbd5e1; transition: all 0.3s; background: #f8fafc; }
+        .drop-target.hover { background: #d1fae5; border-color: #10b981; }
+        .drop-target.correct { background: #10b981; border-color: #065f46; color: white; }
+
+        @keyframes rope-tighten {
+            0% { stroke-dashoffset: 300; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .animate-rope { stroke-dasharray: 300; animation: rope-tighten 2s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-stone-50 text-slate-900 font-sans">
+
+    <!-- CABECERA -->
+    <header class="bg-forest text-white shadow-2xl sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-4">
+                <div>
+                    <h1 class="text-3xl font-black uppercase italic tracking-tighter">Gestión Forestal Técnica</h1>
+                    <p class="text-amber-400 text-xs font-bold uppercase tracking-widest">Manual de Maquinaria y Seguridad</p>
+                </div>
+                <div class="mt-4 md:mt-0 bg-white/10 px-4 py-2 rounded-lg backdrop-blur-sm border border-white/20">
+                    <span id="global-score" class="font-mono text-emerald-300 font-bold">Progreso Evaluación: 0/35</span>
+                </div>
+            </div>
+            
+            <!-- MENÚ DE NAVEGACIÓN -->
+            <nav class="flex flex-wrap gap-1 justify-center md:justify-start text-xs font-bold uppercase tracking-wide">
+                <button onclick="switchTab('teoria')" class="tab-btn active px-4 py-3 rounded-t-lg" id="btn-teoria">1. Teoría Técnica</button>
+                <button onclick="switchTab('prl')" class="tab-btn px-4 py-3 rounded-t-lg" id="btn-prl">2. Seguridad PRL</button>
+                <button onclick="switchTab('choker')" class="tab-btn px-4 py-3 rounded-t-lg" id="btn-choker">3. Simulador Choker</button>
+                <button onclick="switchTab('skidder')" class="tab-btn px-4 py-3 rounded-t-lg" id="btn-skidder">4. Lab. Skidder</button>
+                <button onclick="switchTab('cabezal')" class="tab-btn px-4 py-3 rounded-t-lg" id="btn-cabezal">5. Lab. Cabezal</button>
+                <button onclick="switchTab('estereo')" class="tab-btn px-4 py-3 rounded-t-lg" id="btn-estereo">6. Estéreos</button>
+                <button onclick="switchTab('examen')" class="tab-btn px-4 py-3 rounded-t-lg bg-emerald-800 text-amber-400" id="btn-examen">7. EXAMEN FINAL</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 pb-20">
+
+        <!-- PESTAÑA 1: TEORÍA DETALLADA -->
+        <section id="tab-teoria" class="tab-content active space-y-8">
+            <div class="bg-white p-8 rounded-3xl shadow-lg border border-stone-200">
+                <h2 class="text-2xl font-black text-emerald-800 uppercase mb-6 border-b-4 border-emerald-500 pb-2 inline-block">Fases del Aprovechamiento</h2>
+                
+                <div class="grid md:grid-cols-2 gap-10">
+                    <!-- Superfase de CORTA -->
+                    <div class="space-y-4">
+                        <div class="bg-emerald-50 p-6 rounded-2xl border-l-4 border-emerald-600">
+                            <h3 class="text-xl font-black text-emerald-900 uppercase mb-2">A. Superfase de Corta</h3>
+                            <p class="text-sm text-emerald-800 mb-4 font-medium">Operaciones realizadas en el árbol hasta dejarlo listo para la saca. Incluye: <strong>Apeo, Desramado, Tronzado y Apilado.</strong></p>
+                            
+                            <div class="space-y-3">
+                                <div class="bg-white p-4 rounded-xl shadow-sm">
+                                    <h4 class="font-bold text-xs uppercase text-slate-500">1. Taladora-Apiladora (Feller Buncher)</h4>
+                                    <p class="text-xs mt-1">Solo corta y agrupa. <strong>NO procesa</strong>. Usa cabezales de:</p>
+                                    <ul class="list-disc ml-4 text-[10px] mt-1 text-slate-600">
+                                        <li><strong>Disco de Alta Velocidad:</strong> Inercia continua. Muy rápido, pero peligroso (proyecciones).</li>
+                                        <li><strong>Cizalla:</strong> Cuchillas de presión. Robusto, pero daña la fibra (uso biomasa).</li>
+                                        <li><strong>Sierra de Cadena:</strong> Corte limpio, requiere paradas.</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-white p-4 rounded-xl shadow-sm">
+                                    <h4 class="font-bold text-xs uppercase text-slate-500">2. Procesadora Forestal</h4>
+                                    <p class="text-xs mt-1">Máquina completa. Apea, desrama y tronza con alta precisión mediante cabezal informático.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Superfase de SACA -->
+                    <div class="space-y-4">
+                        <div class="bg-orange-50 p-6 rounded-2xl border-l-4 border-orange-600">
+                            <h3 class="text-xl font-black text-orange-900 uppercase mb-2">B. Superfase de Saca</h3>
+                            <p class="text-sm text-orange-800 mb-4 font-medium">Transporte primario: <strong>Reunión</strong> (acercar al camino) y <strong>Desembosque</strong> (transporte al cargadero).</p>
+                            
+                            <div class="space-y-3">
+                                <div class="bg-white p-4 rounded-xl shadow-sm">
+                                    <h4 class="font-bold text-xs uppercase text-slate-500">1. Skidder (Arrastrador)</h4>
+                                    <p class="text-xs mt-1">Saca por <strong>Arrastre / Semisuspensión</strong>. Ideal para pendientes fuertes y madera larga (fuste completo). Mayor impacto en suelo por arrastre.</p>
+                                </div>
+                                <div class="bg-white p-4 rounded-xl shadow-sm">
+                                    <h4 class="font-bold text-xs uppercase text-slate-500">2. Autocargador (Forwarder)</h4>
+                                    <p class="text-xs mt-1">Saca <strong>Suspendida</strong> (madera sobre chasis). Menor impacto ambiental. Requiere madera corta (tronzada).</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 2: PRL (4 RIESGOS) -->
+        <section id="tab-prl" class="tab-content space-y-6">
+            <div class="bg-slate-900 text-white p-8 rounded-3xl shadow-xl">
+                <h2 class="text-2xl font-black uppercase mb-8 text-amber-400">Prevención de Riesgos Laborales</h2>
+                <p class="text-sm text-slate-400 mb-8 max-w-2xl">Análisis de las 4 situaciones de riesgo crítico en operaciones mecanizadas.</p>
+
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Riesgo 1 -->
+                    <div class="bg-slate-800 p-6 rounded-2xl border-t-4 border-red-500 hover:bg-slate-700 transition">
+                        <div class="text-4xl mb-4">🚜</div>
+                        <h3 class="font-bold text-lg text-red-400 mb-2">VUELCO</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">Producido por exceso de pendiente o carga alta. <strong>Medida:</strong> Uso obligatorio de cabina <strong>ROPS</strong> y cinturón de seguridad.</p>
+                    </div>
+                    <!-- Riesgo 2 -->
+                    <div class="bg-slate-800 p-6 rounded-2xl border-t-4 border-orange-500 hover:bg-slate-700 transition">
+                        <div class="text-4xl mb-4">⚡</div>
+                        <h3 class="font-bold text-lg text-orange-400 mb-2">ROTURA CABLE</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">"Efecto Látigo" al romperse el cable del cabestrante bajo tensión. <strong>Medida:</strong> Distancia seguridad <strong>1.5x longitud cable</strong>.</p>
+                    </div>
+                    <!-- Riesgo 3 -->
+                    <div class="bg-slate-800 p-6 rounded-2xl border-t-4 border-yellow-500 hover:bg-slate-700 transition">
+                        <div class="text-4xl mb-4">⚠️</div>
+                        <h3 class="font-bold text-lg text-yellow-400 mb-2">ATRAPAMIENTO</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">Zona de articulación central del chasis. <strong>Medida:</strong> Bloqueo de articulación en mantenimiento y prohibido el paso.</p>
+                    </div>
+                    <!-- Riesgo 4 -->
+                    <div class="bg-slate-800 p-6 rounded-2xl border-t-4 border-blue-500 hover:bg-slate-700 transition">
+                        <div class="text-4xl mb-4">⛓️</div>
+                        <h3 class="font-bold text-lg text-blue-400 mb-2">PROYECCIÓN</h3>
+                        <p class="text-xs text-slate-300 leading-relaxed">Rotura de cadena de sierra a alta velocidad. <strong>Medida:</strong> Cabina <strong>OPS</strong> (policarbonato) y no orientar corte a personas.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 3: SIMULADOR CHOKER DETALLADO -->
+        <section id="tab-choker" class="tab-content space-y-6">
+            <div class="bg-white p-10 rounded-3xl shadow-xl text-center">
+                <h2 class="text-2xl font-black italic uppercase text-slate-800 mb-2">Sistema de Enganche Choker</h2>
+                <p class="text-xs text-slate-500 mb-8 uppercase font-bold tracking-widest">Simulación de Conexión: Cable + Medalla + Casquillo</p>
+
+                <div class="relative bg-stone-100 rounded-3xl p-8 border-4 border-stone-200 max-w-3xl mx-auto shadow-inner h-64 flex items-center justify-center">
+                    <svg viewBox="0 0 500 200" class="w-full h-full">
+                        <!-- Tronco -->
+                        <rect x="150" y="100" width="200" height="50" rx="5" fill="#78350f" stroke="#451a03" stroke-width="2" />
+                        
+                        <!-- Cable Principal -->
+                        <path id="cable-main" d="M 250 0 L 250 80" stroke="#64748b" stroke-width="4" fill="none" />
+                        
+                        <!-- LAZO CHOKER -->
+                        <path id="choker-back" d="M 250 90 Q 200 90 200 125 Q 200 160 250 160" stroke="#94a3b8" stroke-width="4" fill="none" class="hidden" />
+                        
+                        <!-- Medalla (Pieza deslizante) -->
+                        <path id="medalla" d="M 240 80 H 260 V 95 H 240 Z" fill="#f59e0b" stroke="#b45309" stroke-width="2" class="hidden" />
+                        
+                        <!-- Casquillo (Tope rojo) -->
+                        <circle id="casquillo" cx="250" cy="120" r="6" fill="#ef4444" stroke="black" stroke-width="1" class="hidden" />
+                        
+                        <!-- Parte delantera lazo -->
+                        <path id="choker-front" d="M 250 160 Q 300 160 300 125 Q 300 90 250 90" stroke="#94a3b8" stroke-width="4" fill="none" class="hidden" />
+                    </svg>
+                    
+                    <div id="choker-msg" class="absolute bottom-4 right-4 font-mono text-xs font-bold text-emerald-600 bg-white px-3 py-1 rounded border hidden">Sistema Asegurado</div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 mt-8 max-w-2xl mx-auto">
+                    <button onclick="runChoker(1)" class="bg-slate-800 text-white py-3 rounded-xl text-xs font-black uppercase hover:bg-slate-700">1. Pasar Cable</button>
+                    <button onclick="runChoker(2)" class="bg-slate-800 text-white py-3 rounded-xl text-xs font-black uppercase hover:bg-slate-700">2. Conectar Casquillo</button>
+                    <button onclick="runChoker(3)" class="bg-orange-600 text-white py-3 rounded-xl text-xs font-black uppercase hover:bg-orange-700 shadow-lg">3. Estrangular</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 4: LAB SKIDDER (DRAG & DROP) -->
+        <section id="tab-skidder" class="tab-content space-y-6">
+            <div class="bg-white p-8 rounded-3xl shadow-lg border border-stone-200">
+                <h2 class="text-2xl font-black text-orange-700 uppercase mb-4 text-center">Laboratorio: Anatomía del Skidder</h2>
+                <p class="text-center text-xs text-slate-400 mb-8 font-bold uppercase">Arrastra la función al punto correcto del diagrama</p>
+
+                <div class="flex flex-col lg:flex-row gap-8">
+                    <!-- Esquema Visual -->
+                    <div class="relative bg-orange-50 rounded-3xl p-8 flex-1 border-2 border-orange-100 flex justify-center items-center">
+                        <svg viewBox="0 0 400 250" class="w-full h-auto drop-shadow-xl">
+                            <!-- Chasis -->
+                            <path d="M80 150 H160 V200 H80 Z" fill="#475569" />
+                            <path d="M190 150 H270 V200 H190 Z" fill="#475569" />
+                            <circle cx="175" cy="175" r="10" fill="#cbd5e1" stroke="#334155" stroke-width="3" />
+                            <!-- Arco -->
+                            <path d="M240 150 L260 80 L300 150" stroke="#f59e0b" stroke-width="8" fill="none" stroke-linecap="round" />
+                            <!-- Escudo -->
+                            <rect x="305" y="140" width="15" height="70" fill="#1e293b" rx="2" />
+                            <!-- Pala -->
+                            <path d="M80 180 L40 190 L40 150 Z" fill="#1e293b" />
+                            
+                            <!-- Zonas Drop -->
+                            <circle cx="175" cy="175" r="15" class="drop-target" data-id="articulacion" />
+                            <circle cx="260" cy="80" r="15" class="drop-target" data-id="arco" />
+                            <circle cx="312" cy="175" r="15" class="drop-target" data-id="escudo" />
+                            <circle cx="50" cy="170" r="15" class="drop-target" data-id="pala" />
+                        </svg>
+                    </div>
+
+                    <!-- Piezas -->
+                    <div class="flex-1 grid grid-cols-2 gap-4 content-start">
+                        <div draggable="true" ondragstart="drag(event)" id="articulacion" class="draggable bg-white p-4 rounded-xl shadow-md border-b-4 border-slate-200">
+                            <p class="font-black text-xs uppercase text-slate-700">Articulación Central</p>
+                            <p class="text-[9px] text-slate-400 mt-1">Permite el giro del chasis</p>
+                        </div>
+                        <div draggable="true" ondragstart="drag(event)" id="arco" class="draggable bg-white p-4 rounded-xl shadow-md border-b-4 border-slate-200">
+                            <p class="font-black text-xs uppercase text-slate-700">Arco Integral</p>
+                            <p class="text-[9px] text-slate-400 mt-1">Eleva la carga (Semisuspensión)</p>
+                        </div>
+                        <div draggable="true" ondragstart="drag(event)" id="escudo" class="draggable bg-white p-4 rounded-xl shadow-md border-b-4 border-slate-200">
+                            <p class="font-black text-xs uppercase text-slate-700">Escudo Trasero</p>
+                            <p class="text-[9px] text-slate-400 mt-1">Protege ruedas y apoya fustes</p>
+                        </div>
+                        <div draggable="true" ondragstart="drag(event)" id="pala" class="draggable bg-white p-4 rounded-xl shadow-md border-b-4 border-slate-200">
+                            <p class="font-black text-xs uppercase text-slate-700">Pala Frontal</p>
+                            <p class="text-[9px] text-slate-400 mt-1">Estabilidad y apilado</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 5: LAB CABEZAL (DRAG & DROP) -->
+        <section id="tab-cabezal" class="tab-content hidden space-y-6">
+            <div class="bg-white p-8 rounded-3xl shadow-lg border border-stone-200">
+                <h2 class="text-2xl font-black text-emerald-700 uppercase mb-4 text-center">Laboratorio: Cabezal Procesador</h2>
+                <div class="flex flex-col lg:flex-row gap-8">
+                    <div class="relative bg-emerald-50 rounded-3xl p-8 flex-1 border-2 border-emerald-100 flex justify-center items-center">
+                        <svg viewBox="0 0 300 400" class="h-80 w-auto drop-shadow-xl">
+                            <rect x="100" y="50" width="100" height="300" rx="20" fill="#334155" />
+                            <!-- Tilt -->
+                            <rect x="130" y="20" width="40" height="30" fill="#94a3b8" />
+                            <!-- Rodillos -->
+                            <circle cx="90" cy="180" r="25" fill="#475569" stroke="#1e293b" stroke-width="4" />
+                            <circle cx="210" cy="180" r="25" fill="#475569" stroke="#1e293b" stroke-width="4" />
+                            <!-- Sierra -->
+                            <rect x="80" y="320" width="140" height="20" fill="#ef4444" rx="2" />
+                            
+                            <!-- Zonas -->
+                            <circle cx="150" cy="35" r="15" class="drop-target" data-id="tilt" />
+                            <circle cx="90" cy="180" r="15" class="drop-target" data-id="rodillos" />
+                            <circle cx="150" cy="330" r="15" class="drop-target" data-id="sierra" />
+                        </svg>
+                    </div>
+                    <div class="flex-1 grid grid-cols-1 gap-4 content-center">
+                        <div draggable="true" ondragstart="drag(event)" id="tilt" class="draggable bg-emerald-100 p-4 rounded-xl shadow-sm border-2 border-emerald-200">
+                            <p class="font-black text-xs uppercase text-emerald-800">Sistema Tilt</p>
+                            <p class="text-[9px] text-emerald-600 mt-1">Basculación para derribo vertical</p>
+                        </div>
+                        <div draggable="true" ondragstart="drag(event)" id="rodillos" class="draggable bg-emerald-100 p-4 rounded-xl shadow-sm border-2 border-emerald-200">
+                            <p class="font-black text-xs uppercase text-emerald-800">Rodillos de Alimentación</p>
+                            <p class="text-[9px] text-emerald-600 mt-1">Tracción del fuste para desrame</p>
+                        </div>
+                        <div draggable="true" ondragstart="drag(event)" id="sierra" class="draggable bg-emerald-100 p-4 rounded-xl shadow-sm border-2 border-emerald-200">
+                            <p class="font-black text-xs uppercase text-emerald-800">Unidad de Sierra</p>
+                            <p class="text-[9px] text-emerald-600 mt-1">Corte de apeo y tronzado</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 6: CUBICACIÓN -->
+        <section id="tab-estereo" class="tab-content hidden space-y-6">
+            <div class="bg-stone-900 text-white p-10 rounded-[3rem] shadow-2xl text-center">
+                <h2 class="text-3xl font-black italic uppercase text-amber-400 mb-8">Calculadora de Estéreos</h2>
+                <div class="flex justify-center gap-4 mb-8">
+                    <div class="space-y-1">
+                        <label class="text-[9px] uppercase font-bold text-stone-500">Largo (m)</label>
+                        <input type="number" id="vol-l" class="w-24 p-3 bg-stone-800 rounded-xl text-center font-bold text-xl outline-none focus:ring-2 ring-amber-500" value="1">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] uppercase font-bold text-stone-500">Ancho (m)</label>
+                        <input type="number" id="vol-a" class="w-24 p-3 bg-stone-800 rounded-xl text-center font-bold text-xl outline-none focus:ring-2 ring-amber-500" value="1">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[9px] uppercase font-bold text-stone-500">Alto (m)</label>
+                        <input type="number" id="vol-h" class="w-24 p-3 bg-stone-800 rounded-xl text-center font-bold text-xl outline-none focus:ring-2 ring-amber-500" value="1">
+                    </div>
+                </div>
+                <button onclick="calcular()" class="bg-emerald-600 hover:bg-emerald-500 px-8 py-3 rounded-full font-black uppercase text-xs transition-all shadow-lg shadow-emerald-500/20">Calcular Volumen</button>
+                <div class="mt-8">
+                    <span id="resultado-st" class="text-6xl font-black font-mono">1.00</span>
+                    <span class="text-xl font-bold text-stone-500">st</span>
+                </div>
+                <p class="text-[10px] text-stone-500 mt-4 italic">1 estéreo = 1m³ aparente (madera + aire)</p>
+            </div>
+        </section>
+
+        <!-- PESTAÑA 7: EXAMEN 35Q -->
+        <section id="tab-examen" class="tab-content hidden space-y-6">
+            <div class="bg-white rounded-[2rem] shadow-xl border border-stone-200 overflow-hidden">
+                <div class="bg-stone-900 p-6 text-white flex justify-between items-center sticky top-0 z-20">
+                    <h2 class="text-lg font-black italic uppercase">Examen de Certificación</h2>
+                    <span id="score-display" class="bg-emerald-600 px-4 py-1 rounded-full font-bold text-xs">0 / 35</span>
+                </div>
+                
+                <div id="quiz-container" class="p-8 space-y-8 max-h-[600px] overflow-y-auto">
+                    <!-- Preguntas inyectadas por JS -->
+                </div>
+
+                <div id="save-area" class="hidden bg-stone-100 p-8 text-center border-t border-stone-200">
+                    <h3 class="font-black text-stone-800 uppercase mb-4 text-sm">Registro Oficial</h3>
+                    <input type="text" id="student-name" placeholder="NOMBRE DEL ALUMNO" class="p-3 w-64 rounded-xl border border-stone-300 text-center font-bold mb-4 block mx-auto uppercase text-xs">
+                    <button onclick="saveFirebase()" id="btn-save" class="bg-stone-900 text-white px-8 py-3 rounded-xl font-black uppercase text-xs hover:bg-emerald-600 transition-colors shadow-lg">Guardar Calificación</button>
+                    <p id="save-msg" class="mt-4 text-[10px] font-bold uppercase tracking-widest"></p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- LOGICA UI SEPARADA (Para que funcione en Sites) -->
+    <script>
+        // Funciones UI Globales
+        function switchTab(id) {
+            ['teoria', 'prl', 'choker', 'skidder', 'cabezal', 'estereo', 'examen'].forEach(tab => {
+                const el = document.getElementById('tab-' + tab);
+                const btn = document.getElementById('btn-' + tab);
+                if(el) el.style.display = 'none';
+                if(btn) btn.classList.remove('active');
+            });
+            document.getElementById('tab-' + id).style.display = 'block';
+            document.getElementById('btn-' + id).classList.add('active');
+        }
+
+        function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+        function allowDrop(ev) { ev.preventDefault(); }
+        
+        // Inicializar Drag and Drop
+        document.querySelectorAll('.drop-target').forEach(zone => {
+            zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('hover'); });
+            zone.addEventListener('dragleave', () => zone.classList.remove('hover'));
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('hover');
+                const data = e.dataTransfer.getData("text");
+                if(data === zone.dataset.id) {
+                    zone.innerHTML = `<span class="text-emerald-700 font-black text-[9px] uppercase">¡CORRECTO!</span>`;
+                    zone.classList.add('correct');
+                    document.getElementById(data).style.display = 'none';
+                }
+            });
+        });
+
+        function runChoker(step) {
+            const medalla = document.getElementById('medalla');
+            const loopBack = document.getElementById('choker-back');
+            const loopFront = document.getElementById('choker-front');
+            const casquillo = document.getElementById('casquillo');
+            const msg = document.getElementById('choker-msg');
+
+            if(step === 1) {
+                loopBack.classList.remove('hidden');
+                loopFront.classList.remove('hidden');
+                medalla.classList.remove('hidden');
+            } else if(step === 2) {
+                casquillo.classList.remove('hidden');
+            } else if(step === 3) {
+                loopBack.classList.add('animate-rope');
+                loopFront.classList.add('animate-rope');
+                loopBack.setAttribute('stroke', '#ef4444'); 
+                loopFront.setAttribute('stroke', '#ef4444');
+                msg.classList.remove('hidden');
+            }
+        }
+
+        function calcular() {
+            const l = document.getElementById('vol-l').value;
+            const a = document.getElementById('vol-a').value;
+            const h = document.getElementById('vol-h').value;
+            document.getElementById('resultado-st').innerText = (l*a*h).toFixed(2);
+        }
+
+        // --- EXAMEN 35Q ---
+        const questions = [
+            { q: "1. ¿Qué operación lleva la madera del tocón a la vía?", a: "Reunión", o: ["Reunión", "Desembosque"] },
+            { q: "2. ¿Cómo se llama el transporte por pista hasta el cargadero?", a: "Desembosque", o: ["Reunión", "Desembosque"] },
+            { q: "3. Pieza del choker donde encaja el casquillo:", a: "Medalla", o: ["Medalla", "Gancho"] },
+            { q: "4. Máquina de menor impacto en el suelo (saca suspendida):", a: "Autocargador", o: ["Skidder", "Autocargador"] },
+            { q: "5. Función del Arco Integral del Skidder:", a: "Semisuspensión", o: ["Corte", "Semisuspensión"] },
+            { q: "6. Certificación de cabina contra VUELCOS:", a: "ROPS", o: ["FOPS", "ROPS"] },
+            { q: "7. Protección contra CAÍDA de objetos:", a: "FOPS", o: ["ROPS", "FOPS"] },
+            { q: "8. Causa del 'Efecto Látigo':", a: "Rotura de cable", o: ["Rotura de cable", "Fallo motor"] },
+            { q: "9. Función crítica de la pala en Skidder (además de apilar):", a: "Estabilidad", o: ["Estabilidad", "Carga"] },
+            { q: "10. Riesgo principal en la zona central del Skidder:", a: "Atrapamiento", o: ["Atrapamiento", "Vuelco"] },
+            { q: "11. Factor principal de riesgo de vuelco en Skidder:", a: "Centro gravedad alto", o: ["Centro gravedad alto", "Poco peso"] },
+            { q: "12. Definición de saca 'semisuspendida':", a: "Un extremo arrastra", o: ["Todo en el aire", "Un extremo arrastra"] },
+            { q: "13. Seguridad básica con cable en tensión:", a: "No estar en ángulo de tiro", o: ["Usar guantes", "No estar en ángulo de tiro"] },
+            { q: "14. Distancia de seguridad ante rotura de cable:", a: "1.5 veces longitud", o: ["1.5 veces longitud", "5 metros"] },
+            { q: "15. Máquina capaz de tronzar en monte:", a: "Procesadora", o: ["Skidder", "Procesadora"] },
+            { q: "16. Riesgo al llevar la carga muy alta en el arco:", a: "Pérdida estabilidad", o: ["Pérdida estabilidad", "Rotura motor"] },
+            { q: "17. Definición de 'estéreo':", a: "1 m3 aparente", o: ["1 tonelada", "1 m3 aparente"] },
+            { q: "18. Máquina más estable en pendientes extremas:", a: "Skidder", o: ["Skidder", "Autocargador"] },
+            { q: "19. Función de cadenas en neumáticos:", a: "Tracción", o: ["Velocidad", "Tracción"] },
+            { q: "20. Función del Escudo Protector trasero:", a: "Protección ruedas", o: ["Protección ruedas", "Vuelcos"] },
+            { q: "21. Tracción 6x6 o 8x8 es típica de:", a: "Autocargador", o: ["Skidder", "Autocargador"] },
+            { q: "22. Uso principal de reunión con cable:", a: "Terreno inaccesible", o: ["Llano", "Terreno inaccesible"] },
+            { q: "23. Fluido crítico para riesgo de incendios:", a: "Aceite hidráulico", o: ["Agua", "Aceite hidráulico"] },
+            { q: "24. Sinónimo de 'mandril' del cable:", a: "Casquillo", o: ["Casquillo", "Medalla"] },
+            { q: "25. La saca suspendida es característica de:", a: "Autocargador", o: ["Skidder", "Autocargador"] },
+            { q: "26. Protocolo al abandonar la cabina:", a: "Bajar implementos", o: ["Dejar motor alto", "Bajar implementos"] },
+            { q: "27. Ventaja neumáticos baja presión:", a: "Menor daño suelo", o: ["Consumo", "Menor daño suelo"] },
+            { q: "28. El Escudo Trasero permite también:", a: "Apoyo y alineación", o: ["Corte", "Apoyo y alineación"] },
+            { q: "29. Riesgo al soltar chokers en pendiente:", a: "Rodadura tronco", o: ["Ruido", "Rodadura tronco"] },
+            { q: "30. Importancia del cierre del lazo choker:", a: "Eficacia estrangulamiento", o: ["Estética", "Eficacia estrangulamiento"] },
+            { q: "31. Medida ante proyección de cadena:", a: "Orientar corte lejos", o: ["Usar casco", "Orientar corte lejos"] },
+            { q: "32. Protección pasiva OBLIGATORIA vuelco:", a: "ROPS", o: ["Cinturón", "ROPS"] },
+            { q: "33. Función del sistema 'Tilt' en cabezal:", a: "Nivelar cabezal", o: ["Medir", "Nivelar cabezal"] },
+            { q: "34. Elemento responsable del desrame:", a: "Cuchillas", o: ["Rodillos", "Cuchillas"] },
+            { q: "35. Zona de riesgo atrapamiento en saca:", a: "Articulación chasis", o: ["Techo", "Articulación chasis"] }
+        ];
+
+        let score = 0;
+        let answered = 0;
+        const quizDiv = document.getElementById('quiz-container');
+
+        questions.forEach((q, i) => {
+            const div = document.createElement('div');
+            div.className = "pb-6 border-b border-stone-100 last:border-0";
+            div.innerHTML = `
+                <p class="font-bold text-xs mb-3 text-stone-700 uppercase">${i+1}. ${q.q}</p>
+                <div class="grid grid-cols-2 gap-3" id="q-block-${i}">
+                    ${q.o.map(opt => `<button onclick="check(${i}, '${opt}', '${q.a}', this)" class="p-3 rounded-lg border border-stone-200 text-[10px] font-bold hover:bg-stone-50 transition-colors uppercase text-stone-500">${opt}</button>`).join('')}
+                </div>
+            `;
+            quizDiv.appendChild(div);
+        });
+
+        function check(i, sel, correct, btn) {
+            const block = document.getElementById(`q-block-${i}`);
+            if(block.dataset.done) return;
+            block.dataset.done = "true";
+            answered++;
+            
+            if(sel === correct) {
+                score++;
+                btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-500');
+            } else {
+                btn.classList.add('bg-red-500', 'text-white', 'border-red-500');
+            }
+            document.getElementById('score-display').innerText = `${score} / 35`;
+            document.getElementById('global-score').innerText = `Progreso Evaluación: ${answered}/35`;
+            
+            if(answered === 35) document.getElementById('save-area').classList.remove('hidden');
+        };
+
+        // Inicializar Pestañas
+        document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+        document.getElementById('tab-teoria').style.display = 'block';
+    </script>
+
+    <!-- LOGICA FIREBASE (MÓDULO) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuración
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'forest-master';
+        
+        let app, auth, db;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (e) { console.log("Firebase no configurado aún."); }
+
+        window.saveFirebase = async () => {
+            const name = document.getElementById('student-name').value;
+            const msg = document.getElementById('save-msg');
+            const btn = document.getElementById('btn-save');
+            
+            if(!name) { msg.innerText = "Falta el nombre"; msg.classList.add('text-red-500'); return; }
+            
+            btn.disabled = true;
+            msg.innerText = "Guardando...";
+            
+            try {
+                if(auth) await signInAnonymously(auth);
+                if(db) {
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'resultados'), {
+                        alumno: name,
+                        nota: document.getElementById('score-display').innerText,
+                        fecha: serverTimestamp()
+                    });
+                    msg.innerText = "¡Nota guardada correctamente!";
+                    msg.classList.remove('text-red-500');
+                    msg.classList.add('text-emerald-600');
+                } else {
+                    msg.innerText = "Error: Base de datos no conectada.";
+                }
+            } catch(e) {
+                msg.innerText = "Error al guardar.";
+                btn.disabled = false;
+            }
+        };
+    </script>
+</body>
+</html>
