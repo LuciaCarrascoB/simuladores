@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+   LLUVIA SOBRE LA LADERA · EROSIÓN EN EL OLIVAR
+   Simulación educativa para el CFGM Técnico en Producción
+   Agroecológica. Pensada para proyectar en clase.
+
+   Qué muestra:
+   - Dos parcelas de olivar en ladera: un TESTIGO (laboreo
+     convencional, suelo desnudo) y otra CON SISTEMAS de
+     conservación que se pueden activar y combinar:
+     terrazas, keyline, zanjas de infiltración y cubierta vegetal.
+   - Vista en perfil (corte del terreno) y vista cenital
+     (desde arriba, con curvas de nivel).
+   - Lluvia, salpicadura, escorrentía turbia, infiltración,
+     raíces, regueros, cárcavas y depósitos colectores.
+   - Cálculo orientativo con una RUSLE simplificada
+     (A = R · K · LS · C · P) y un modelo de infiltración
+     tipo Horton.
+
+   Atajos de teclado:
+     Espacio = lanzar tormenta   R = reiniciar
+     1–4 = activar/desactivar sistemas   V = cambiar de vista
+     M = silenciar   F = pantalla completa   Q = quiz
+
+   Un solo archivo, sin librerías ni internet.
+  ============================================================
+-->
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lluvia sobre la ladera · erosión en el olivar</title>
+
+<style>
+  /* ============================================================
+     ESTILOS · colores tierra, verdes y azules, alto contraste
+     ============================================================ */
+  :root {
+    --tierra: #7a4a22;
+    --tierra-osc: #4a2b12;
+    --verde: #4f8a2e;
+    --verde-osc: #2f5e1a;
+    --azul: #2f7fc1;
+    --crema: #fbf6ea;
+    --papel: #ffffff;
+    --texto: #2a2118;
+    --gris: #6b6257;
+    --rojo: #d1432f;
+    --amarillo: #e9a516;
+    --sombra: 0 4px 0 rgba(74,43,18,.25), 0 8px 24px rgba(0,0,0,.08);
+  }
+
+  /* Tamaño de letra que crece con la pantalla: ~20 px en un proyector Full HD */
+  html { font-size: clamp(14px, 0.7vw + 0.6vh, 24px); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color: var(--texto);
+    background: var(--crema);
+    height: 100vh;
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+  }
+
+  button { font-family: inherit; font-size: 1rem; cursor: pointer; }
+
+  kbd {
+    display: inline-block;
+    font-family: inherit;
+    font-size: .75em;
+    font-weight: bold;
+    min-width: 1.5em;
+    padding: 0 .35em;
+    border-radius: .35em;
+    background: rgba(0,0,0,.12);
+    text-align: center;
+  }
+
+  /* ---------- Cabecera ---------- */
+  .cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .5rem 1rem;
+    background: var(--verde-osc);
+    color: #fff;
+  }
+  .cabecera h1 { font-size: 1.45rem; white-space: nowrap; }
+  .cabecera h1 span { font-weight: normal; opacity: .85; }
+  .acciones { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+
+  .btn-sec, .btn-icono {
+    border: 2px solid rgba(255,255,255,.7);
+    background: rgba(255,255,255,.12);
+    color: #fff;
+    border-radius: 999px;
+    padding: .3rem .9rem;
+    font-weight: bold;
+  }
+  .btn-icono { padding: .3rem .6rem; }
+  .btn-sec:hover, .btn-icono:hover { background: rgba(255,255,255,.25); }
+
+  /* ---------- Escena principal: 2 parcelas + mandos ---------- */
+  .escena {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(17rem, 21%);
+    gap: .7rem;
+    padding: .7rem;
+    min-height: 0;
+  }
+
+  .parcela {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    background: var(--papel);
+    border-radius: 1rem;
+    box-shadow: var(--sombra);
+    overflow: hidden;
+    min-height: 0;
+    border: 3px solid transparent;
+  }
+  .parcela.testigo { border-color: #c79a6b; }
+  .parcela.con-sistemas { border-color: #8fbf6a; }
+
+  .cab-parcela {
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+    padding: .45rem .8rem .2rem;
+  }
+  .cab-parcela h2 { font-size: 1.3rem; }
+  .testigo .cab-parcela h2 { color: var(--tierra); }
+  .con-sistemas .cab-parcela h2 { color: var(--verde-osc); }
+  .cab-parcela .sub { color: var(--gris); font-size: .9rem; }
+
+  /* Fila de interruptores (o descripción en el testigo): misma altura en ambas */
+  .fila-sistemas {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .35rem;
+    padding: .2rem .8rem .5rem;
+    min-height: 3.2rem;
+  }
+  .descripcion-testigo {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    background: #f6ead9;
+    border: 2px dashed #c79a6b;
+    border-radius: .8rem;
+    padding: .3rem .7rem;
+    font-size: .95rem;
+  }
+  .descripcion-testigo span { flex: 1; }
+
+  .interruptor { display: flex; align-items: stretch; }
+  .conmutador {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    font-size: .92rem;
+    background: #f1f1ec;
+    border: 2px solid #c9c4b6;
+    border-right: none;
+    border-radius: .8rem 0 0 .8rem;
+    padding: .25rem .3rem;
+    font-weight: bold;
+    color: var(--gris);
+    transition: background .15s, color .15s, transform .1s;
+    min-width: 0;
+  }
+  .conmutador .nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conmutador .ico { font-size: 1.15rem; }
+  .conmutador:active { transform: translateY(2px); }
+  .conmutador[aria-pressed="true"] {
+    background: var(--verde);
+    border-color: var(--verde-osc);
+    color: #fff;
+  }
+  .conmutador[aria-pressed="true"] kbd { background: rgba(255,255,255,.25); }
+
+  .info {
+    border: 2px solid #c9c4b6;
+    background: #fff;
+    border-radius: 0 .8rem .8rem 0;
+    padding: 0 .35rem;
+    font-size: .95rem;
+  }
+  .descripcion-testigo .info { border-radius: .6rem; padding: .1rem .4rem; }
+  .info:hover { background: #fff6d6; }
+
+  /* Lienzo de dibujo */
+  .lienzo-wrap { position: relative; min-height: 0; }
+  .lienzo-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Aviso de efecto combinado */
+  .aviso-combinado {
+    position: absolute;
+    top: .5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(47,94,26,.94);
+    color: #fff;
+    border-radius: 1rem;
+    padding: .35rem .9rem;
+    text-align: center;
+    font-size: .95rem;
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+    max-width: 94%;
+    animation: entra .3s ease-out;
+    pointer-events: none;
+  }
+  .aviso-combinado b { font-size: 1.15rem; }
+  .aviso-combinado small { display: block; opacity: .9; font-size: .8rem; }
+  @keyframes entra { from { opacity: 0; transform: translate(-50%, -8px); } }
+
+  /* ---------- Resultados de cada parcela ---------- */
+  .resultados {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .4rem;
+    padding: .5rem .6rem .6rem;
+    background: #faf7f0;
+    border-top: 2px solid #eee4d2;
+  }
+  .dato {
+    background: #fff;
+    border-radius: .7rem;
+    padding: .3rem .5rem;
+    border: 2px solid #ece3d3;
+    min-width: 0;
+  }
+  .dato.ancho { grid-column: span 2; }
+  .etq { display: block; font-size: .72rem; color: var(--gris); text-transform: uppercase; letter-spacing: .03em; }
+  .val { display: block; font-size: 1.25rem; font-weight: bold; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .val small { font-size: .7em; font-weight: normal; color: var(--gris); }
+  .semaforo { display: inline-block; width: .8em; height: .8em; border-radius: 50%; margin-right: .3em; vertical-align: middle; box-shadow: 0 0 0 2px rgba(0,0,0,.15); }
+  .s-verde { background: #3cae3c; }
+  .s-amarillo { background: var(--amarillo); }
+  .s-rojo { background: var(--rojo); }
+  .estado { font-size: .75rem; font-weight: bold; }
+
+  .barra-agua { display: flex; height: 1.3rem; border-radius: .5rem; overflow: hidden; margin-top: .2rem; font-size: .75rem; font-weight: bold; color: #fff; }
+  .barra-agua div { display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; transition: width .4s; }
+  .b-esc { background: #9a6a3c; }
+  .b-inf { background: var(--azul); }
+
+  .dato.reduccion { background: var(--verde); border-color: var(--verde-osc); color: #fff; }
+  .dato.reduccion .etq { color: rgba(255,255,255,.85); }
+  .dato.reduccion .val { font-size: 1.6rem; }
+  .dato.reduccion.neutro { background: #f1f1ec; color: var(--gris); border-color: #ddd; }
+  .dato.reduccion.neutro .etq { color: var(--gris); }
+
+  /* ---------- Panel de mandos ---------- */
+  .mandos {
+    background: var(--papel);
+    border-radius: 1rem;
+    box-shadow: var(--sombra);
+    padding: .7rem .8rem;
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .mandos h3 { font-size: 1.1rem; color: var(--tierra-osc); }
+
+  .control label { font-weight: bold; }
+  .control .cab-control { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem; }
+  .control output { font-weight: bold; color: var(--azul); font-size: .95rem; text-align: right; }
+  .control output small { display: block; font-size: .75rem; color: var(--gris); font-weight: normal; }
+
+  /* Deslizadores grandes, fáciles de manejar en la pizarra o con el ratón */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 1.6rem;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track { height: .55rem; border-radius: 999px; background: linear-gradient(90deg, #cfe3f5, #2f7fc1); }
+  input[type="range"]::-moz-range-track { height: .55rem; border-radius: 999px; background: linear-gradient(90deg, #cfe3f5, #2f7fc1); }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 1.5rem; height: 1.5rem; margin-top: -.48rem;
+    border-radius: 50%;
+    background: #fff;
+    border: 4px solid var(--azul);
+    box-shadow: 0 2px 4px rgba(0,0,0,.3);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 1.1rem; height: 1.1rem;
+    border-radius: 50%;
+    background: #fff;
+    border: 4px solid var(--azul);
+  }
+  #rPendiente::-webkit-slider-runnable-track, #rAnos::-webkit-slider-runnable-track { background: linear-gradient(90deg, #ead9c0, #7a4a22); }
+  #rPendiente::-moz-range-track, #rAnos::-moz-range-track { background: linear-gradient(90deg, #ead9c0, #7a4a22); }
+  #rPendiente::-webkit-slider-thumb, #rAnos::-webkit-slider-thumb { border-color: var(--tierra); }
+  #rPendiente::-moz-range-thumb, #rAnos::-moz-range-thumb { border-color: var(--tierra); }
+
+  .segmentado { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; margin-top: .25rem; }
+  .segmentado button {
+    border: 2px solid #c9b79c;
+    background: #fff;
+    border-radius: .6rem;
+    padding: .3rem 0;
+    font-weight: bold;
+    color: var(--tierra);
+  }
+  .segmentado button[aria-pressed="true"] { background: var(--tierra); color: #fff; border-color: var(--tierra-osc); }
+
+  .botonera { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+  .btn-principal {
+    grid-column: 1 / -1;
+    background: var(--azul);
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    padding: .6rem;
+    font-size: 1.15rem;
+    font-weight: bold;
+    box-shadow: 0 4px 0 #1d5688;
+  }
+  .btn-principal:active { transform: translateY(3px); box-shadow: 0 1px 0 #1d5688; }
+  .btn-principal.activa { background: #5b6b7c; box-shadow: 0 4px 0 #3c4855; }
+  .btn-claro {
+    background: #fff;
+    border: 2px solid #c9b79c;
+    border-radius: 999px;
+    padding: .35rem;
+    font-weight: bold;
+    color: var(--tierra-osc);
+  }
+  .btn-claro:hover { background: #faf3e6; }
+
+  .grafico { position: relative; height: 9.5rem; flex-shrink: 0; }
+  .grafico canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .nota { font-size: .72rem; color: var(--gris); line-height: 1.35; }
+
+  /* ---------- Ventanas modales (fichas y quiz) ---------- */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    padding: 1.5rem;
+    background: rgba(42,33,24,.55);
+    overflow-y: auto;
+  }
+  .modal.oculto { display: none; }
+  .caja {
+    margin: auto;
+    width: 100%;
+    max-width: 52rem;
+    background: var(--crema);
+    border-radius: 1.2rem;
+    border: 4px solid var(--verde);
+    padding: 1.2rem 1.5rem;
+    position: relative;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35);
+    animation: aparece .25s ease-out;
+  }
+  @keyframes aparece { from { transform: scale(.94); opacity: 0; } }
+  .cerrar {
+    position: absolute;
+    top: .6rem; right: .7rem;
+    border: none;
+    background: #fff;
+    border-radius: 50%;
+    width: 2.2rem; height: 2.2rem;
+    font-size: 1.2rem;
+    box-shadow: 0 2px 6px rgba(0,0,0,.2);
+  }
+  .caja h2 { color: var(--verde-osc); font-size: 1.6rem; margin-bottom: .6rem; padding-right: 2.5rem; }
+  .ficha-secciones { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .ficha-secciones div { background: #fff; border-radius: .8rem; padding: .6rem .8rem; border: 2px solid #e6dcc4; }
+  .ficha-secciones div.ancho { grid-column: 1 / -1; }
+  .ficha-secciones h4 { color: var(--tierra); margin-bottom: .2rem; }
+  .ficha-secciones p { line-height: 1.4; }
+
+  /* Quiz */
+  .quiz-progreso { color: var(--gris); font-weight: bold; margin-bottom: .3rem; }
+  .quiz-pregunta { font-size: 1.35rem; font-weight: bold; margin-bottom: .8rem; line-height: 1.35; }
+  .quiz-opciones { display: grid; gap: .5rem; }
+  .quiz-opciones button {
+    display: flex;
+    gap: .7rem;
+    align-items: center;
+    text-align: left;
+    background: #fff;
+    border: 3px solid #d8ccb4;
+    border-radius: .9rem;
+    padding: .6rem .9rem;
+    font-size: 1.1rem;
+  }
+  .quiz-opciones button:hover:not(:disabled) { border-color: var(--azul); }
+  .quiz-opciones button.correcta { background: #e3f4d8; border-color: var(--verde); }
+  .quiz-opciones button.incorrecta { background: #fde4df; border-color: var(--rojo); }
+  .quiz-opciones button:disabled { cursor: default; }
+  .quiz-explicacion {
+    margin-top: .8rem;
+    background: #fff6cc;
+    border-radius: .8rem;
+    padding: .7rem .9rem;
+    line-height: 1.4;
+  }
+  .quiz-pie { display: flex; justify-content: space-between; align-items: center; margin-top: .9rem; gap: .5rem; }
+  .quiz-pie .btn-principal { grid-column: auto; padding: .5rem 1.4rem; }
+  .quiz-final { text-align: center; }
+  .quiz-final .nota-grande { font-size: 3.5rem; font-weight: bold; color: var(--verde-osc); }
+
+  .oculto { display: none !important; }
+
+  /* ---------- Pantallas más pequeñas (portátil, tablet) ---------- */
+  @media (max-width: 1000px) {
+    body { overflow: auto; height: auto; }
+    .escena { grid-template-columns: 1fr; }
+    .parcela { min-height: 34rem; }
+    .cabecera { flex-wrap: wrap; }
+    .cabecera h1 { white-space: normal; font-size: 1.2rem; }
+    .ficha-secciones { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .fila-sistemas { grid-template-columns: 1fr 1fr; }
+    .resultados { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+
+<body>
+  <!-- ============ CABECERA ============ -->
+  <header class="cabecera">
+    <h1>🌧️ Lluvia sobre la ladera <span>· erosión en el olivar</span></h1>
+    <div class="acciones">
+      <button class="btn-sec" id="btnVista">🗺️ Vista cenital <kbd>V</kbd></button>
+      <button class="btn-sec" id="btnQuiz">❓ Ponte a prueba <kbd>Q</kbd></button>
+      <button class="btn-icono" id="btnSonido" title="Sonido (M)" aria-label="Activar o silenciar el sonido">🔊</button>
+      <button class="btn-icono" id="btnPantalla" title="Pantalla completa (F)" aria-label="Pantalla completa">⛶</button>
+    </div>
+  </header>
+
+  <!-- ============ ESCENA ============ -->
+  <main class="escena">
+
+    <!-- Parcela testigo -->
+    <section class="parcela testigo">
+      <div class="cab-parcela"><h2>Testigo</h2><span class="sub">olivar sin ningún sistema</span></div>
+      <div class="fila-sistemas">
+        <div class="descripcion-testigo">
+          🚜 <span>Laboreo convencional: suelo labrado y desnudo entre los olivos</span>
+          <button class="info" data-ficha="testigo" aria-label="Ficha del testigo">ℹ️</button>
+        </div>
+      </div>
+      <div class="lienzo-wrap"><canvas id="cvTestigo"></canvas></div>
+      <div class="resultados" id="resTestigo"></div>
+    </section>
+
+    <!-- Parcela con sistemas -->
+    <section class="parcela con-sistemas">
+      <div class="cab-parcela"><h2>Con sistemas</h2><span class="sub" id="subSistemas">activa uno o varios (teclas 1–4)</span></div>
+      <div class="fila-sistemas" id="interruptores"><!-- se rellena con JavaScript --></div>
+      <div class="lienzo-wrap">
+        <canvas id="cvSistemas"></canvas>
+        <div class="aviso-combinado oculto" id="avisoCombinado"></div>
+      </div>
+      <div class="resultados" id="resSistemas"></div>
+    </section>
+
+    <!-- Panel de mandos -->
+    <aside class="mandos">
+      <h3>⚙️ Condiciones de la tormenta</h3>
+
+      <div class="control">
+        <div class="cab-control"><label for="rIntensidad">🌧️ Intensidad</label><output id="oIntensidad"></output></div>
+        <input type="range" id="rIntensidad" min="5" max="120" step="5" value="40">
+      </div>
+
+      <div class="control">
+        <div class="cab-control"><label for="rDuracion">⏱️ Duración</label><output id="oDuracion"></output></div>
+        <input type="range" id="rDuracion" min="0.25" max="3" step="0.25" value="1">
+      </div>
+
+      <div class="control">
+        <div class="cab-control"><label for="rPendiente">⛰️ Pendiente</label><output id="oPendiente"></output></div>
+        <input type="range" id="rPendiente" min="2" max="35" step="1" value="15">
+      </div>
+
+      <div class="control">
+        <div class="cab-control"><label>🟫 Tipo de suelo</label></div>
+        <div class="segmentado" id="selSuelo">
+          <button data-suelo="arenoso" aria-pressed="false">Arenoso</button>
+          <button data-suelo="franco" aria-pressed="true">Franco</button>
+          <button data-suelo="arcilloso" aria-pressed="false">Arcilloso</button>
+        </div>
+      </div>
+
+      <div class="control">
+        <div class="cab-control"><label for="rAnos">📅 Años simulados</label><output id="oAnos"></output></div>
+        <input type="range" id="rAnos" min="1" max="50" step="1" value="1">
+      </div>
+
+      <div class="botonera">
+        <button class="btn-principal" id="btnTormenta">⛈️ Lanzar tormenta <kbd>Espacio</kbd></button>
+        <button class="btn-claro" id="btnReiniciar">↺ Reiniciar <kbd>R</kbd></button>
+        <button class="btn-claro" id="btnAnos">⏩ Pasar los años</button>
+      </div>
+
+      <div class="grafico"><canvas id="cvGrafico"></canvas></div>
+
+      <p class="nota">⚠️ Valores orientativos con fines didácticos: RUSLE simplificada e
+        infiltración tipo Horton. La pérdida anual supone que cada año se produce un
+        episodio como el simulado. Formación de suelo ≈ 1 t/ha/año.</p>
+    </aside>
+  </main>
+
+  <!-- ============ FICHA DE SISTEMA ============ -->
+  <div class="modal oculto" id="modalFicha" role="dialog" aria-modal="true">
+    <div class="caja">
+      <button class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      <h2 id="fichaTitulo"></h2>
+      <div class="ficha-secciones" id="fichaCuerpo"></div>
+    </div>
+  </div>
+
+  <!-- ============ QUIZ ============ -->
+  <div class="modal oculto" id="modalQuiz" role="dialog" aria-modal="true">
+    <div class="caja" id="quizCaja">
+      <button class="cerrar" data-cerrar aria-label="Cerrar">✕</button>
+      <div id="quizContenido"></div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+
+/* ============================================================
+   1. CONFIGURACIÓN DEL MODELO
+   Valores ORIENTATIVOS para olivar mediterráneo. El docente
+   puede ajustarlos aquí. Unidades del SI de la RUSLE:
+   R en MJ·mm/(ha·h), K en t·ha·h/(ha·MJ·mm), A en t/ha.
+   ============================================================ */
+const MODELO = {
+  LONGITUD_LADERA: 60,        // m de longitud de la ladera (para el factor L)
+  EPISODIOS_POR_ANO: 1,       // episodios como el simulado que se suponen cada año
+  DENSIDAD_APARENTE: 1.35,    // t/m³ → 1 mm de suelo en 1 ha ≈ 13,5 t
+  ESPESOR_HORIZONTE_A: 250,   // mm de horizonte A (fértil)
+  TASA_FORMACION: 1,          // t/ha/año de formación de suelo (referencia)
+
+  // Factor C (cobertura). Referencia: olivar labrado con suelo desnudo.
+  C_LABRADO: 0.40,
+  C_CUBIERTA: 0.07,           // cubierta vegetal en calles (≈ −80 % de erosión)
+
+  // Factor P (prácticas de conservación). Si se combinan, se multiplican.
+  P: { terrazas: 0.15, zanjas: 0.40, keyline: 0.65 },
+
+  // Fracción de la escorrentía que SIGUE bajando con cada estructura
+  RETENCION: { terrazas: 0.45, zanjas: 0.40, keyline: 0.75 },
+
+  // Multiplicadores de la capacidad de infiltración del suelo
+  INFILTRACION: { cubierta: 1.5, keyline: 1.3 },
+
+  // Modelo de Horton: f(t) = fc + (f0 − fc)·e^(−k·t)
+  HORTON_F0: 3,               // f0 = 3 · fc (suelo seco al empezar)
+  HORTON_K: 2,                // h⁻¹, rapidez con la que baja la infiltración
+
+  // Semáforo de la pérdida anual (t/ha/año)
+  SEMAFORO_VERDE: 1,          // ≤ formación de suelo → sostenible
+  SEMAFORO_AMARILLO: 5,       // hasta aquí, pérdida moderada; más → degradación
+
+  // Umbrales visuales (mm de suelo perdidos acumulados)
+  UMBRAL_REGUEROS: 15,
+  UMBRAL_CARCAVAS: 60
+};
+
+// Tipos de suelo: K = erosionabilidad; fc = infiltración final (mm/h) con laboreo
+const SUELOS = {
+  arenoso:   { nombre: 'Arenoso',   K: 0.018, fc: 30 },
+  franco:    { nombre: 'Franco',    K: 0.040, fc: 10 },
+  arcilloso: { nombre: 'Arcilloso', K: 0.025, fc: 4 }
+};
+
+// Sistemas de conservación que se pueden activar
+const SISTEMAS = [
+  { id: 'terrazas', nombre: 'Terrazas', icono: '🪜', tecla: '1' },
+  { id: 'keyline',  nombre: 'Keyline',  icono: '〰️', tecla: '2' },
+  { id: 'zanjas',   nombre: 'Zanjas',   icono: '💧', tecla: '3' },
+  { id: 'cubierta', nombre: 'Cubierta', icono: '🌱', tecla: '4' }
+];
+const SIN_SISTEMAS = { terrazas: false, keyline: false, zanjas: false, cubierta: false };
+
+// Posiciones (fracción de la ladera) de olivos, zanjas, cárcavas y regueros en el perfil
+const OLIVOS_POS   = [0.08, 0.33, 0.58, 0.83];
+const ZANJAS_POS   = [0.18, 0.43, 0.68];
+const CARCAVAS_POS = [0.25, 0.51, 0.75];
+const REGUEROS_POS = [0.14, 0.22, 0.29, 0.39, 0.47, 0.55, 0.64, 0.71, 0.79, 0.9];
+
+/* ============================================================
+   2. ESTADO DE LA SIMULACIÓN
+   ============================================================ */
+const param = { intensidad: 40, duracion: 1, pendiente: 15, suelo: 'franco', anos: 1 };
+const activos = { terrazas: false, keyline: false, zanjas: false, cubierta: false };
+let vista = 'perfil';   // 'perfil' | 'plano'
+
+const tormenta = {
+  activa: false,
+  progreso: 0,          // 0 → 1 durante el episodio (los depósitos se van llenando)
+  duracionAnim: 6,      // segundos reales que dura la animación
+  nivel: 0,             // oscuridad del cielo (0 → 1)
+  relampago: 0,
+  proxTrueno: 2
+};
+
+let resTestigo = null, resSistemas = null;
+
+/* ============================================================
+   3. UTILIDADES
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
+const suave = (a, b, x) => { const t = limitar((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const mezclar = (c1, c2, t) => c1.map((v, i) => Math.round(v + (c2[i] - v) * t));
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+// Números en formato español con decimales según su tamaño
+function fmt(v) {
+  if (!isFinite(v)) return '∞';
+  const d = v < 1 ? 2 : v < 10 ? 1 : 0;
+  return v.toLocaleString('es-ES', { maximumFractionDigits: d });
+}
+function fmtDuracion(h) {
+  const m = Math.round(h * 60), hh = Math.floor(m / 60), mm = m % 60;
+  return hh ? `${hh} h${mm ? ' ' + mm + ' min' : ''}` : `${mm} min`;
+}
+function etiquetaLluvia(I) {
+  return I < 15 ? 'llovizna' : I < 35 ? 'chubasco' : I < 70 ? 'tormenta' : 'gota fría / DANA';
+}
+// Pseudoaleatorio repetible (para piedras, hierbas… que no "bailen" entre fotogramas)
+function azar(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+/* ============================================================
+   4. MODELO DE CÁLCULO
+   ============================================================ */
+// Factor topográfico LS de la RUSLE
+function factorLS(pendiente) {
+  const tan = pendiente / 100, sen = Math.sin(Math.atan(tan));
+  const S = tan < 0.09 ? 10.8 * sen + 0.03 : 16.8 * sen - 0.5;
+  const beta = (sen / 0.0896) / (3 * Math.pow(sen, 0.8) + 0.56);
+  const m = beta / (1 + beta);
+  const L = Math.pow(MODELO.LONGITUD_LADERA / 22.13, m);
+  return L * S;
+}
+
+// Calcula todos los resultados para un conjunto de sistemas activos
+function calcular(sis) {
+  const I = param.intensidad, D = param.duracion, suelo = SUELOS[param.suelo];
+  const lluvia = I * D;                                      // mm caídos
+
+  // --- R: erosividad del episodio (EI30) ---
+  const energiaUnit = 0.29 * (1 - 0.72 * Math.exp(-0.05 * I)); // MJ/(ha·mm)
+  const I30 = I * Math.min(1, D / 0.5);                          // intensidad máx. en 30 min
+  const EI = energiaUnit * lluvia * I30;
+
+  // --- C y P ---
+  const C = sis.cubierta ? MODELO.C_CUBIERTA : MODELO.C_LABRADO;
+  let P = 1;
+  ['terrazas', 'zanjas', 'keyline'].forEach((k) => { if (sis[k]) P *= MODELO.P[k]; });
+
+  // --- A = R · K · LS · C · P ---
+  const episodio = EI * suelo.K * factorLS(param.pendiente) * C * P;
+
+  // --- Infiltración (Horton simplificado) ---
+  let fc = suelo.fc;
+  if (sis.cubierta) fc *= MODELO.INFILTRACION.cubierta;
+  if (sis.keyline) fc *= MODELO.INFILTRACION.keyline;
+  const f0 = fc * MODELO.HORTON_F0, k = MODELO.HORTON_K;
+  const fMedia = fc + (f0 - fc) * (1 - Math.exp(-k * D)) / (k * D);
+  const escFracBase = Math.max(0, I - fMedia) / I;   // antes de las estructuras
+  let escFrac = escFracBase;
+  ['terrazas', 'zanjas', 'keyline'].forEach((s) => { if (sis[s]) escFrac *= MODELO.RETENCION[s]; });
+
+  const escorrentia = escFrac * lluvia;
+  const infiltracion = lluvia - escorrentia;
+
+  // --- Pérdidas anuales y acumuladas ---
+  const anual = episodio * MODELO.EPISODIOS_POR_ANO;
+  const mmPorTonelada = 1 / (MODELO.DENSIDAD_APARENTE * 10);
+  const acumulada = anual * param.anos;
+  const mmAno = anual * mmPorTonelada;
+  const mmAcum = acumulada * mmPorTonelada;
+  const anosHorizonte = mmAno > 0 ? MODELO.ESPESOR_HORIZONTE_A / mmAno : Infinity;
+
+  // Concentración de sedimento en el agua (g/L): 100 · t/ha ÷ mm
+  const turbidez = escorrentia > 0.05 ? 100 * episodio / escorrentia : 0;
+
+  return { lluvia, EI, episodio, anual, acumulada, mmAno, mmAcum, anosHorizonte,
+           escFrac, escFracBase, escorrentia, infiltracion, turbidez };
+}
+
+// Color del agua: azul si va limpia, marrón si va cargada de suelo
+const AGUA_LIMPIA = [70, 145, 215], AGUA_TURBIA = [128, 82, 38];
+function colorAgua(res) { return mezclar(AGUA_LIMPIA, AGUA_TURBIA, limitar(res.turbidez / 120, 0, 1)); }
+
+/* ============================================================
+   5. SONIDO (Web Audio, todo generado: sin archivos)
+   ============================================================ */
+const Sonido = {
+  ctx: null, activo: true, maestro: null, gLluvia: null, gAgua: null, buffer: null,
+
+  iniciar() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // Ruido blanco de 2 s que se repite
+      const buf = this.buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+      this.maestro = ctx.createGain();
+      this.maestro.gain.value = this.activo ? 1 : 0;
+      this.maestro.connect(ctx.destination);
+
+      // Lluvia: ruido filtrado en agudos
+      const sL = ctx.createBufferSource(); sL.buffer = buf; sL.loop = true;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000;
+      this.gLluvia = ctx.createGain(); this.gLluvia.gain.value = 0;
+      sL.connect(hp).connect(lp).connect(this.gLluvia).connect(this.maestro);
+      sL.start();
+
+      // Agua corriendo: ruido grave que "borbotea"
+      const sA = ctx.createBufferSource(); sA.buffer = buf; sA.loop = true; sA.playbackRate.value = 0.7;
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 450; bp.Q.value = 0.8;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 3.5;
+      const lfoG = ctx.createGain(); lfoG.gain.value = 180;
+      lfo.connect(lfoG).connect(bp.frequency); lfo.start();
+      this.gAgua = ctx.createGain(); this.gAgua.gain.value = 0;
+      sA.connect(bp).connect(this.gAgua).connect(this.maestro);
+      sA.start(0, 1);
+    } catch (e) { this.ctx = null; }
+  },
+
+  // Ajuste suave de volúmenes en cada fotograma
+  actualizar(nivelLluvia, nivelAgua) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.gLluvia.gain.setTargetAtTime(nivelLluvia, t, 0.3);
+    this.gAgua.gain.setTargetAtTime(nivelAgua, t, 0.4);
+  },
+
+  trueno() {
+    if (!this.ctx || !this.activo) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const s = ctx.createBufferSource(); s.buffer = this.buffer; s.playbackRate.value = 0.5;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(1.6, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.4, t + 0.6);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 2.8);
+    s.connect(lp).connect(g).connect(this.maestro);
+    s.start(t, Math.random()); s.stop(t + 3);
+  },
+
+  clic(frec = 660) {
+    if (!this.ctx || !this.activo) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = frec;
+    g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(g).connect(this.maestro); o.start(t); o.stop(t + 0.13);
+  },
+
+  alternar() {
+    this.activo = !this.activo;
+    if (this.maestro) this.maestro.gain.setTargetAtTime(this.activo ? 1 : 0, this.ctx.currentTime, 0.05);
+    $('btnSonido').textContent = this.activo ? '🔊' : '🔇';
+  }
+};
+
+/* ============================================================
+   6. PARCELA: dibujo y animación de cada ladera
+   ============================================================ */
+class Parcela {
+  constructor(idCanvas, esTestigo) {
+    this.cv = $(idCanvas);
+    this.ctx = this.cv.getContext('2d');
+    this.esTestigo = esTestigo;
+    this.W = 0; this.H = 0;
+    this.res = null;
+    // Partículas
+    this.gotas = []; this.salpicaduras = []; this.agua = []; this.aguaPlano = []; this.ondas = [];
+    this.acumGotas = 0; this.acumAgua = 0;
+    // Estado visual que se acerca suavemente al calculado
+    this.vis = { mm: 0, regueros: 0, carcavas: 0 };
+    this.flujo = 0;      // cuánta agua corre ahora mismo (0–1)
+    this.charco = 0;     // agua retenida en las zanjas (0–1)
+    this.sup = null; this.base = null;
+    // Regueros precalculados para la vista cenital
+    this.regPlano = trazarReguerosPlano();
+  }
+
+  get sis() { return this.esTestigo ? SIN_SISTEMAS : activos; }
+
+  redimensionar() {
+    const r = this.cv.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.W = Math.max(50, r.width); this.H = Math.max(50, r.height);
+    this.cv.width = Math.round(this.W * dpr);
+    this.cv.height = Math.round(this.H * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.gotas = []; this.agua = [];
+  }
+
+  limpiarParticulas() {
+    this.gotas = []; this.salpicaduras = []; this.agua = []; this.aguaPlano = []; this.ondas = [];
+  }
+
+  /* ---------------- 6.1 Geometría del perfil ---------------- */
+  geo() {
+    const W = this.W, H = this.H;
+    const x0 = W * 0.04;
+    const anchoTanque = Math.max(55, W * 0.13);
+    const x1 = W - anchoTanque - W * 0.07;
+    const yTop = H * 0.30;
+    const caida = H * (0.05 + 0.33 * (param.pendiente - 2) / 33);
+    const hA = H * 0.075;                                   // grosor visual del horizonte A
+    const pie = yTop + caida;
+    const tanque = { x: x1 + W * 0.035, y: pie + H * 0.02, w: anchoTanque };
+    tanque.h = Math.min(H * 0.97, tanque.y + H * 0.25) - tanque.y;
+    return { W, H, x0, x1, ancho: x1 - x0, yTop, caida, hA, pxMm: hA / MODELO.ESPESOR_HORIZONTE_A, pie, tanque };
+  }
+
+  // Altura de la superficie SIN erosión (incluye terrazas, zanjas y surcos keyline)
+  superficieBase(g, x) {
+    const s = this.sis;
+    const fr = limitar((x - g.x0) / g.ancho, 0, 1);
+    let y;
+    if (s.terrazas) {
+      // 4 bancales casi llanos separados por taludes
+      const n = 4, tramo = fr * n, i = Math.min(n - 1, Math.floor(tramo)), t = tramo - i;
+      const esc = g.caida / n, ini = g.yTop + i * esc;
+      if (t < 0.84) y = ini + t * esc * 0.08;
+      else { const r = (t - 0.84) / 0.16; y = ini + esc * 0.067 + r * esc * 0.933; }
+    } else {
+      y = g.yTop + fr * g.caida;
+    }
+    if (x > g.x0 && x < g.x1) {
+      if (s.zanjas) {
+        for (const z of ZANJAS_POS) {
+          const d = (fr - z) / 0.032;                 // hueco de la zanja
+          if (Math.abs(d) < 1) y += g.hA * 0.75 * Math.cos(d * Math.PI / 2) ** 2;
+          const b = (fr - z - 0.045) / 0.018;         // caballón aguas abajo
+          if (Math.abs(b) < 1) y -= g.hA * 0.3 * Math.cos(b * Math.PI / 2) ** 2;
+        }
+      }
+      if (s.keyline) y += g.hA * 0.07 * Math.max(0, Math.sin(fr * Math.PI * 2 * 26));
+    }
+    return y;
+  }
+
+  // Cuánto ha bajado la superficie por la erosión (px)
+  erosion(g, x) {
+    let fr = (x - g.x0) / g.ancho;
+    const rampa = x < g.x0 ? Math.max(0, x / g.x0) : 1;
+    fr = limitar(fr, 0, 1);
+    const base = Math.min(this.vis.mm * g.pxMm, g.hA * 1.7);
+    let e = base * (0.45 + 0.9 * fr) * rampa;
+    // Bajo la copa del olivo el suelo está más protegido → "pedestal"
+    for (const t of OLIVOS_POS) {
+      const d = Math.abs(fr - t) / 0.03;
+      if (d < 1) e *= 0.3 + 0.7 * d;
+    }
+    if (x > g.x0 && x < g.x1) {
+      // Cárcavas (cortes en V que se ahondan) y regueros (cortes pequeños)
+      const vc = this.vis.carcavas, vr = this.vis.regueros;
+      if (vc > 0.01) for (const c of CARCAVAS_POS) {
+        const d = Math.abs(fr - c) / (0.012 + 0.03 * vc);
+        if (d < 1) e += (1 - d) * g.hA * (1.7 * vc + 0.2 * vr);
+      }
+      if (vr > 0.01) for (const r of REGUEROS_POS) {
+        const d = Math.abs(fr - r) / 0.008;
+        if (d < 1) e += (1 - d) * g.hA * 0.32 * vr;
+      }
+    }
+    return e;
+  }
+
+  // Precalcula la superficie en cada columna de píxeles
+  calcularSuperficie(g) {
+    const n = Math.ceil(this.W) + 2;
+    if (!this.sup || this.sup.length !== n) { this.sup = new Float32Array(n); this.base = new Float32Array(n); }
+    for (let x = 0; x < n; x++) {
+      const b = this.superficieBase(g, x);
+      this.base[x] = b;
+      this.sup[x] = b + this.erosion(g, x);
+    }
+  }
+  supEn(x) { return this.sup[limitar(Math.round(x), 0, this.sup.length - 1)]; }
+  baseEn(x) { return this.base[limitar(Math.round(x), 0, this.base.length - 1)]; }
+
+  /* ---------------- 6.2 Actualización por fotograma ---------------- */
+  actualizar(dt) {
+    const res = this.res;
+    if (!res) return;
+
+    // El suelo visible se acerca poco a poco a lo calculado
+    const v = this.vis, k = Math.min(1, dt * 3);
+    v.mm += (res.mmAcum - v.mm) * k;
+    v.regueros += (limitar((res.mmAcum - MODELO.UMBRAL_REGUEROS) / 45, 0, 1) - v.regueros) * k;
+    v.carcavas += (limitar((res.mmAcum - MODELO.UMBRAL_CARCAVAS) / 140, 0, 1) - v.carcavas) * k;
+
+    // Flujo de escorrentía: tarda un poco en empezar (encharcamiento) y se apaga al acabar
+    const objetivo = tormenta.activa ? suave(0.06, 0.3, tormenta.progreso) : 0;
+    this.flujo += (objetivo - this.flujo) * Math.min(1, dt * (tormenta.activa ? 2 : 0.8));
+
+    // Agua retenida en las zanjas
+    const objCharco = this.sis.zanjas ? Math.max(this.flujo, tormenta.progreso * 0.6) * Math.min(1, res.escFracBase * 2.5) : 0;
+    this.charco += (objCharco - this.charco) * Math.min(1, dt * 1.5);
+
+    if (vista === 'perfil') this.actualizarPerfil(dt);
+    else this.actualizarPlano(dt);
+  }
+
+  actualizarPerfil(dt) {
+    const g = this.geo(), res = this.res, s = this.sis;
+    this.calcularSuperficie(g);
+
+    // --- Lluvia ---
+    if (tormenta.activa) {
+      this.acumGotas += dt * (param.intensidad / 120) * 320 * (this.W / 700);
+      while (this.acumGotas >= 1) {
+        this.acumGotas--;
+        this.gotas.push({ x: Math.random() * this.W * 1.05, y: -10 - Math.random() * 40, v: this.H * (1.2 + Math.random() * 0.4) });
+      }
+    }
+    const copas = OLIVOS_POS.map((t) => this.copa(g, t));
+    for (let i = this.gotas.length - 1; i >= 0; i--) {
+      const d = this.gotas[i];
+      d.y += d.v * dt; d.x -= d.v * dt * 0.08;
+      // Interceptación por la copa del olivo
+      let fuera = false;
+      for (const c of copas) {
+        const dx = (d.x - c.x) / c.r, dy = (d.y - c.y) / (c.r * 0.8);
+        if (dx * dx + dy * dy < 1 && Math.random() < 0.06) { fuera = true; break; }
+      }
+      if (fuera) { this.gotas.splice(i, 1); continue; }
+
+      // En el depósito: ondas en el agua
+      const T = g.tanque;
+      if (d.x > T.x && d.x < T.x + T.w) {
+        if (d.y > T.y) this.gotas.splice(i, 1);
+        continue;
+      }
+      // Impacto contra el suelo
+      const ys = this.supEn(d.x);
+      if (d.y >= ys) {
+        this.gotas.splice(i, 1);
+        const conCubierta = s.cubierta && d.x > g.x0 && d.x < g.x1;
+        if (conCubierta) {
+          // La hoja frena la gota: salpicadura pequeña y limpia
+          if (Math.random() < 0.3) this.salpicaduras.push({ x: d.x, y: ys - 6, vx: (Math.random() - 0.5) * 30, vy: -30, vida: 0.35, color: '#d8ecff', r: 1.4 });
+        } else {
+          // Suelo desnudo: la gota arranca partículas (salpicadura / splash)
+          const n = 2 + Math.floor(Math.random() * 2);
+          for (let j = 0; j < n; j++) {
+            this.salpicaduras.push({
+              x: d.x, y: ys - 1,
+              vx: (Math.random() - 0.5) * 90 + 25, vy: -60 - Math.random() * 70,
+              vida: 0.5, color: j === 0 ? '#cfe3f5' : '#7a4a22', r: 1.6 + Math.random()
+            });
+          }
+        }
+      }
+    }
+    for (let i = this.salpicaduras.length - 1; i >= 0; i--) {
+      const p = this.salpicaduras[i];
+      p.vy += 400 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vida -= dt;
+      if (p.vida <= 0) this.salpicaduras.splice(i, 1);
+    }
+
+    // --- Escorrentía (gotitas de agua que bajan por la ladera) ---
+    const tasaAgua = this.flujo * res.escFracBase * 70 * (s.keyline ? 0.75 : 1);
+    this.acumAgua += dt * tasaAgua;
+    while (this.acumAgua >= 1) {
+      this.acumAgua--;
+      this.agua.push({ x: g.x0 + Math.random() * g.ancho * 0.7, prev: 0 });
+    }
+    const vel = g.ancho * (0.06 + 0.16 * param.pendiente / 35) * (s.cubierta ? 0.55 : 1) * (s.terrazas ? 0.6 : 1);
+    for (let i = this.agua.length - 1; i >= 0; i--) {
+      const a = this.agua[i];
+      const xAnt = a.x;
+      a.x += vel * dt * (0.8 + Math.random() * 0.4);
+      const frA = (xAnt - g.x0) / g.ancho, fr = (a.x - g.x0) / g.ancho;
+      let capturada = false;
+      if (s.zanjas) for (const z of ZANJAS_POS) if (frA < z && fr >= z && Math.random() < 0.6) capturada = true;
+      if (s.terrazas) for (let t = 1; t <= 3; t++) {
+        const borde = t * 0.25 - 0.04;
+        if (frA < borde && fr >= borde && Math.random() < 0.45) capturada = true;
+      }
+      if (capturada || a.x > g.tanque.x + g.tanque.w * 0.5) this.agua.splice(i, 1);
+    }
+  }
+
+  // Posición y tamaño de la copa de un olivo
+  copa(g, t) {
+    const x = g.x0 + t * g.ancho;
+    const r = Math.max(14, this.W * 0.04);
+    const y = (this.base ? this.baseEn(x) : g.yTop) - this.H * 0.09 - r * 0.5;
+    return { x, y, r };
+  }
+
+  /* ---------------- 6.3 Dibujo del perfil ---------------- */
+  dibujarPerfil() {
+    const ctx = this.ctx, g = this.geo(), res = this.res, s = this.sis, W = this.W, H = this.H;
+    if (!this.sup) this.calcularSuperficie(g);
+    const fuente = limitar(W * 0.024, 11, 22);
+    const colAgua = colorAgua(res);
+
+    // --- Cielo (se oscurece con la tormenta) ---
+    const n = tormenta.nivel;
+    const cielo = ctx.createLinearGradient(0, 0, 0, H);
+    cielo.addColorStop(0, rgba(mezclar([140, 205, 245], [86, 98, 112], n), 1));
+    cielo.addColorStop(0.6, rgba(mezclar([225, 242, 252], [150, 160, 170], n), 1));
+    ctx.fillStyle = cielo;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sol o nubes de tormenta
+    if (n < 0.95) {
+      ctx.globalAlpha = 1 - n;
+      ctx.fillStyle = '#ffd23f';
+      ctx.beginPath(); ctx.arc(W * 0.86, H * 0.1, H * 0.05, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    if (n > 0.02) {
+      ctx.fillStyle = rgba([70, 78, 90], 0.85 * n);
+      for (let i = 0; i < 7; i++) {
+        const cx = (i / 6) * W * 1.1 - W * 0.05, cy = H * (0.03 + 0.03 * Math.sin(i * 2.1));
+        ctx.beginPath(); ctx.ellipse(cx, cy, W * 0.12, H * 0.07, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // --- Subsuelo (horizonte B/C) ---
+    ctx.fillStyle = '#b8895a';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 1; x += 2) ctx.lineTo(x, this.supEn(x));
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Piedras del subsuelo
+    ctx.fillStyle = '#9a7048';
+    for (let i = 0; i < 70; i++) {
+      const x = azar(i) * W, prof = 0.35 + azar(i + 99) * 0.6;
+      const y = this.baseEn(x) + g.hA * 1.2 + prof * (H - this.baseEn(x) - g.hA);
+      if (y > this.supEn(x) + 3 && y < H) {
+        ctx.beginPath(); ctx.ellipse(x, y, 2 + azar(i + 7) * 4, 1.5 + azar(i + 3) * 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // --- Horizonte A (oscuro y fértil): se va adelgazando con la erosión ---
+    ctx.fillStyle = '#4e301a';
+    for (let x = 0; x <= W; x += 2) {
+      const top = this.supEn(x), bot = this.baseEn(x) + g.hA;
+      if (bot > top) ctx.fillRect(x, top, 2.5, bot - top);
+    }
+
+    // --- Frente húmedo (infiltración) ---
+    const prof = H * 0.28 * Math.min(1, res.infiltracion / 120) * tormenta.progreso;
+    if (prof > 0.5) {
+      for (let x = 0; x <= g.tanque.x - 4; x += 2) {
+        const fr = (x - g.x0) / g.ancho;
+        let p = prof;
+        if (s.zanjas) for (const z of ZANJAS_POS) {
+          const d = (fr - z) / 0.06;
+          p += g.hA * 1.6 * tormenta.progreso * Math.min(1, res.escFracBase * 2.5) * Math.exp(-d * d);
+        }
+        const top = this.supEn(x);
+        const grad = ctx.createLinearGradient(0, top, 0, top + p);
+        grad.addColorStop(0, 'rgba(70,140,220,.45)');
+        grad.addColorStop(1, 'rgba(70,140,220,.12)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, top, 2.5, p);
+      }
+    }
+
+    // --- Raíces fasciculadas de la cubierta (sujetan la capa superficial) ---
+    if (s.cubierta) {
+      ctx.strokeStyle = 'rgba(232,205,150,.75)';
+      ctx.lineWidth = 1;
+      for (let x = g.x0 + 3; x < g.x1; x += 6) {
+        if (this.cercaDeTronco(g, x)) continue;
+        const y = this.supEn(x);
+        for (let j = 0; j < 3; j++) {
+          const l = g.hA * (0.35 + azar(x + j) * 0.35);
+          ctx.beginPath(); ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + (azar(x * 3 + j) - 0.5) * 8, y + l * 0.5, x + (azar(x + j * 5) - 0.5) * 10, y + l);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // --- Agua retenida en las zanjas ---
+    if (s.zanjas && this.charco > 0.02) {
+      ctx.fillStyle = rgba(colAgua, 0.8);
+      for (const z of ZANJAS_POS) {
+        const xc = g.x0 + z * g.ancho;
+        const fondo = this.supEn(xc);
+        const nivel = fondo - g.hA * 0.6 * this.charco;
+        for (let x = xc - g.ancho * 0.04; x <= xc + g.ancho * 0.04; x += 1) {
+          const y = this.supEn(x);
+          if (y > nivel) ctx.fillRect(x, nivel, 1.2, y - nivel);
+        }
+      }
+    }
+
+    // --- Raíces del olivo (si el suelo se pierde, quedan al aire) ---
+    OLIVOS_POS.forEach((t) => this.dibujarRaices(g, t));
+
+    // Línea de la superficie
+    ctx.strokeStyle = '#3a2210';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let x = 0; x <= g.tanque.x - 4; x += 2) x === 0 ? ctx.moveTo(x, this.supEn(x)) : ctx.lineTo(x, this.supEn(x));
+    ctx.stroke();
+
+    // --- Lámina de escorrentía sobre la superficie ---
+    if (this.flujo > 0.02 && res.escFrac > 0.005) {
+      ctx.strokeStyle = rgba(colAgua, 0.85 * this.flujo);
+      ctx.lineWidth = 1.5 + 6 * Math.min(1, res.escFrac * 1.5);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let x = g.x0 + g.ancho * 0.1; x <= g.tanque.x; x += 3) {
+        const y = this.supEn(x) - ctx.lineWidth / 2;
+        x === g.x0 + g.ancho * 0.1 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+
+    // --- Hierba de la cubierta vegetal ---
+    if (s.cubierta) {
+      for (let x = g.x0 + 2; x < g.x1; x += 5) {
+        if (this.cercaDeTronco(g, x)) continue;
+        const y = this.supEn(x), alto = H * (0.018 + azar(x) * 0.016);
+        ctx.strokeStyle = azar(x + 1) > 0.5 ? '#5aa33a' : '#78bb4a';
+        ctx.lineWidth = 1.6;
+        for (let j = -1; j <= 1; j++) {
+          ctx.beginPath(); ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + j * 2, y - alto * 0.6, x + j * 4 + (azar(x + j) - 0.5) * 3, y - alto);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // --- Olivos ---
+    OLIVOS_POS.forEach((t) => this.dibujarOlivo(g, t));
+
+    // --- Gotitas de escorrentía ---
+    ctx.fillStyle = rgba(colAgua, 0.95);
+    for (const a of this.agua) {
+      const y = this.supEn(a.x) - 3;
+      ctx.beginPath(); ctx.ellipse(a.x, y, 4, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // --- Salpicaduras ---
+    for (const p of this.salpicaduras) {
+      ctx.globalAlpha = limitar(p.vida * 2.5, 0, 1);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // --- Gotas de lluvia ---
+    ctx.strokeStyle = 'rgba(200,225,255,.85)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    for (const d of this.gotas) { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 1.2, d.y - 11); }
+    ctx.stroke();
+
+    // --- Depósito colector ---
+    this.dibujarTanque(g, fuente, colAgua);
+
+    // --- Etiquetas ---
+    this.etiquetasPerfil(g, fuente);
+
+    // Relámpago
+    if (tormenta.relampago > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${tormenta.relampago * 0.45})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  cercaDeTronco(g, x) {
+    const fr = (x - g.x0) / g.ancho;
+    if (OLIVOS_POS.some((t) => Math.abs(fr - t) < 0.018)) return true;
+    if (this.sis.zanjas && ZANJAS_POS.some((z) => Math.abs(fr - z) < 0.03)) return true;
+    return false;
+  }
+
+  dibujarRaices(g, t) {
+    const ctx = this.ctx;
+    const x = g.x0 + t * g.ancho, y = this.baseEn(x);
+    const a = this.W * 0.06;
+    ctx.strokeStyle = '#3b2412';
+    ctx.lineCap = 'round';
+    const raiz = (dx, dy, cx, cy, grosor) => {
+      ctx.lineWidth = grosor;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + cx, y + cy, x + dx, y + dy);
+      ctx.stroke();
+    };
+    raiz(0, g.hA * 2.4, 4, g.hA * 1.2, 4.5);
+    raiz(-a, g.hA * 0.6, -a * 0.4, g.hA * 0.05, 3.5);
+    raiz(a, g.hA * 0.7, a * 0.4, g.hA * 0.1, 3.5);
+    raiz(-a * 0.6, g.hA * 1.6, -a * 0.2, g.hA * 0.6, 2.5);
+    raiz(a * 0.6, g.hA * 1.5, a * 0.3, g.hA * 0.5, 2.5);
+    raiz(-a * 1.2, g.hA * 1.1, -a * 0.9, g.hA * 0.3, 1.5);
+    raiz(a * 1.2, g.hA * 1.2, a * 0.9, g.hA * 0.35, 1.5);
+    ctx.lineCap = 'butt';
+  }
+
+  dibujarOlivo(g, t) {
+    const ctx = this.ctx;
+    const x = g.x0 + t * g.ancho, y = this.baseEn(x);
+    const c = this.copa(g, t);
+    // Tronco retorcido
+    ctx.fillStyle = '#6e5a46';
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y);
+    ctx.quadraticCurveTo(x - 9, y - this.H * 0.05, x - 3, c.y + c.r * 0.3);
+    ctx.lineTo(x + 4, c.y + c.r * 0.3);
+    ctx.quadraticCurveTo(x + 9, y - this.H * 0.04, x + 6, y);
+    ctx.closePath();
+    ctx.fill();
+    // Copa: grupo de círculos verde grisáceo con brillos plateados
+    const bolas = [[0, 0, 1], [-0.6, 0.15, 0.7], [0.6, 0.12, 0.72], [-0.3, -0.35, 0.65], [0.35, -0.3, 0.6]];
+    ctx.fillStyle = '#6f8a4c';
+    for (const [bx, by, br] of bolas) { ctx.beginPath(); ctx.arc(c.x + bx * c.r, c.y + by * c.r, br * c.r * 0.75, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = 'rgba(200,215,170,.55)';
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath();
+      ctx.ellipse(c.x + (azar(t * 50 + i) - 0.5) * c.r * 1.6, c.y + (azar(t * 70 + i) - 0.55) * c.r, 3, 1.5, azar(i) * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  dibujarTanque(g, fuente, colAgua) {
+    const ctx = this.ctx, T = g.tanque, res = this.res;
+    // Canal que lleva el agua al depósito
+    ctx.fillStyle = '#5f4630';
+    ctx.fillRect(g.x1, this.supEn(g.x1) - 2, T.x - g.x1, 5);
+    // Hueco y paredes
+    ctx.fillStyle = '#3b2412';
+    ctx.fillRect(T.x - 5, T.y - 3, T.w + 10, T.h + 8);
+    ctx.fillStyle = 'rgba(230,242,252,.95)';
+    ctx.fillRect(T.x, T.y, T.w, T.h);
+
+    // Llenado: escala de 0 a 120 mm de escorrentía y de 0 a 100 t/ha de sedimento
+    const p = tormenta.progreso;
+    const mmEsc = res.escorrentia * p, tSed = res.episodio * p;
+    const nivelAgua = Math.min(1, mmEsc / 120);
+    const nivelSed = Math.min(0.4, tSed / 100 * 0.4);
+    const hAgua = nivelAgua * T.h, hSed = nivelSed * T.h;
+    if (hAgua > 0.5) {
+      ctx.fillStyle = rgba(colAgua, 0.82);
+      ctx.fillRect(T.x, T.y + T.h - hAgua, T.w, hAgua);
+    }
+    if (hSed > 0.5) {
+      ctx.fillStyle = '#6b4321';
+      ctx.beginPath();
+      ctx.moveTo(T.x, T.y + T.h);
+      for (let x = 0; x <= T.w; x += 4) ctx.lineTo(T.x + x, T.y + T.h - hSed - Math.sin(x * 0.3) * 1.5);
+      ctx.lineTo(T.x + T.w, T.y + T.h);
+      ctx.fill();
+    }
+    // Escala graduada (mm de escorrentía)
+    ctx.strokeStyle = '#33475b';
+    ctx.fillStyle = '#33475b';
+    ctx.lineWidth = 1;
+    ctx.font = `${fuente * 0.6}px sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let m = 0; m <= 120; m += 30) {
+      const y = T.y + T.h - (m / 120) * T.h;
+      ctx.beginPath(); ctx.moveTo(T.x + T.w, y); ctx.lineTo(T.x + T.w - 7, y); ctx.stroke();
+      if (m > 0 && m < 120) ctx.fillText(m, T.x + T.w - 9, y);
+    }
+    ctx.strokeStyle = 'rgba(40,60,80,.6)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(T.x, T.y, T.w, T.h);
+
+    // Rótulo del depósito
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = '#1e2a36';
+    const lh = fuente * 0.9, xm = T.x + T.w / 2;
+    ctx.font = `bold ${fuente * 0.72}px sans-serif`;
+    ctx.fillText('Depósito', xm, T.y - 14 - lh * 2);
+    ctx.font = `${fuente * 0.7}px sans-serif`;
+    ctx.fillText(`💧 ${fmt(mmEsc)} mm agua`, xm, T.y - 14 - lh);
+    ctx.fillText(`🟫 ${fmt(tSed)} t/ha suelo`, xm, T.y - 14);
+    if (res.escorrentia * p > 120) {
+      ctx.fillStyle = '#c62828';
+      ctx.font = `bold ${fuente * 0.7}px sans-serif`;
+      ctx.fillText('¡desborda!', T.x + T.w / 2, T.y + T.h * 0.4);
+    }
+  }
+
+  etiquetasPerfil(g, fuente) {
+    const ctx = this.ctx, W = this.W, H = this.H;
+    const pastilla = (texto, x, y, fondo, color = '#fff', alinear = 'left') => {
+      ctx.font = `bold ${fuente * 0.72}px sans-serif`;
+      const w = ctx.measureText(texto).width + 14, h = fuente * 1.05;
+      const xi = alinear === 'center' ? x - w / 2 : x;
+      ctx.fillStyle = fondo;
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(xi, y - h / 2, w, h, h / 2) : ctx.rect(xi, y - h / 2, w, h); ctx.fill();
+      ctx.fillStyle = color;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(texto, xi + 7, y + 1);
+    };
+
+    // Pendiente
+    pastilla(`Perfil · pendiente ${param.pendiente} %`, 8, fuente * 0.9, 'rgba(30,40,50,.6)');
+
+    // Horizonte A
+    const xa = g.x0 + g.ancho * 0.03;
+    const restanteA = this.baseEn(xa) + g.hA - this.supEn(xa);
+    if (this.vis.mm < MODELO.ESPESOR_HORIZONTE_A * 0.95) {
+      if (restanteA > fuente * 0.8) {
+        ctx.fillStyle = 'rgba(255,240,220,.85)';
+        ctx.font = `${fuente * 0.62}px sans-serif`;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('Horizonte A (fértil)', xa + 4, this.supEn(xa) + restanteA / 2);
+      }
+    } else {
+      pastilla('¡Horizonte A perdido!', g.x0 + g.ancho * 0.05, this.supEn(g.x0 + g.ancho * 0.1) + g.hA * 0.9, '#c62828');
+    }
+    ctx.fillStyle = 'rgba(80,50,20,.7)';
+    ctx.font = `${fuente * 0.6}px sans-serif`;
+    ctx.fillText('Subsuelo', g.x0 + 4, H - fuente * 0.8);
+
+    // Raíces al aire
+    const tRaiz = OLIVOS_POS[2];
+    const xr = g.x0 + tRaiz * g.ancho;
+    const expuesto = this.supEn(xr + this.W * 0.03) - this.baseEn(xr + this.W * 0.03);
+    if (expuesto > g.hA * 0.3) pastilla('raíces al aire', xr, this.baseEn(xr) - this.H * 0.035, 'rgba(110,60,20,.9)', '#fff', 'center');
+
+    // Cárcavas y regueros
+    if (this.vis.carcavas > 0.15) {
+      const xc = g.x0 + CARCAVAS_POS[1] * g.ancho;
+      pastilla('cárcava', xc, this.supEn(xc) + g.hA * 2.3 * this.vis.carcavas + fuente, '#c62828', '#fff', 'center');
+    } else if (this.vis.regueros > 0.3) {
+      const xc = g.x0 + REGUEROS_POS[6] * g.ancho;
+      pastilla('regueros', xc, this.supEn(xc) + g.hA * 0.9, 'rgba(198,40,40,.9)', '#fff', 'center');
+    }
+
+    // Etiquetas de los sistemas activos
+    const s = this.sis;
+    if (s.zanjas && this.charco > 0.15) {
+      const xz = g.x0 + ZANJAS_POS[1] * g.ancho;
+      pastilla('zanja: el agua se infiltra', xz, this.supEn(xz) - this.H * 0.16, 'rgba(47,127,193,.9)', '#fff', 'center');
+    }
+    if (s.keyline && vista === 'perfil') {
+      pastilla('keyline: mírala en vista cenital (V)', W - 8 - fuente * 13, H - fuente * 0.9, 'rgba(47,94,26,.85)');
+    }
+    if (s.cubierta && tormenta.activa) {
+      const xc = g.x0 + g.ancho * 0.46;
+      pastilla('las hojas frenan las gotas', xc, this.supEn(xc) - this.H * 0.06, 'rgba(79,138,46,.9)', '#fff', 'center');
+    }
+  }
+
+  /* ---------------- 6.4 Vista cenital (desde arriba) ---------------- */
+  geoPlano() {
+    const W = this.W, H = this.H;
+    const x0 = W * 0.06, x1 = W * 0.94, y0 = H * 0.09, y1 = H * 0.84;
+    return { x0, x1, y0, y1, fw: x1 - x0, fh: y1 - y0 };
+  }
+
+  actualizarPlano(dt) {
+    const s = this.sis, res = this.res, gp = this.geoPlano();
+
+    // Gotas que caen vistas desde arriba: ondas
+    if (tormenta.activa) {
+      this.acumGotas += dt * (param.intensidad / 120) * 90;
+      while (this.acumGotas >= 1) {
+        this.acumGotas--;
+        this.ondas.push({ x: gp.x0 + Math.random() * gp.fw, y: gp.y0 + Math.random() * gp.fh, r: 1, vida: 0.5, azul: false });
+      }
+    }
+    for (let i = this.ondas.length - 1; i >= 0; i--) {
+      const o = this.ondas[i];
+      o.r += dt * 18; o.vida -= dt;
+      if (o.vida <= 0) this.ondas.splice(i, 1);
+    }
+
+    // Agua de escorrentía
+    this.acumAgua += dt * this.flujo * res.escFracBase * 110;
+    while (this.acumAgua >= 1) {
+      this.acumAgua--;
+      this.aguaPlano.push({ u: 0.03 + Math.random() * 0.94, v: Math.random() * 0.55 });
+    }
+    const velPx = this.H * (0.1 + 0.22 * param.pendiente / 35) * (s.cubierta ? 0.55 : 1);
+    for (let i = this.aguaPlano.length - 1; i >= 0; i--) {
+      const a = this.aguaPlano[i];
+      const uA = a.u, vA = a.v;
+      // Dirección del agua: ladera abajo y hacia la vaguada…
+      let du = -dValle(a.u) * 0.5, dv = 1;
+      // …salvo con keyline: los surcos la reparten hacia las lomas
+      if (s.keyline) du = -dValle(a.u) * 0.06 + 0.35 * Math.sign(a.u - 0.5 || 0.01);
+      const px = du * gp.fw, py = dv * gp.fh, len = Math.hypot(px, py) || 1;
+      a.u = limitar(a.u + (px / len) * velPx * dt / gp.fw, 0.01, 0.99);
+      a.v += (py / len) * velPx * dt / gp.fh;
+
+      let fuera = false;
+      if (s.zanjas) for (const k of ZANJAS_K) {
+        if (cruza(vA, a.v, vContorno(k, uA), vContorno(k, a.u)) && Math.random() < 0.85) {
+          fuera = true;
+          const [x, y] = this.aXY(gp, a.u, a.v);
+          this.ondas.push({ x, y, r: 2, vida: 0.6, azul: true });
+        }
+      }
+      if (!fuera && s.terrazas) for (const k of TERRAZAS_K) {
+        if (cruza(vA, a.v, vContorno(k, uA), vContorno(k, a.u)) && Math.random() < 0.55) fuera = true;
+      }
+      if (!fuera && s.cubierta && Math.random() < dt * 0.6) fuera = true;   // se infiltra entre la hierba
+      if (fuera || a.v > 1.08) this.aguaPlano.splice(i, 1);
+    }
+  }
+
+  aXY(gp, u, v) { return [gp.x0 + u * gp.fw, gp.y0 + v * gp.fh]; }
+
+  dibujarPlano() {
+    const ctx = this.ctx, W = this.W, H = this.H, s = this.sis, res = this.res;
+    const gp = this.geoPlano();
+    const fuente = limitar(W * 0.024, 11, 22);
+    const colAgua = colorAgua(res);
+    const linea = (fn, ancho, color, guion) => {
+      ctx.strokeStyle = color; ctx.lineWidth = ancho; ctx.setLineDash(guion || []);
+      ctx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const u = i / 60, [x, y] = this.aXY(gp, u, fn(u));
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    };
+
+    // Fondo
+    ctx.fillStyle = rgba(mezclar([236, 230, 214], [170, 172, 168], tormenta.nivel), 1);
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(gp.x0, gp.y0, gp.fw, gp.fh); ctx.clip();
+
+    // Terreno: labrado (marrón con terrones) o con cubierta (verde)
+    if (s.cubierta) {
+      ctx.fillStyle = '#8fbf5c';
+      ctx.fillRect(gp.x0, gp.y0, gp.fw, gp.fh);
+      for (let i = 0; i < 500; i++) {
+        ctx.fillStyle = azar(i + 3) > 0.5 ? '#6fa944' : '#a9d278';
+        ctx.fillRect(gp.x0 + azar(i) * gp.fw, gp.y0 + azar(i + 50) * gp.fh, 3, 2);
+      }
+    } else {
+      ctx.fillStyle = '#b07a46';
+      ctx.fillRect(gp.x0, gp.y0, gp.fw, gp.fh);
+      ctx.fillStyle = '#93602f';
+      for (let i = 0; i < 400; i++) {
+        ctx.beginPath();
+        ctx.ellipse(gp.x0 + azar(i) * gp.fw, gp.y0 + azar(i + 50) * gp.fh, 2 + azar(i + 9) * 2.5, 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Curvas de nivel
+    for (let k = -0.35; k <= 1.05; k += 0.1) linea((u) => vContorno(k, u), 1.2, 'rgba(60,35,15,.35)');
+
+    // Regueros y cárcava en la vaguada
+    const vr = this.vis.regueros, vc = this.vis.carcavas;
+    if (vr > 0.02) {
+      ctx.strokeStyle = `rgba(74,42,16,${0.35 + 0.5 * vr})`;
+      ctx.lineWidth = 1 + 2 * vr;
+      for (const camino of this.regPlano) {
+        const n = Math.max(2, Math.floor(camino.length * (0.3 + 0.7 * vr)));
+        ctx.beginPath();
+        for (let i = camino.length - n; i < camino.length; i++) {
+          const [x, y] = this.aXY(gp, camino[i][0], camino[i][1]);
+          i === camino.length - n ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+    if (vc > 0.02) {
+      const vIni = 1 - 0.8 * vc;
+      const dib = (ancho, color) => {
+        ctx.strokeStyle = color; ctx.lineWidth = ancho; ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let v = vIni; v <= 1.05; v += 0.01) {
+          const [x, y] = this.aXY(gp, 0.5 + 0.018 * Math.sin(v * 28), v);
+          v === vIni ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.stroke(); ctx.lineCap = 'butt';
+      };
+      dib(4 + 16 * vc, '#d9b88c');
+      dib(2 + 11 * vc, '#3d220c');
+    }
+
+    // Sistemas
+    if (s.terrazas) {
+      for (const k of TERRAZAS_K) {
+        linea((u) => vContorno(k, u) - 0.035, 12, 'rgba(225,200,150,.55)');
+        linea((u) => vContorno(k, u), 5, '#8c7a62');
+      }
+    }
+    if (s.keyline) {
+      for (let k = -0.35; k <= 1.1; k += 0.075) linea((u) => vKeyline(k, u), 1.8, 'rgba(70,40,15,.75)', [7, 4]);
+    }
+    if (s.zanjas) {
+      for (const k of ZANJAS_K) {
+        linea((u) => vContorno(k, u) + 0.02, 4, '#e3cfa6');
+        linea((u) => vContorno(k, u), 6, this.charco > 0.1 ? rgba(colAgua, 0.5 + 0.5 * this.charco) : '#6b4a2b');
+      }
+    }
+
+    // Olivos (copas vistas desde arriba)
+    const r = Math.min(gp.fw, gp.fh) * 0.055;
+    for (const u of [0.1, 0.3, 0.5, 0.7, 0.9]) for (const v of [0.12, 0.37, 0.62, 0.87]) {
+      const [x, y] = this.aXY(gp, u, v);
+      ctx.fillStyle = 'rgba(0,0,0,.18)';
+      ctx.beginPath(); ctx.arc(x + r * 0.25, y + r * 0.25, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5f7a3e';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(200,215,170,.6)';
+      ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.35, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Agua de escorrentía
+    ctx.fillStyle = rgba(mezclar(colAgua, [60, 40, 20], 0.15), 0.95);
+    ctx.strokeStyle = 'rgba(210,235,255,.95)';
+    ctx.lineWidth = 1.3;
+    for (const a of this.aguaPlano) {
+      const [x, y] = this.aXY(gp, a.u, a.v);
+      ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    // Ondas de lluvia y de infiltración en zanjas
+    for (const o of this.ondas) {
+      ctx.strokeStyle = o.azul ? `rgba(40,110,200,${o.vida * 1.4})` : `rgba(230,240,255,${o.vida * 1.6})`;
+      ctx.lineWidth = o.azul ? 2 : 1.2;
+      ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Marco y canal colector al pie
+    ctx.strokeStyle = '#4a2b12'; ctx.lineWidth = 2;
+    ctx.strokeRect(gp.x0, gp.y0, gp.fw, gp.fh);
+    const yc = gp.y1 + H * 0.025, hc = H * 0.05;
+    ctx.fillStyle = '#5f4630';
+    ctx.fillRect(gp.x0, yc, gp.fw, hc);
+    if (this.flujo > 0.02 || tormenta.progreso > 0) {
+      ctx.fillStyle = rgba(colAgua, Math.max(0.35, this.flujo) * Math.min(1, res.escFrac * 3 + 0.1));
+      ctx.fillRect(gp.x0 + 3, yc + 3, gp.fw - 6, hc - 6);
+    }
+
+    // Rótulos
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.font = `bold ${fuente * 0.7}px sans-serif`;
+    ctx.fillStyle = '#4a2b12';
+    ctx.fillText('loma', gp.x0 + gp.fw * 0.1, gp.y0 - H * 0.04);
+    ctx.fillText('vaguada', gp.x0 + gp.fw * 0.5, gp.y0 - H * 0.04);
+    ctx.fillText('loma', gp.x0 + gp.fw * 0.9, gp.y0 - H * 0.04);
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${fuente * 0.62}px sans-serif`;
+    ctx.fillText('canal colector', gp.x0 + gp.fw / 2, yc + hc / 2 + 1);
+    ctx.save();
+    ctx.translate(gp.x0 * 0.5, gp.y0 + gp.fh / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillStyle = '#4a2b12';
+    ctx.font = `bold ${fuente * 0.65}px sans-serif`;
+    // Texto girado: la flecha «←» queda apuntando ladera abajo
+    ctx.fillText(`← baja · pendiente ${param.pendiente} %`, 0, 0);
+    ctx.restore();
+
+    // Leyenda de lo que se ve
+    const leyenda = [];
+    leyenda.push('— curvas de nivel');
+    if (s.terrazas) leyenda.push('▬ terrazas');
+    if (s.keyline) leyenda.push('- - keyline: vaguada → lomas');
+    if (s.zanjas) leyenda.push('▬ zanjas a nivel');
+    if (vc > 0.15) leyenda.push('cárcava en la vaguada');
+    else if (vr > 0.3) leyenda.push('regueros');
+    ctx.font = `${fuente * 0.6}px sans-serif`;
+    ctx.textAlign = 'left';
+    const lh = fuente * 0.85;
+    const wl = Math.max(...leyenda.map((t) => ctx.measureText(t).width)) + 14;
+    ctx.fillStyle = 'rgba(255,255,255,.88)';
+    ctx.fillRect(gp.x0 + 6, gp.y1 - lh * leyenda.length - 10, wl, lh * leyenda.length + 6);
+    ctx.fillStyle = '#2a2118';
+    leyenda.forEach((t, i) => ctx.fillText(t, gp.x0 + 13, gp.y1 - lh * (leyenda.length - i) - 3 + lh / 2));
+
+    if (tormenta.relampago > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${tormenta.relampago * 0.4})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  dibujar() {
+    if (!this.res || this.W < 60) return;
+    if (vista === 'perfil') this.dibujarPerfil();
+    else this.dibujarPlano();
+  }
+}
+
+/* ---------- Relieve de la vista cenital ----------
+   Altura h(u, v) = −v + V(u): baja hacia abajo (v) y hacia la
+   vaguada central (u = 0,5). Curva de nivel: v = k + V(u). */
+const VALLE = 0.35, ANCHO_VALLE = 0.22;
+const V = (u) => VALLE * (1 - Math.exp(-(((u - 0.5) / ANCHO_VALLE) ** 2)));
+const dValle = (u) => VALLE * Math.exp(-(((u - 0.5) / ANCHO_VALLE) ** 2)) * 2 * (u - 0.5) / (ANCHO_VALLE ** 2);
+const vContorno = (k, u) => k + V(u);
+// Keyline: líneas más curvadas que las curvas de nivel → bajan de la vaguada hacia las lomas
+const vKeyline = (k, u) => k + 1.45 * V(u);
+const TERRAZAS_K = [0.12, 0.34, 0.56, 0.78];
+const ZANJAS_K = [0.2, 0.45, 0.7];
+const cruza = (vAnt, vNue, lAnt, lNue) => vAnt < lAnt && vNue >= lNue;
+
+// Caminos del agua (para dibujar regueros que confluyen en la vaguada)
+function trazarReguerosPlano() {
+  const caminos = [];
+  const inicios = [0.06, 0.14, 0.22, 0.3, 0.38, 0.62, 0.7, 0.78, 0.86, 0.94];
+  inicios.forEach((u0, i) => {
+    let u = u0, v = 0.05 + azar(i) * 0.25;
+    const c = [[u, v]];
+    for (let paso = 0; paso < 200 && v < 1.02; paso++) {
+      const du = -dValle(u) * 0.5, dv = 1, l = Math.hypot(du, dv);
+      u += (du / l) * 0.012 + (azar(i * 31 + paso) - 0.5) * 0.004;
+      v += (dv / l) * 0.012;
+      c.push([u, v]);
+      if (Math.abs(u - 0.5) < 0.015) break;
+    }
+    caminos.push(c);
+  });
+  return caminos;
+}
+
+/* ============================================================
+   7. GRÁFICO DE BARRAS (testigo vs. sistemas)
+   ============================================================ */
+const cvGrafico = $('cvGrafico'), ctxG = cvGrafico.getContext('2d');
+let gW = 0, gH = 0;
+function redimensionarGrafico() {
+  const r = cvGrafico.parentElement.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  gW = r.width; gH = r.height;
+  cvGrafico.width = Math.round(gW * dpr); cvGrafico.height = Math.round(gH * dpr);
+  ctxG.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dibujarGrafico();
+}
+function dibujarGrafico() {
+  if (!resTestigo || gW < 20) return;
+  const c = ctxG, f = limitar(gW * 0.05, 11, 18);
+  c.clearRect(0, 0, gW, gH);
+  const etiquetaW = f * 4.2, barraW = gW - etiquetaW - f * 3.6;
+  const grupos = [
+    { titulo: 'Pérdida de suelo (t/ha/año)', a: resTestigo.anual, b: resSistemas.anual, max: Math.max(resTestigo.anual, resSistemas.anual, 0.01), sufijo: '' },
+    { titulo: 'Escorrentía (% de la lluvia)', a: resTestigo.escFrac * 100, b: resSistemas.escFrac * 100, max: 100, sufijo: ' %' }
+  ];
+  const altoGrupo = gH / 2;
+  grupos.forEach((gr, i) => {
+    const y0 = i * altoGrupo;
+    c.fillStyle = '#4a2b12';
+    c.font = `bold ${f * 0.85}px sans-serif`;
+    c.textAlign = 'left'; c.textBaseline = 'top';
+    c.fillText(gr.titulo, 0, y0 + 2);
+    [['Testigo', gr.a, '#9a6a3c'], ['Sistemas', gr.b, '#4f8a2e']].forEach(([nom, val, col], j) => {
+      const y = y0 + f * 1.4 + j * (f * 1.35);
+      const w = Math.max(2, (val / gr.max) * barraW);
+      c.fillStyle = '#5a5248';
+      c.font = `${f * 0.78}px sans-serif`;
+      c.textBaseline = 'middle';
+      c.fillText(nom, 0, y + f * 0.55);
+      c.fillStyle = col;
+      c.fillRect(etiquetaW, y, w, f * 1.05);
+      c.fillStyle = '#2a2118';
+      c.font = `bold ${f * 0.8}px sans-serif`;
+      c.fillText(fmt(val) + gr.sufijo, etiquetaW + w + 5, y + f * 0.55);
+    });
+    // Marca de la tasa de formación de suelo
+    if (i === 0) {
+      const xf = etiquetaW + (MODELO.TASA_FORMACION / gr.max) * barraW;
+      if (xf - etiquetaW > 6 && xf < etiquetaW + barraW) {
+        c.strokeStyle = '#2f7fc1'; c.setLineDash([3, 3]); c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(xf, y0 + f * 1.25); c.lineTo(xf, y0 + f * 4.1); c.stroke(); c.setLineDash([]);
+      }
+    }
+  });
+}
+
+/* ============================================================
+   8. INTERFAZ: resultados, avisos y controles
+   ============================================================ */
+const parcelaTestigo = new Parcela('cvTestigo', true);
+const parcelaSistemas = new Parcela('cvSistemas', false);
+const parcelas = [parcelaTestigo, parcelaSistemas];
+
+function semaforo(anual) {
+  if (anual <= MODELO.SEMAFORO_VERDE) return ['s-verde', 'sostenible'];
+  if (anual <= MODELO.SEMAFORO_AMARILLO) return ['s-amarillo', 'pérdida moderada'];
+  return ['s-rojo', 'degradación'];
+}
+
+function htmlResultados(res, esTestigo) {
+  const [clase, texto] = semaforo(res.anual);
+  const esc = Math.round(res.escFrac * 100), inf = 100 - esc;
+  const horizonte = !isFinite(res.anosHorizonte) || res.anosHorizonte > 1000
+    ? 'más de 1000' : '~' + fmt(res.anosHorizonte);
+  let ultima;
+  if (esTestigo) {
+    ultima = `<div class="dato"><span class="etq">Este episodio</span><span class="val">${fmt(res.episodio)} <small>t/ha</small></span></div>`;
+  } else {
+    const nSis = Object.values(activos).filter(Boolean).length;
+    if (nSis === 0) {
+      ultima = `<div class="dato reduccion neutro"><span class="etq">Reducción vs. testigo</span><span class="val">—</span></div>`;
+    } else {
+      const red = resTestigo.anual > 0 ? (1 - res.anual / resTestigo.anual) * 100 : 0;
+      ultima = `<div class="dato reduccion"><span class="etq">Reducción vs. testigo</span><span class="val">−${fmt(red)} %</span></div>`;
+    }
+  }
+  return `
+    <div class="dato"><span class="etq">Pérdida anual</span>
+      <span class="val"><i class="semaforo ${clase}"></i>${fmt(res.anual)} <small>t/ha/año</small></span>
+      <span class="estado">${texto}</span></div>
+    <div class="dato"><span class="etq">En ${param.anos} ${param.anos === 1 ? 'año' : 'años'}</span>
+      <span class="val">${fmt(res.acumulada)} <small>t/ha</small></span>
+      <span class="estado">${fmt(res.mmAcum)} mm de suelo</span></div>
+    <div class="dato"><span class="etq">Horizonte fértil</span>
+      <span class="val">${horizonte} <small>años</small></span>
+      <span class="estado">hasta perderlo</span></div>
+    <div class="dato ancho"><span class="etq">Destino de la lluvia (${fmt(res.lluvia)} mm)</span>
+      <div class="barra-agua">
+        <div class="b-esc" style="width:${esc}%">${esc >= 12 ? '↘ escorrentía ' + esc + ' %' : ''}</div>
+        <div class="b-inf" style="width:${inf}%">${inf >= 12 ? '↓ infiltración ' + inf + ' %' : ''}</div>
+      </div></div>
+    ${ultima}`;
+}
+
+// Recalcula el modelo y refresca todo lo que depende de él
+function actualizarTodo() {
+  resTestigo = calcular(SIN_SISTEMAS);
+  resSistemas = calcular(activos);
+  parcelaTestigo.res = resTestigo;
+  parcelaSistemas.res = resSistemas;
+
+  $('resTestigo').innerHTML = htmlResultados(resTestigo, true);
+  $('resSistemas').innerHTML = htmlResultados(resSistemas, false);
+
+  // Valores de los deslizadores
+  $('oIntensidad').innerHTML = `${param.intensidad} mm/h<small>${etiquetaLluvia(param.intensidad)}</small>`;
+  $('oDuracion').innerHTML = `${fmtDuracion(param.duracion)}<small>${fmt(param.intensidad * param.duracion)} mm de lluvia</small>`;
+  $('oPendiente').textContent = `${param.pendiente} %`;
+  $('oAnos').textContent = `${param.anos} ${param.anos === 1 ? 'año' : 'años'}`;
+
+  // Interruptores
+  document.querySelectorAll('.conmutador').forEach((b) => b.setAttribute('aria-pressed', activos[b.dataset.id]));
+  const nombres = SISTEMAS.filter((s) => activos[s.id]).map((s) => s.nombre.toLowerCase());
+  $('subSistemas').textContent = nombres.length ? nombres.join(' + ') : 'activa uno o varios (teclas 1–4)';
+
+  // Aviso de efecto combinado
+  const aviso = $('avisoCombinado');
+  if (nombres.length >= 2) {
+    const red = (1 - resSistemas.anual / resTestigo.anual) * 100;
+    const sueltos = SISTEMAS.filter((s) => activos[s.id]).map((s) => {
+      const solo = calcular({ ...SIN_SISTEMAS, [s.id]: true });
+      return `${s.icono} −${fmt((1 - solo.anual / resTestigo.anual) * 100)} %`;
+    });
+    aviso.innerHTML = `✨ Efecto combinado: <b>−${fmt(red)} %</b> de erosión<small>por separado: ${sueltos.join(' · ')}</small>`;
+    aviso.classList.remove('oculto');
+  } else {
+    aviso.classList.add('oculto');
+  }
+
+  dibujarGrafico();
+}
+
+// Crear interruptores de sistemas
+$('interruptores').innerHTML = SISTEMAS.map((s) => `
+  <div class="interruptor">
+    <button class="conmutador" data-id="${s.id}" aria-pressed="false" title="${s.nombre} (tecla ${s.tecla})">
+      <span class="ico">${s.icono}</span><span class="nom">${s.nombre}</span>
+    </button>
+    <button class="info" data-ficha="${s.id}" aria-label="Ficha de ${s.nombre}">ℹ️</button>
+  </div>`).join('');
+
+function alternarSistema(id) {
+  activos[id] = !activos[id];
+  Sonido.iniciar();
+  Sonido.clic(activos[id] ? 880 : 520);
+  parcelaSistemas.agua = []; parcelaSistemas.aguaPlano = [];
+  actualizarTodo();
+}
+document.querySelectorAll('.conmutador').forEach((b) => b.addEventListener('click', () => alternarSistema(b.dataset.id)));
+
+// Deslizadores
+function enlazar(id, clave, conv = Number) {
+  $(id).addEventListener('input', (e) => { param[clave] = conv(e.target.value); actualizarTodo(); });
+}
+enlazar('rIntensidad', 'intensidad');
+enlazar('rDuracion', 'duracion', parseFloat);
+enlazar('rPendiente', 'pendiente');
+enlazar('rAnos', 'anos');
+
+// Tipo de suelo
+document.querySelectorAll('#selSuelo button').forEach((b) => b.addEventListener('click', () => {
+  param.suelo = b.dataset.suelo;
+  document.querySelectorAll('#selSuelo button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  Sonido.iniciar(); Sonido.clic(600);
+  actualizarTodo();
+}));
+
+/* ---------- Tormenta ---------- */
+function lanzarTormenta() {
+  Sonido.iniciar();
+  tormenta.activa = true;
+  tormenta.progreso = 0;
+  tormenta.duracionAnim = 4 + param.duracion * 3;
+  tormenta.proxTrueno = 0.8 + Math.random() * 1.5;
+  parcelas.forEach((p) => { p.agua = []; p.aguaPlano = []; });
+  $('btnTormenta').classList.add('activa');
+  $('btnTormenta').innerHTML = '🌧️ Lloviendo… <kbd>Espacio</kbd>';
+}
+function reiniciar() {
+  tormenta.activa = false;
+  tormenta.progreso = 0;
+  parcelas.forEach((p) => { p.limpiarParticulas(); p.flujo = 0; p.charco = 0; });
+  pararAnos();
+  $('btnTormenta').classList.remove('activa');
+  $('btnTormenta').innerHTML = '⛈️ Lanzar tormenta <kbd>Espacio</kbd>';
+  Sonido.clic(440);
+}
+$('btnTormenta').addEventListener('click', lanzarTormenta);
+$('btnReiniciar').addEventListener('click', reiniciar);
+
+/* ---------- Pasar los años (animación del deslizador) ---------- */
+let temporizadorAnos = null;
+function pararAnos() {
+  if (temporizadorAnos) clearInterval(temporizadorAnos);
+  temporizadorAnos = null;
+  $('btnAnos').textContent = '⏩ Pasar los años';
+}
+$('btnAnos').addEventListener('click', () => {
+  if (temporizadorAnos) { pararAnos(); return; }
+  Sonido.iniciar();
+  if (param.anos >= 50) param.anos = 1;
+  $('btnAnos').textContent = '⏸️ Parar';
+  temporizadorAnos = setInterval(() => {
+    param.anos++;
+    $('rAnos').value = param.anos;
+    actualizarTodo();
+    if (param.anos >= 50) pararAnos();
+  }, 140);
+});
+
+/* ---------- Vista, sonido y pantalla completa ---------- */
+function cambiarVista() {
+  vista = vista === 'perfil' ? 'plano' : 'perfil';
+  parcelas.forEach((p) => p.limpiarParticulas());
+  $('btnVista').innerHTML = vista === 'perfil' ? '🗺️ Vista cenital <kbd>V</kbd>' : '📐 Vista en perfil <kbd>V</kbd>';
+  Sonido.iniciar(); Sonido.clic(700);
+}
+$('btnVista').addEventListener('click', cambiarVista);
+$('btnSonido').addEventListener('click', () => { Sonido.iniciar(); Sonido.alternar(); });
+function pantallaCompleta() {
+  try {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  } catch (e) { /* no disponible */ }
+}
+$('btnPantalla').addEventListener('click', pantallaCompleta);
+
+/* ============================================================
+   9. FICHAS DE LOS SISTEMAS
+   ============================================================ */
+const FICHAS = {
+  testigo: {
+    titulo: '🚜 Testigo: laboreo convencional',
+    secciones: [
+      ['Qué es', 'Labrar las calles entre olivos varias veces al año para eliminar la hierba. El suelo queda suelto y desnudo.'],
+      ['Qué provoca', 'El suelo pierde materia orgánica y estructura. Las gotas lo golpean, forman costra y el agua ya no entra: corre ladera abajo arrastrando suelo.'],
+      ['Señales en campo', 'Agua turbia tras las tormentas, regueros, cárcavas en las vaguadas, piedras en superficie y olivos con las raíces al aire.', true],
+      ['Por qué importa', 'En el olivar mediterráneo en pendiente es una de las principales causas de pérdida de suelo. Lo que se pierde en una tormenta tarda siglos en formarse.', true]
+    ]
+  },
+  terrazas: {
+    titulo: '🪜 Terrazas o bancales',
+    secciones: [
+      ['Cómo funciona', 'La ladera se transforma en escalones casi llanos (bancales) separados por taludes o muros de piedra seca.'],
+      ['Por qué reduce la erosión', 'Acorta la longitud de la pendiente y reduce su inclinación: el agua se frena y se infiltra en cada bancal.'],
+      ['Ventajas', 'Muy eficaz en pendientes fuertes. Dura décadas o siglos. Facilita el trabajo en la finca.'],
+      ['Inconvenientes', 'Obra cara y laboriosa; mueve mucho suelo al hacerla. Si los taludes no se mantienen, se rompen y abren cárcavas.'],
+      ['Coste y mantenimiento', 'Alto al construir. Hay que revisar y reparar taludes y muros después de las tormentas.'],
+      ['En ecológico', 'Totalmente compatible. Los muros de piedra seca son refugio de fauna auxiliar (lagartijas, insectos depredadores…).']
+    ]
+  },
+  keyline: {
+    titulo: '〰️ Keyline (diseño en línea clave)',
+    secciones: [
+      ['Cómo funciona', 'Diseño de P. A. Yeomans (Australia, años 50). Se localiza la línea clave en la vaguada y se labra o subsola en paralelo a ella: las líneas quedan ligeramente fuera de curva de nivel.'],
+      ['Por qué reduce la erosión', 'Los surcos llevan el agua desde las vaguadas, donde se concentraría y abriría cárcavas, hacia las lomas, más secas. El agua se reparte y se infiltra.'],
+      ['Ventajas', 'Barato si ya se trabaja el suelo (solo cambia el trazado). Aumenta la humedad del suelo y la vida del suelo con los años. Combina muy bien con otros sistemas.'],
+      ['Inconvenientes', 'Necesita un buen estudio topográfico y aprender a trazarlo. En pendientes muy fuertes, por sí solo, se queda corto.'],
+      ['Coste y mantenimiento', 'Bajo. Repasar las líneas con un subsolador keyline cada cierto tiempo.'],
+      ['En ecológico', 'Compatible. Mejora la recarga de agua del suelo, clave en secano.']
+    ]
+  },
+  zanjas: {
+    titulo: '💧 Zanjas de infiltración (swales)',
+    secciones: [
+      ['Cómo funciona', 'Zanjas excavadas exactamente a nivel (siguiendo una curva de nivel), con un caballón de tierra aguas abajo. Recogen la escorrentía y la dejan infiltrarse despacio.'],
+      ['Por qué reduce la erosión', 'Cortan la ladera en tramos cortos: el agua no coge velocidad y el sedimento queda atrapado en la zanja.'],
+      ['Ventajas', 'Recargan el suelo y el acuífero. Muy útiles en clima semiárido. El caballón se puede plantar.'],
+      ['Inconvenientes', 'Si no están bien niveladas, el agua se va a un extremo, las desborda y puede abrir una cárcava. Ocupan algo de superficie y se colmatan.'],
+      ['Coste y mantenimiento', 'Medio (maquinaria o pala). Limpiar el sedimento y reparar los caballones tras tormentas fuertes.'],
+      ['En ecológico', 'Compatible. El caballón puede sembrarse con aromáticas o plantas para fauna auxiliar.']
+    ]
+  },
+  cubierta: {
+    titulo: '🌱 Cubierta vegetal',
+    secciones: [
+      ['Cómo funciona', 'Mantener vegetación espontánea o sembrada (cereales, leguminosas, crucíferas…) en las calles entre olivos en lugar de dejar el suelo desnudo.'],
+      ['Por qué reduce la erosión', 'Las hojas amortiguan el golpe de las gotas (no hay salpicadura), las raíces sujetan el suelo y mejoran su estructura, y el agua entra mejor.'],
+      ['Ventajas', 'Muy eficaz por poco dinero. Aporta materia orgánica; las leguminosas fijan nitrógeno. Favorece la biodiversidad y la fauna auxiliar.'],
+      ['Inconvenientes', 'Compite por el agua con el olivo si no se controla a tiempo. Exige manejo.'],
+      ['Coste y mantenimiento', 'Bajo o medio (semilla y siega). Segar o desbrozar a finales de invierno o principios de primavera y dejar los restos como acolchado.'],
+      ['En ecológico', 'Es una práctica clave de la agricultura ecológica y está fomentada por la PAC en olivar en pendiente.']
+    ]
+  }
+};
+
+function abrirFicha(id) {
+  const f = FICHAS[id];
+  if (!f) return;
+  $('fichaTitulo').textContent = f.titulo;
+  $('fichaCuerpo').innerHTML = f.secciones.map(([t, d, ancho]) =>
+    `<div class="${ancho ? 'ancho' : ''}"><h4>${t}</h4><p>${d}</p></div>`).join('');
+  $('modalFicha').classList.remove('oculto');
+  Sonido.iniciar(); Sonido.clic(780);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ficha]');
+  if (b) abrirFicha(b.dataset.ficha);
+  if (e.target.closest('[data-cerrar]') || e.target.classList.contains('modal')) cerrarModales();
+});
+function cerrarModales() {
+  document.querySelectorAll('.modal').forEach((m) => m.classList.add('oculto'));
+}
+const modalAbierto = () => [...document.querySelectorAll('.modal')].some((m) => !m.classList.contains('oculto'));
+
+/* ============================================================
+   10. QUIZ FINAL
+   ============================================================ */
+const PREGUNTAS = [
+  {
+    p: '¿Qué pone en marcha la erosión en un olivar con el suelo desnudo?',
+    o: ['El viento que mueve las hojas del olivo',
+        'El impacto de las gotas, que rompe los agregados y salpica partículas',
+        'Las raíces del olivo, que empujan la tierra',
+        'La sombra de la copa'],
+    c: 1,
+    e: 'La erosión empieza con la salpicadura: cada gota golpea como un pequeño martillo, rompe los agregados y forma costra. Después la escorrentía arrastra esas partículas sueltas. Fíjate en la salpicadura marrón del testigo.'
+  },
+  {
+    p: 'Olivar al 20 % de pendiente, suelo arcilloso, tormentas de otoño y poco presupuesto. ¿Qué combinación elegirías?',
+    o: ['Labrar más a menudo para que el agua entre mejor',
+        'Terrazas de piedra en toda la finca',
+        'Cubierta vegetal + zanjas de infiltración',
+        'No hacer nada: el olivo ya sujeta el suelo'],
+    c: 2,
+    e: 'La cubierta protege del impacto y mejora la infiltración por poco dinero, y las zanjas recogen la escorrentía que el suelo arcilloso no deja entrar. Las terrazas funcionan, pero son caras. Labrar deja el suelo más expuesto. ¡Pruébalo en el simulador!'
+  },
+  {
+    p: 'En la vista cenital, ¿qué consigue el keyline?',
+    o: ['Que el agua baje más rápido a la vaguada',
+        'Llevar el agua de las vaguadas hacia las lomas, repartiéndola',
+        'Que el agua se evapore antes',
+        'Sustituir el riego por completo'],
+    c: 1,
+    e: 'Las líneas keyline van ligeramente fuera de curva de nivel: bajan suavemente desde la vaguada hacia las lomas. Así el agua no se concentra en la vaguada (donde abriría una cárcava) y se reparte por toda la ladera.'
+  },
+  {
+    p: '¿Cómo hay que trazar una zanja de infiltración?',
+    o: ['A favor de la pendiente, de arriba abajo',
+        'En diagonal, con bastante inclinación',
+        'Exactamente a nivel, siguiendo una curva de nivel',
+        'Da igual, mientras sea profunda'],
+    c: 2,
+    e: 'A nivel, el agua se reparte por toda la zanja y se infiltra. Si la zanja tiene pendiente, el agua corre hacia un extremo, la desborda y puede abrir una cárcava.'
+  },
+  {
+    p: 'El suelo se forma a un ritmo de ~1 t/ha/año. Si un olivar pierde 20 t/ha/año…',
+    o: ['No pasa nada: se recupera solo en unos años',
+        'Pierde 20 veces más de lo que se forma: el suelo fértil se agota',
+        'Gana suelo, porque se remueve',
+        'Solo importa si llueve en verano'],
+    c: 1,
+    e: 'Lo que se pierde en una tormenta tarda siglos en formarse. A escala humana, el suelo es un recurso no renovable. Mira el semáforo y los «años hasta perder el horizonte fértil».'
+  },
+  {
+    p: 'Ves olivos con las raíces al aire, como sobre un pedestal. ¿Qué indica?',
+    o: ['Que el olivo es muy viejo',
+        'Que le falta riego',
+        'Años de erosión que han rebajado el suelo a su alrededor',
+        'Que hay topillos'],
+    c: 2,
+    e: 'La copa protege el suelo justo debajo del árbol, pero en las calles desnudas el suelo se va perdiendo año tras año. El árbol queda «subido» y las raíces se descalzan. Sube los años a 50 en el testigo y lo verás.'
+  },
+  {
+    p: 'Tienes cubierta vegetal en un olivar de secano. ¿Cuándo conviene segarla o desbrozarla?',
+    o: ['Nunca: hay que dejarla crecer todo el año',
+        'A finales de invierno o principios de primavera, dejando los restos como acolchado',
+        'En pleno verano, cuando ya está seca',
+        'Eliminarla con herbicida en otoño'],
+    c: 1,
+    e: 'Así protege el suelo en otoño e invierno, cuando llegan las lluvias fuertes, y deja de competir por el agua antes de la floración del olivo. Los restos siguen protegiendo el suelo. El herbicida no está permitido en ecológico.'
+  },
+  {
+    p: '¿Por qué combinar sistemas reduce tanto la erosión (efecto sinérgico)?',
+    o: ['Porque cada sistema actúa en un punto distinto del proceso y sus efectos se multiplican',
+        'Porque se invierte más dinero',
+        'Porque en realidad solo funciona uno y los demás decoran',
+        'Porque el agua se cansa de bajar'],
+    c: 0,
+    e: 'La cubierta frena el impacto y ayuda a infiltrar; el keyline reparte el agua; zanjas y terrazas frenan y recogen la escorrentía. Cada uno elimina parte del problema que deja el anterior. Activa varios y mira el aviso de «efecto combinado».'
+  }
+];
+
+const quiz = { i: 0, aciertos: 0, respondida: false };
+
+function abrirQuiz() {
+  quiz.i = 0; quiz.aciertos = 0; quiz.respondida = false;
+  $('modalQuiz').classList.remove('oculto');
+  Sonido.iniciar(); Sonido.clic(780);
+  pintarPregunta();
+}
+function pintarPregunta() {
+  const q = PREGUNTAS[quiz.i];
+  quiz.respondida = false;
+  $('quizContenido').innerHTML = `
+    <h2>❓ Ponte a prueba</h2>
+    <p class="quiz-progreso">Pregunta ${quiz.i + 1} de ${PREGUNTAS.length} · ✅ ${quiz.aciertos}</p>
+    <p class="quiz-pregunta">${q.p}</p>
+    <div class="quiz-opciones">
+      ${q.o.map((t, j) => `<button data-op="${j}"><kbd>${j + 1}</kbd><span>${t}</span></button>`).join('')}
+    </div>
+    <div id="quizExplicacion"></div>
+    <div class="quiz-pie">
+      <span class="nota">Responde con el ratón o las teclas 1–4</span>
+      <button class="btn-principal oculto" id="btnSiguiente">${quiz.i < PREGUNTAS.length - 1 ? 'Siguiente →' : 'Ver resultado 🏁'}</button>
+    </div>`;
+  document.querySelectorAll('[data-op]').forEach((b) => b.addEventListener('click', () => responder(+b.dataset.op)));
+  $('btnSiguiente').addEventListener('click', siguiente);
+}
+function responder(j) {
+  if (quiz.respondida) return;
+  quiz.respondida = true;
+  const q = PREGUNTAS[quiz.i], ok = j === q.c;
+  if (ok) quiz.aciertos++;
+  document.querySelectorAll('[data-op]').forEach((b) => {
+    const n = +b.dataset.op;
+    b.disabled = true;
+    if (n === q.c) b.classList.add('correcta');
+    else if (n === j) b.classList.add('incorrecta');
+  });
+  $('quizExplicacion').innerHTML = `<div class="quiz-explicacion"><b>${ok ? '✅ ¡Correcto!' : '❌ No exactamente.'}</b> ${q.e}</div>`;
+  $('btnSiguiente').classList.remove('oculto');
+  $('btnSiguiente').focus();
+  if (ok) { Sonido.clic(880); setTimeout(() => Sonido.clic(1175), 90); } else Sonido.clic(220);
+}
+function siguiente() {
+  if (!quiz.respondida) return;
+  quiz.i++;
+  if (quiz.i < PREGUNTAS.length) { pintarPregunta(); return; }
+  const n = quiz.aciertos, t = PREGUNTAS.length;
+  const msg = n === t ? '¡Pleno! Este suelo está en buenas manos. 🏆'
+            : n >= 6 ? '¡Muy bien! Sabes cómo frenar la erosión. 👏'
+            : n >= 4 ? 'Vas por buen camino: repasa las fichas ℹ️ y vuelve a probar.'
+            : 'Toca volver al simulador y experimentar un poco más. 💪';
+  $('quizContenido').innerHTML = `
+    <div class="quiz-final">
+      <h2>🏁 Resultado</h2>
+      <p class="nota-grande">${n} / ${t}</p>
+      <p class="quiz-pregunta">${msg}</p>
+      <div class="quiz-pie" style="justify-content:center">
+        <button class="btn-claro" id="btnRepetir">🔁 Repetir</button>
+        <button class="btn-principal" data-cerrar>Volver al simulador</button>
+      </div>
+    </div>`;
+  $('btnRepetir').addEventListener('click', abrirQuiz);
+}
+$('btnQuiz').addEventListener('click', abrirQuiz);
+
+/* ============================================================
+   11. TECLADO
+   ============================================================ */
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.key !== ' ' && e.key.length === 1 && !/[1-4vrmfq]/i.test(e.key)) return;
+  const k = e.key.toLowerCase();
+
+  // Con una ventana abierta solo funcionan sus teclas
+  if (modalAbierto()) {
+    if (k === 'escape') cerrarModales();
+    if (!$('modalQuiz').classList.contains('oculto')) {
+      if (['1', '2', '3', '4'].includes(k) && $('quizContenido').querySelector('[data-op]')) responder(+k - 1);
+      if ((k === 'enter' || k === 'arrowright') && quiz.respondida) { e.preventDefault(); siguiente(); }
+    }
+    return;
+  }
+
+  if (k === ' ') { e.preventDefault(); lanzarTormenta(); }
+  else if (k === 'r') reiniciar();
+  else if (k === 'v') cambiarVista();
+  else if (k === 'm') { Sonido.iniciar(); Sonido.alternar(); }
+  else if (k === 'f') pantallaCompleta();
+  else if (k === 'q') abrirQuiz();
+  else if (['1', '2', '3', '4'].includes(k)) { e.preventDefault(); alternarSistema(SISTEMAS[+k - 1].id); }
+});
+
+/* ============================================================
+   12. BUCLE PRINCIPAL
+   ============================================================ */
+let ultimo = performance.now();
+function bucle(ahora) {
+  const dt = Math.min((ahora - ultimo) / 1000, 0.05);
+  ultimo = ahora;
+
+  // Avance de la tormenta
+  if (tormenta.activa) {
+    tormenta.progreso += dt / tormenta.duracionAnim;
+    if (tormenta.progreso >= 1) {
+      tormenta.progreso = 1;
+      tormenta.activa = false;
+      $('btnTormenta').classList.remove('activa');
+      $('btnTormenta').innerHTML = '⛈️ Lanzar tormenta <kbd>Espacio</kbd>';
+    }
+    // Truenos y relámpagos en tormentas fuertes
+    if (param.intensidad >= 60) {
+      tormenta.proxTrueno -= dt;
+      if (tormenta.proxTrueno <= 0) {
+        tormenta.relampago = 1;
+        setTimeout(() => Sonido.trueno(), 250);
+        tormenta.proxTrueno = 2.5 + Math.random() * 3.5;
+      }
+    }
+  }
+  tormenta.nivel += ((tormenta.activa ? 0.4 + 0.6 * param.intensidad / 120 : 0) - tormenta.nivel) * Math.min(1, dt * 1.5);
+  tormenta.relampago = Math.max(0, tormenta.relampago - dt * 3);
+
+  parcelas.forEach((p) => { p.actualizar(dt); p.dibujar(); });
+
+  // Sonido ambiente según lo que está pasando
+  Sonido.actualizar(
+    tormenta.activa ? 0.05 + 0.3 * param.intensidad / 120 : 0,
+    0.25 * parcelaTestigo.flujo * Math.min(1, (resTestigo ? resTestigo.escFrac : 0) * 1.8)
+  );
+
+  requestAnimationFrame(bucle);
+}
+
+/* ============================================================
+   13. ARRANQUE
+   ============================================================ */
+function redimensionarTodo() { parcelas.forEach((p) => p.redimensionar()); redimensionarGrafico(); }
+if ('ResizeObserver' in window) {
+  const ro = new ResizeObserver(redimensionarTodo);
+  document.querySelectorAll('.lienzo-wrap, .grafico').forEach((el) => ro.observe(el));
+} else {
+  window.addEventListener('resize', redimensionarTodo);
+}
+actualizarTodo();
+redimensionarTodo();
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>
