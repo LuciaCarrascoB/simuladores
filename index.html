@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Campo Abierto · Simuladores de FP Agraria</title>
+<title>Campo Abierto · Simuladores y recursos digitales para FP Agraria</title>
 <meta name="claude:search" content="Web de simuladores interactivos para Formación Profesional agraria, organizada por ciclo y módulo formativo. Se elige un ciclo, se abre un módulo y se lanzan sus simuladores. Paisaje ilustrado de campo, tarjetas por módulo y buscador. Repositorio de recursos educativos abiertos.">
-<meta name="description" content="Simuladores interactivos y libres para los ciclos de FP de Producción Agroecológica y Aprovechamiento y Conservación del Medio Natural.">
+<meta name="description" content="Campo Abierto: simuladores y recursos interactivos para el aula de FP Agraria, en los ciclos de Producción Agroecológica y Aprovechamiento y Conservación del Medio Natural. Licencia libre CC BY-SA 4.0.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -136,8 +136,8 @@ footer a{font-weight:700}
     <a class="btn-nav" href="#ciclos">Ver simuladores ↓</a>
   </div>
   <div class="contenedor hero-texto">
-    <span class="etiqueta">Familia profesional Agraria · Recursos educativos abiertos</span>
-    <h1 id="titulo">Simuladores para <em>FP Agraria</em></h1>
+    <span class="etiqueta">Producción Agroecológica · Aprovechamiento y Conservación del Medio Natural</span>
+    <h1 id="titulo">Campo <em>Abierto</em></h1>
     <p class="lead" id="subtitulo">Simuladores interactivos para FP de la familia Agraria</p>
     <form class="buscador" id="form-buscar" role="search">
       <input id="buscar" type="search" placeholder="Buscar por tema o módulo: riego, incendios, vivero…" aria-label="Buscar simuladores">
@@ -234,7 +234,7 @@ function iniciar(){
   $("#marca-titulo").textContent = WEB.titulo;
   $("#subtitulo").textContent = WEB.subtitulo;
   $("#txt-licencia").textContent = WEB.licencia;
-  document.title = WEB.titulo + " · Simuladores de FP Agraria";
+  document.title = WEB.titulo + " · Simuladores y recursos digitales para FP Agraria";
   $("#pie").innerHTML = `${esc(WEB.titulo)} · Autoría: <b>${esc(WEB.autoria)}</b>` +
     (WEB.contacto ? ` · <a href="${WEB.contacto.includes("@") ? "mailto:" : ""}${esc(WEB.contacto)}">Contacto</a>` : "") +
     `<br>Licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">${esc(WEB.licencia)}</a>`;
