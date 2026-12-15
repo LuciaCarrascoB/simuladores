@@ -159,6 +159,36 @@ const SIMULADORES = [
     icono: "🍃"
   },
 
+  {
+    titulo: "Fases del aprovechamiento forestal",
+    descripcion: "Recorre las operaciones de apeo, desramado, tronzado, apilado y saca, con la maquinaria y sus riesgos.",
+    ciclos: ["medio-natural"],
+    modulo: ["0833"],
+    enlace: "simuladores/medio-natural/0833-aprovechamiento-medio-natural/fases-aprovechamiento/index.html",
+    tipo: "Simulador técnico",
+    para: "Móvil y ordenador",
+    icono: "🌲"
+  },
+  {
+    titulo: "Alcornoque, descorche y usos del corcho",
+    descripcion: "Planifica la saca, protege la capa madre y clasifica el corcho (RA3).",
+    ciclos: ["medio-natural"],
+    modulo: ["0833"],
+    enlace: "simuladores/medio-natural/0833-aprovechamiento-medio-natural/descorche-corcho/index.html",
+    tipo: "Tarea autocorregida",
+    para: "Móvil y ordenador",
+    icono: "🌳"
+  },
+  {
+    titulo: "Motosierra segura",
+    descripcion: "Une cada elemento de seguridad de la motosierra con su nombre, en tres rondas con puntuación.",
+    ciclos: ["medio-natural"],
+    modulo: ["0833", "0837"],
+    enlace: "simuladores/medio-natural/0833-aprovechamiento-medio-natural/motosierra-segura/index.html",
+    tipo: "Juego",
+    para: "Móvil y ordenador",
+    icono: "🪚"
+  },
   /* Plantilla para añadir uno nuevo (cópiala encima de esta línea):
   {
     titulo: "Nombre del simulador",
