@@ -269,6 +269,86 @@ const SIMULADORES = [
     para: "Móvil y ordenador",
     icono: "🌿"
   },
+  {
+    titulo: "Textura del suelo: arcilla, limo y arena",
+    descripcion: "Compara el tamaño de las partículas del suelo y cómo definen su textura.",
+    ciclos: ["agroecologica", "medio-natural"],
+    modulo: "0404",
+    enlace: "simuladores/comunes/textura-suelo/index.html",
+    tipo: "Simulador visual",
+    para: "Móvil y ordenador",
+    icono: "🟫"
+  },
+  {
+    titulo: "Arcilla frente a arena",
+    descripcion: "Compara partículas de arcilla y arena y sus propiedades en el suelo.",
+    ciclos: ["agroecologica", "medio-natural"],
+    modulo: "0404",
+    enlace: "simuladores/comunes/comparador-arena-arcilla/index.html",
+    tipo: "Simulador visual",
+    para: "Móvil y ordenador",
+    icono: "⏳"
+  },
+  {
+    titulo: "CIC: arena y arcilla",
+    descripcion: "Observa cómo la arcilla y la arena retienen cationes: la capacidad de intercambio catiónico.",
+    ciclos: ["agroecologica", "medio-natural"],
+    modulo: "0404",
+    enlace: "simuladores/comunes/cic-arena-arcilla/index.html",
+    tipo: "Simulador visual",
+    para: "Móvil y ordenador",
+    icono: "🧲"
+  },
+  {
+    titulo: "CIC y retención hídrica (arena, limo y arcilla)",
+    descripcion: "Relaciona la textura del suelo con su CIC y su capacidad de retener agua.",
+    ciclos: ["agroecologica", "medio-natural"],
+    modulo: "0404",
+    enlace: "simuladores/comunes/cic-retencion-hidrica/index.html",
+    tipo: "Simulador visual",
+    para: "Móvil y ordenador",
+    icono: "💧"
+  },
+  {
+    titulo: "Volumen y caudal del agua de riego",
+    descripcion: "Calcula el volumen y el caudal de agua necesarios para regar.",
+    ciclos: ["agroecologica"],
+    modulo: "0408",
+    enlace: "simuladores/agroecologica/0408-infraestructuras-instalaciones/volumen-caudal-riego/index.html",
+    tipo: "Calculadora",
+    para: "Móvil y ordenador",
+    icono: "🚿"
+  },
+  {
+    titulo: "CIC de los sustratos de vivero",
+    descripcion: "Compara la capacidad de intercambio catiónico de distintos sustratos.",
+    ciclos: ["medio-natural"],
+    modulo: "0835",
+    enlace: "simuladores/medio-natural/0835-planta-forestal-vivero/cic-sustratos/index.html",
+    tipo: "Simulador visual",
+    para: "Móvil y ordenador",
+    icono: "🧪"
+  },
+  {
+    titulo: "Absorción de agua en sustratos",
+    descripcion: "Compara cuánta agua absorbe y retiene cada sustrato de vivero.",
+    ciclos: ["medio-natural"],
+    modulo: "0835",
+    enlace: "simuladores/medio-natural/0835-planta-forestal-vivero/retencion-hidrica-sustratos/index.html",
+    tipo: "Simulador visual",
+    para: "Móvil y ordenador",
+    icono: "🪴"
+  },
+  {
+    titulo: "Sustratos: volumen frente a peso",
+    descripcion: "Relaciona el volumen y el peso de los sustratos para preparar mezclas.",
+    ciclos: ["medio-natural"],
+    modulo: "0835",
+    enlace: "simuladores/medio-natural/0835-planta-forestal-vivero/volumen-peso-sustratos/index.html",
+    tipo: "Calculadora",
+    para: "Móvil y ordenador",
+    icono: "⚖️"
+  },
   /* Plantilla para añadir uno nuevo (cópiala encima de esta línea):
   {
     titulo: "Nombre del simulador",
