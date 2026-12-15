@@ -16,6 +16,8 @@ const WEB = {
    Para OCULTAR un módulo que no impartes, añade  oculto: true  dentro de su
    bloque, por ejemplo:  { codigo: "0405", ..., oculto: true },
    Para volver a mostrarlo, borra  oculto: true.
+   Además, los módulos SIN simuladores no se muestran: aparecen solos
+   en cuanto añadas a la lista un simulador de ese módulo.
 ------------------------------------------------------------------------------ */
 const CICLOS = [
   {
@@ -182,8 +184,8 @@ const SIMULADORES = [
   {
     titulo: "Motosierra segura",
     descripcion: "Une cada elemento de seguridad de la motosierra con su nombre, en tres rondas con puntuación.",
-    ciclos: ["medio-natural"],
-    modulo: ["0833", "0837"],
+    ciclos: ["agroecologica", "medio-natural"],
+    modulo: ["0833", "0837", "0407"],
     enlace: "simuladores/medio-natural/0833-aprovechamiento-medio-natural/motosierra-segura/index.html",
     tipo: "Juego",
     para: "Móvil y ordenador",
@@ -223,7 +225,7 @@ const SIMULADORES = [
     titulo: "¿Habrá riesgo de incendio?",
     descripcion: "Previsión del riesgo de incendio con datos probables (AEMET) y lluvia real (IMIDA).",
     ciclos: ["medio-natural"],
-    modulo: "1664",
+    modulo: ["1664", "0836"],
     enlace: "simuladores/medio-natural/1664-digitalizacion/riesgo-incendio/index.html",
     tipo: "Simulador de previsión",
     para: "Móvil y ordenador",

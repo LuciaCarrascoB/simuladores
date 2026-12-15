@@ -240,11 +240,13 @@ function iniciar(){
     `<br>Licencia <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="license">${esc(WEB.licencia)}</a>`;
 
   const cicloDe = id => CICLOS.find(c => c.id === id);
+  /* Solo se muestran los módulos que tienen algún simulador */
+  const visibles = c => c.modulos.filter(m => !m.oculto && simsDe(c.id, m.codigo).length);
   const mods = s => [].concat(s.modulo || []);
   const simsDe = (ciclo, codigo) => SIMULADORES.filter(s => mods(s).includes(codigo) && (s.ciclos || []).includes(ciclo));
 
   // Cifras
-  const codigos = new Set(); CICLOS.forEach(c => c.modulos.filter(m => !m.oculto).forEach(m => codigos.add(m.codigo))); COMUNES.filter(m => !m.oculto).forEach(m => codigos.add(m.codigo));
+  const codigos = new Set(); CICLOS.forEach(c => visibles(c).forEach(m => codigos.add(c.id + m.codigo))); COMUNES.filter(m => !m.oculto).forEach(m => codigos.add(m.codigo));
   contar($("#n-modulos"), codigos.size); contar($("#n-sims"), SIMULADORES.length); contar($("#n-ciclos"), CICLOS.length);
   function contar(el, fin){ let n = 0; const paso = Math.max(1, Math.ceil(fin/30)); const t = setInterval(() => { n = Math.min(fin, n + paso); el.textContent = n; if (n >= fin) clearInterval(t); }, 30); }
 
@@ -256,7 +258,7 @@ function iniciar(){
         <span class="grande">${c.icono}</span>
         <small>${esc(c.grado)}</small>
         <h3>${esc(c.nombre)}</h3>
-        <div class="pie"><span class="chip">${c.modulos.filter(m => !m.oculto).length + COMUNES.filter(m => !m.oculto).length} módulos</span><span class="chip">${total} simulador${total === 1 ? "" : "es"}</span></div>
+        <div class="pie"><span class="chip">${visibles(c).length} módulos</span><span class="chip">${total} simulador${total === 1 ? "" : "es"}</span></div>
       </button>`;
     }).join("");
     document.querySelectorAll(".ciclo").forEach(b => b.onclick = () => { elegirCiclo(b.dataset.ciclo); $("#modulos").scrollIntoView({behavior:"smooth"}); });
@@ -281,7 +283,7 @@ function iniciar(){
     $("#titulo-modulos").textContent = c.nombre;
     $("#desc-modulos").textContent = "Seleccione un módulo para consultar sus simuladores.";
     $("#lista-modulos").innerHTML =
-      `<div class="sub">Módulos del ciclo</div><div class="modulos">${c.modulos.filter(m => !m.oculto).map(m => tarjetaModulo(m, c)).join("")}</div>` +
+      `<div class="sub">Módulos del ciclo</div><div class="modulos">${visibles(c).map(m => tarjetaModulo(m, c)).join("")}</div>` +
       (COMUNES.some(m => !m.oculto) ? `<div class="sub">Módulos comunes</div><div class="modulos">${COMUNES.filter(m => !m.oculto).map(m => tarjetaModulo(m, c)).join("")}</div>` : "");
     document.querySelectorAll(".modulo").forEach(b => b.onclick = () => abrirModulo(id, b.dataset.cod));
     if (location.hash.split("/")[0] !== "#" + id) history.replaceState(null, "", "#" + id);
