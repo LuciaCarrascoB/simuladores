@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Habrá riesgo de incendio? · Simulador de previsión · UT2</title>
+<style>
+:root{
+  --pri:#E65100;--pri-t:#FFF3E0;--pri-b:#FFCC80;
+  --verde:#2E7D32;--verde-t:#E8F5E9;--verde-b:#A5D6A7;
+  --azul:#1565C0;--azul-t:#E3F2FD;--azul-b:#90CAF9;
+  --ama:#F9A825;--ama-t:#FFF8E1;--ama-b:#FFE082;
+  --nar:#EF6C00;--nar-t:#FFF3E0;
+  --rojo:#C62828;--rojo-t:#FFEBEE;--rojo-b:#EF9A9A;
+  --txt:#212121;--gris:#5F6368;--borde:#DADCE0;--bg:#fff;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--txt);font-family:Arial,Helvetica,sans-serif}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+header{padding:12px 16px 8px;border-bottom:1px solid var(--borde);flex-shrink:0}
+header h1{margin:0;font-size:22px;color:var(--pri)}
+header .sub{margin:3px 0 0;color:var(--gris);font-size:14px}
+nav.tabs{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--borde);flex-shrink:0}
+nav.tabs button{flex:0 0 auto;border:1.5px solid var(--borde);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;color:var(--txt);font-family:inherit}
+nav.tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:bold}
+nav.tabs button.hecho:not(.on){border-color:var(--pri);color:var(--pri)}
+#scroller{flex:1;overflow-y:auto;padding:16px}
+section{display:none;max-width:1100px;margin:0 auto}
+section.on{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:860px){.grid,.grid3{grid-template-columns:1fr}}
+.card{border:1.5px solid var(--borde);border-radius:14px;padding:14px 16px;background:#fff}
+.card.v{background:var(--verde-t);border-color:var(--verde-b)}
+.card.a{background:var(--azul-t);border-color:var(--azul-b)}
+.card.n{background:var(--pri-t);border-color:var(--pri-b)}
+.card.y{background:var(--ama-t);border-color:var(--ama-b)}
+.card.r{background:var(--rojo-t);border-color:var(--rojo-b)}
+h2{font-size:21px;margin:4px 0 12px;color:var(--pri)}
+h3{font-size:17px;margin:0 0 8px}
+p,li{font-size:16px;line-height:1.45}
+p{margin:6px 0}
+ul,ol{margin:6px 0;padding-left:22px}
+.que{display:flex;gap:12px;align-items:flex-start;background:var(--azul-t);border:1.5px solid var(--azul-b);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.que .tit{font-weight:bold;color:var(--azul);font-size:16px;margin-bottom:4px}
+.que ol{margin:0}
+.ico{font-size:26px;line-height:1}
+.formula{font-size:19px;font-weight:bold;text-align:center;padding:10px;border-radius:10px;background:#fff;border:2px dashed var(--pri);margin:8px 0}
+.mini{display:flex;gap:10px;flex-wrap:wrap}
+.mini>div{flex:1 1 150px;background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:10px}
+.treinta{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.treinta>div{flex:1 1 120px;text-align:center;background:#fff;border:2px solid var(--pri);border-radius:12px;padding:10px;font-size:15px}
+.treinta b{display:block;font-size:24px;color:var(--pri)}
+.btn{background:var(--pri);color:#fff;border:none;border-radius:10px;padding:12px 18px;font-size:16px;font-weight:bold;cursor:pointer;font-family:inherit}
+.btn.sec{background:#fff;color:var(--pri);border:2px solid var(--pri)}
+.sig{display:flex;justify-content:flex-end;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+label{font-weight:bold;font-size:15px;display:block;margin:10px 0 4px}
+input,select,textarea{font-size:17px;padding:9px 10px;border:1.5px solid var(--borde);border-radius:8px;width:100%;font-family:inherit;background:#fff;color:var(--txt)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--azul);border-color:var(--azul)}
+.fila{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fila3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+@media(max-width:600px){.fila,.fila3{grid-template-columns:1fr}}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.opt{border:2px solid var(--borde);background:#fff;border-radius:12px;padding:12px 14px;font-size:16px;cursor:pointer;flex:1 1 110px;text-align:center;font-family:inherit;color:var(--txt)}
+.opt.on{border-color:var(--pri);background:var(--pri-t);font-weight:bold}
+.opt.ok{border-color:var(--verde);background:var(--verde-t)}
+.opt.mal{border-color:var(--rojo);background:var(--rojo-t)}
+.checks label{font-weight:normal;display:flex;gap:10px;align-items:center;margin:6px 0;font-size:16px;background:#fff;border:1.5px solid var(--borde);border-radius:10px;padding:9px 10px;cursor:pointer}
+.checks input{width:22px;height:22px;flex-shrink:0}
+.dias{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.dia{border:1.5px solid var(--borde);border-radius:12px;padding:10px;background:#fff;cursor:pointer;text-align:left;font-size:14.5px;font-family:inherit;color:var(--txt);line-height:1.4}
+.dia b{display:block;font-size:15.5px;margin-bottom:3px}
+.dia:hover{border-color:var(--pri)}
+.semaforo{display:flex;align-items:center;gap:14px;padding:16px;border-radius:14px;font-size:20px;font-weight:bold;margin:8px 0}
+.semaforo .luz{width:46px;height:46px;border-radius:50%;flex-shrink:0}
+.s0{background:var(--verde-t);border:2px solid var(--verde)} .s0 .luz{background:var(--verde)}
+.s1{background:var(--ama-t);border:2px solid var(--ama)} .s1 .luz{background:var(--ama)}
+.s2{background:#FFE0B2;border:2px solid var(--nar)} .s2 .luz{background:var(--nar)}
+.s3{background:var(--rojo-t);border:2px solid var(--rojo)} .s3 .luz{background:var(--rojo)}
+.nv{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.calc{background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:10px 14px}
+.calc .l{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px dashed var(--borde);font-size:16px}
+.calc .l:last-child{border-bottom:none}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--borde);padding:7px 9px;font-size:15px;text-align:left;vertical-align:top}
+th{background:var(--pri-t)}
+.scroll{overflow-x:auto}
+.aviso{font-size:14.5px;color:var(--gris)}
+.err{color:var(--rojo);font-weight:bold;font-size:15px;min-height:20px;margin-top:6px}
+.ok-t{color:var(--verde);font-weight:bold}
+.mal-t{color:var(--rojo);font-weight:bold}
+.ruta{display:flex;flex-direction:column;gap:8px}
+.ruta .r{display:flex;gap:12px;align-items:center;background:#fff;border:1.5px solid var(--borde);border-radius:12px;padding:10px 12px}
+.ruta .t{min-width:62px;font-weight:bold;color:var(--azul);font-size:15px}
+.ciclo{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
+.ciclo span.c{background:#fff;border:1.5px solid var(--borde);border-radius:999px;padding:6px 10px}
+.ciclo span.f{color:var(--gris)}
+pre.orden{white-space:pre-wrap;background:#fff;border:2px solid var(--pri);border-radius:12px;padding:14px;font-size:15.5px;line-height:1.5;font-family:Arial,Helvetica,sans-serif;margin:8px 0}
+.puntos{font-size:18px;font-weight:bold;color:var(--azul)}
+.quiz .q{margin:12px 0}
+.quiz .fb{font-size:15px;margin-top:4px;min-height:20px}
+.tarjeta{border:2px solid var(--pri-b);background:var(--pri-t);border-radius:14px;padding:14px;font-size:17px}
+.tarjeta .dato{font-size:22px;font-weight:bold}
+.diaCard{border:2px solid var(--azul-b);background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.diaCard h3{color:var(--azul)}
+.diaDec{border:1.5px solid var(--borde);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fff}
+.diaDec .d{font-size:16px;margin-bottom:6px}
+.pasos{counter-reset:p;list-style:none;padding:0}
+.pasos li{counter-increment:p;display:flex;gap:10px;align-items:flex-start;margin:8px 0}
+.pasos li:before{content:counter(p);background:var(--azul);color:#fff;border-radius:50%;min-width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:15px;margin-top:1px}
+.barra{letter-spacing:3px;color:var(--pri);font-size:18px;white-space:nowrap}
+.medalla{text-align:center;padding:16px;border:3px solid var(--pri);border-radius:16px;background:var(--pri-t);margin:10px 0}
+.medalla .m{font-size:54px;line-height:1.1}
+.medalla .tx{font-size:20px;font-weight:bold;color:var(--pri)}
+/* ajuste para Google Sites: nada se sale del margen */
+#scroller{overflow-x:hidden}
+.grid>*,.grid3>*,.fila>*,.fila3>*,.mini>div,.treinta>div,.opts>*{min-width:0}
+input,select,textarea{max-width:100%;min-width:0}
+pre.orden,td,th,p,li,h2,h3,.tarjeta,.diaDec .d{overflow-wrap:anywhere;word-break:break-word}
+.calc .l{flex-wrap:wrap}
+.calc .l span{min-width:0!important}
+.calc .l select{flex:1 1 180px!important;width:auto!important;min-width:0}
+@media(max-width:760px){.fila3{grid-template-columns:1fr}.treinta>div{flex:1 1 90px}.tarjeta .dato{font-size:19px}}
+footer{font-size:12.5px;color:var(--gris);margin:26px auto 8px;max-width:1100px;line-height:1.5;border-top:1px solid var(--borde);padding-top:10px}
+a{color:var(--azul)}
+@media (max-width:600px),(max-height:560px){header .sub{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>🔥 ¿Habrá riesgo de incendio en los próximos días?</h1>
+  <p class="sub">Simulador con datos probables (AEMET) y lluvia real (IMIDA) · UT2 Digitalización · CFGM Aprovechamiento y Conservación del Medio Natural · CIFEA de Jumilla</p>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-t="aprende" class="on">1 · Aprende</button>
+  <button data-t="mision">2 · Misión</button>
+  <button data-t="lluvia">3 · Lluvia</button>
+  <button data-t="prevision">4 · Previsión</button>
+  <button data-t="decide">5 · Decide</button>
+  <button data-t="comprueba">6 · Comprueba</button>
+  <button data-t="orden">7 · Parte de riesgo</button>
+  <button data-t="entrega">8 · Entrega</button>
+  <button data-t="retos">★ Retos</button>
+</nav>
+<main id="scroller">
+
+<!-- 1 APRENDE -->
+<section id="aprende" class="on">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (8 minutos)</div>
+    <ol><li>Lee las tarjetas. Son cortas.</li><li>Fíjate en la regla 30-30-30, en la lluvia y en el semáforo.</li><li>Responde las 5 preguntas de abajo. Si aciertas, pasa a la Misión.</li></ol>
+  </div></div>
+  <h2>Guía rápida: ¿cuándo será peligroso el día?</h2>
+  <div class="grid">
+    <div class="card y">
+      <h3>1. Datos pasados y datos probables</h3>
+      <div class="mini">
+        <div>📜 <b>Pasado (IMIDA)</b><br>Lo que ya ha pasado y se ha medido. Lo usamos para saber <b>cuánto ha llovido</b>.</div>
+        <div>🔮 <b>Probable (AEMET)</b><br>Lo que <b>seguramente</b> pasará los próximos días: temperatura, humedad y viento.</div>
+      </div>
+      <p style="margin-top:10px">Un técnico de guardia <b>no mira solo lo de ayer</b>. Mira lo que viene para <b>decidir antes</b> de que pase.</p>
+    </div>
+    <div class="card n">
+      <h3>2. El triángulo del fuego</h3>
+      <p>Para que haya fuego hacen falta <b>3 cosas a la vez</b>:</p>
+      <div class="mini">
+        <div>🌿 <b>Combustible</b><br>Hierba, matorral, ramas secas.</div>
+        <div>💨 <b>Oxígeno</b><br>El aire.</div>
+        <div>🔥 <b>Calor</b><br>Una chispa, una colilla, una quema.</div>
+      </div>
+      <p style="margin-top:10px">Si quitas una, no hay fuego. <b>Prevenir</b> es quitar combustible y evitar el calor (chispas, quemas).</p>
+    </div>
+    <div class="card a">
+      <h3>3. Tres datos del tiempo que mandan</h3>
+      <div class="mini">
+        <div>🌡️ <b>Temperatura</b><br>Con calor, la vegetación se seca.</div>
+        <div>💧 <b>Humedad relativa</b><br>Vapor de agua del aire, en %. <b>% bajo = aire seco</b>: la vegetación arde mejor.</div>
+        <div>🌬️ <b>Viento</b><br>Aviva el fuego y lleva chispas lejos.</div>
+      </div>
+    </div>
+    <div class="card n">
+      <h3>4. La regla 30-30-30</h3>
+      <div class="treinta">
+        <div><b>+30 °C</b>temperatura</div>
+        <div><b>−30 %</b>humedad</div>
+        <div><b>+30 km/h</b>viento</div>
+      </div>
+      <p>Cuenta <b>cuántas condiciones se cumplen</b>:</p>
+      <div class="scroll"><table>
+        <tr><th>Se cumplen</th><th>Nivel (en clase)</th></tr>
+        <tr><td>0</td><td><span class="nv" style="background:var(--verde)"></span>Verde · bajo</td></tr>
+        <tr><td>1</td><td><span class="nv" style="background:var(--ama)"></span>Amarillo · moderado</td></tr>
+        <tr><td>2</td><td><span class="nv" style="background:var(--nar)"></span>Naranja · alto</td></tr>
+        <tr><td>3</td><td><span class="nv" style="background:var(--rojo)"></span>Rojo · extremo</td></tr>
+      </table></div>
+    </div>
+    <div class="card v">
+      <h3>5. 🌧️ La lluvia de los últimos 30 días</h3>
+      <p>Si no ha llovido, la vegetación está seca y arde mejor.</p>
+      <div class="scroll"><table>
+        <tr><th>Lluvia en 30 días</th><th>Qué pasa</th></tr>
+        <tr><td><b>Menos de 10 mm</b></td><td>🏜️ Vegetación <b>muy seca</b>: <b>sube 1 color</b> (como mucho, rojo).</td></tr>
+        <tr><td>10 mm o más</td><td>🌿 No cambia el color. Con mucha lluvia el suelo está mejor, pero no te fíes.</td></tr>
+      </table></div>
+      <p class="aviso">Es un criterio de clase para aprender, no una norma oficial.</p>
+    </div>
+    <div class="card y">
+      <h3>6. Ojo con las unidades del viento</h3>
+      <p>Algunas estaciones dan el viento en <b>m/s</b>. Para pasarlo a km/h:</p>
+      <div class="formula">km/h = m/s × 3,6</div>
+      <p>Ejemplo: 10 m/s × 3,6 = <b>36 km/h</b>. ¡Ya pasa de 30!</p>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card r">
+      <h3>⚠️ 7. No es magia</h3>
+      <p>La regla 30-30-30 es <b>una ayuda para avisar</b>, no una ley de la naturaleza. Y una previsión <b>puede fallar</b>: cada mañana hay que mirarla otra vez.</p>
+      <p>Un estudio sobre 196 grandes incendios en España (2007-2016) vio que <b>solo en el 37 %</b> se cumplían las tres condiciones. El factor más decisivo fue <b>el viento</b>.</p>
+      <p><b>Las normas oficiales mandan siempre</b> (en Murcia, el Plan INFOMUR).</p>
+    </div>
+    <div class="card v">
+      <h3>✅ 8. ¿Qué hago según el color?</h3>
+      <div class="scroll"><table id="tablaMedidas"></table></div>
+    </div>
+  </div>
+  <div class="card quiz" style="margin-top:14px">
+    <h3>🎯 ¿Lo has pillado? (5 preguntas)</h3>
+    <div id="quiz"></div>
+    <p id="quizRes" class="puntos"></p>
+  </div>
+  <div class="sig"><button class="btn" data-ir="mision">Siguiente: tu misión →</button></div>
+</section>
+
+<!-- 2 MISION -->
+<section id="mision">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (3 minutos)</div>
+    <ol><li>Lee tu misión.</li><li>Escribe tu nombre y elige la tarea de la cuadrilla.</li><li>Mira cómo te van a evaluar y pulsa «Siguiente».</li></ol>
+  </div></div>
+  <h2>Tu misión</h2>
+  <div class="grid">
+    <div class="card n">
+      <h3>👷 Eres el técnico/a de guardia de una cuadrilla forestal</h3>
+      <p>Trabajáis en los montes de <b>la zona que te toca</b> (la eliges abajo con tu número de lista). Hoy tienes que decidir <b>el riesgo de los próximos 3 días</b> y <b>las precauciones</b>.</p>
+      <p>Si te pasas de prudente, se pierde un día de trabajo. Si te quedas corto, la cuadrilla puede provocar un incendio. Decide <b>con datos</b>.</p>
+      <label for="nombre">Tu nombre</label>
+      <input id="nombre" placeholder="Nombre y apellido">
+      <label for="nLista">Tu número de lista</label>
+      <input id="nLista" type="number" min="1" max="25" step="1" inputmode="numeric" placeholder="Ej.: 7">
+      <div id="lugarTxt" style="margin-top:8px"></div>
+      <label for="tarea">Tarea prevista para estos días</label>
+      <select id="tarea">
+        <option value="desbroce" data-maq="1">Desbroce con desbrozadora</option>
+        <option value="poda" data-maq="1">Poda con motosierra</option>
+        <option value="faja" data-maq="1">Apertura de faja auxiliar con maquinaria</option>
+        <option value="plantacion" data-maq="0">Plantación manual</option>
+        <option value="senda" data-maq="0">Mantenimiento de sendas con herramienta manual</option>
+      </select>
+    </div>
+    <div class="card">
+      <h3>🗺️ Ruta de la sesión</h3>
+      <div class="ruta">
+        <div class="r"><span class="t">8 min</span><span><b>1 · Aprende:</b> guía rápida y 5 preguntas.</span></div>
+        <div class="r"><span class="t">3 min</span><span><b>2 · Misión:</b> tu papel y la tarea.</span></div>
+        <div class="r"><span class="t">10 min</span><span><b>3 · Lluvia:</b> IMIDA, cuánto ha llovido en 30 días.</span></div>
+        <div class="r"><span class="t">15 min</span><span><b>4 · Previsión:</b> AEMET, los próximos 3 días.</span></div>
+        <div class="r"><span class="t">10 min</span><span><b>5 · Decide:</b> primero decides tú, sin ayuda.</span></div>
+        <div class="r"><span class="t">5 min</span><span><b>6 · Comprueba:</b> el simulador cuenta y te corrige.</span></div>
+        <div class="r"><span class="t">5 min</span><span><b>7 · Parte de riesgo:</b> las órdenes para la cuadrilla.</span></div>
+        <div class="r"><span class="t">10 min</span><span><b>8 · Entrega:</b> preguntas, tu nota y tu medalla.</span></div>
+        <div class="r"><span class="t">Extra</span><span><b>★ Retos:</b> 6 días para decidir rápido.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card">
+      <h3>🔁 El círculo de la 4.0</h3>
+      <div class="ciclo">
+        <span class="c">📡 Medir: las estaciones</span><span class="f">→</span>
+        <span class="c">📶 Enviar: IMIDA y AEMET</span><span class="f">→</span>
+        <span class="c">🖥️ Analizar: el simulador</span><span class="f">→</span>
+        <span class="c">🧠 Decidir: tú</span><span class="f">→</span>
+        <span class="c">👷 Actuar: el parte de riesgo</span>
+      </div>
+    </div>
+    <div class="card y">
+      <h3>📏 ¿Cómo te vamos a evaluar?</h3>
+      <div class="scroll"><table>
+        <tr><th>Qué se mira</th><th>Para sacar 4 ★</th></tr>
+        <tr><td>📡 1. Datos</td><td>Datos reales de IMIDA y AEMET, completos.</td></tr>
+        <tr><td>🧮 2. Colores</td><td>Aciertas el color de los 3 días.</td></tr>
+        <tr><td>🦺 3. Seguridad</td><td>Eliges bien el peor día y todas las precauciones.</td></tr>
+        <tr><td>✍️ 4. Explicas</td><td>Respondes las 3 preguntas con tus palabras.</td></tr>
+        <tr><td>🔁 5. Digitalización</td><td>Sabes de dónde sale cada dato y quién hace cada paso.</td></tr>
+      </table></div>
+      <p class="aviso">Cada apartado va de 1 a 4 ★. Total: <b>20 puntos</b>. Al final ves tu resultado y ganas una medalla 🥇🥈🥉.</p>
+    </div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="aprende">← Aprende</button><button class="btn" data-ir="lluvia">Siguiente: la lluvia →</button></div>
+</section>
+
+<!-- 3 LLUVIA -->
+<section id="lluvia">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (10 minutos)</div>
+    <ol><li>Abre la web del SIAM (IMIDA) en otra pestaña.</li><li>Mira cuánto ha llovido en los <b>últimos 30 días</b> y suma los milímetros.</li><li>Escribe el total aquí. Si la web no carga, usa un ejemplo.</li></ol>
+  </div></div>
+  <h2>📜 Dato pasado: la lluvia (IMIDA)</h2>
+  <div class="card y bannerLugar" style="margin-bottom:14px"></div>
+  <div class="grid">
+    <div class="card a">
+      <h3>📡 Pasos en la web del SIAM</h3>
+      <ol class="pasos">
+        <li><span>Entra en <a href="http://siam.imida.es" target="_blank" rel="noopener">siam.imida.es</a> (se abre en otra pestaña).</span></li>
+        <li><span>Busca la consulta de <b>datos de las estaciones</b>.</span></li>
+        <li><span>Elige la estación <b>más cercana a <span class="lugar">tu ubicación</span></b>.</span></li>
+        <li><span>Abre los <b>datos diarios</b> y pon las fechas de los <b>últimos 30 días</b>.</span></li>
+        <li><span>Busca la columna de <b>precipitación (lluvia)</b>, en mm.</span></li>
+        <li><span>Suma todos los días. ¿No sabes sumar 30 números? Usa la ayuda de la derecha 👉</span></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>✍️ Tus datos de lluvia</h3>
+      <label for="estacion">Estación del IMIDA</label>
+      <input id="estacion" placeholder="Nombre de la estación">
+      <label for="llLista">🧮 Ayuda para sumar (opcional)</label>
+      <textarea id="llLista" rows="2" placeholder="Pega aquí los mm de cada día, separados por espacios. Ej.: 0 0 2,5 0 0 1"></textarea>
+      <div class="sig" style="justify-content:flex-start;margin:6px 0"><button class="btn sec" id="sumar" type="button">➕ Sumar</button></div>
+      <label for="ll">🌧️ Lluvia total de los últimos 30 días (mm)</label>
+      <input id="ll" type="number" min="0" max="500" step="0.1" inputmode="decimal" placeholder="Ej.: 7,5">
+      <div id="llEstado" style="margin-top:10px"></div>
+      <div id="errLl" class="err"></div>
+    </div>
+  </div>
+  <div class="card y" style="margin-top:14px">
+    <h3>🛟 ¿La web no carga? Elige un ejemplo de lluvia</h3>
+    <p class="aviso">Son valores de ejemplo, no medidas reales.</p>
+    <div class="opts" id="llEj"></div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="mision">← Misión</button><button class="btn" id="aPrevision">Siguiente: la previsión →</button></div>
+</section>
+
+<!-- 4 PREVISION -->
+<section id="prevision">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (15 minutos)</div>
+    <ol><li>Abre la web de AEMET y busca Jumilla.</li><li>Copia los datos de <b>los 3 próximos días</b>. <b>Mira la unidad del viento.</b></li><li>Si la web no carga, elige una previsión de ejemplo.</li></ol>
+  </div></div>
+  <h2>🔮 Datos probables: la previsión (AEMET)</h2>
+  <div class="card y bannerLugar" style="margin-bottom:14px"></div>
+  <div class="grid">
+    <div class="card a">
+      <h3>📡 Pasos en la web de AEMET</h3>
+      <ol class="pasos">
+        <li><span>Entra en <a href="https://www.aemet.es" target="_blank" rel="noopener">aemet.es</a> (se abre en otra pestaña).</span></li>
+        <li><span>En el buscador escribe <b class="lugar">tu ubicación</b> y elige <b><span class="lugar">tu ubicación</span> (Murcia)</b>.</span></li>
+        <li><span>Abre la <b>predicción de los próximos días</b> (la tabla por días u horas).</span></li>
+        <li><span>Para cada uno de los <b>3 próximos días</b> apunta: temperatura <b>máxima</b>, humedad <b>mínima</b> y el viento <b>más fuerte</b>.</span></li>
+      </ol>
+      <p class="aviso">Pista: usa siempre los valores <b>más peligrosos</b> del día. Si solo ves datos por horas: la temperatura más alta, la humedad más baja y el viento (o racha) más fuerte. El viento de AEMET suele ir en <b>km/h</b>.</p>
+    </div>
+    <div class="card y">
+      <h3>🛟 ¿La web no carga? Elige una previsión de ejemplo</h3>
+      <p class="aviso">Son previsiones inventadas para practicar, no datos reales de AEMET.</p>
+      <div class="dias" id="diasEj"></div>
+      <p id="origen" class="aviso"></p>
+    </div>
+  </div>
+  <h3 style="margin:14px 0 8px">✍️ Tus datos de los 3 días</h3>
+  <div id="diasForm"></div>
+  <div id="errDatos" class="err"></div>
+  <div class="sig"><button class="btn sec" data-ir="lluvia">← Lluvia</button><button class="btn" id="aDecidir">Siguiente: decide →</button></div>
+</section>
+
+<!-- 5 DECIDE -->
+<section id="decide">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (10 minutos)</div>
+    <ol><li>Para cada día: cuenta las condiciones 30-30-30.</li><li>Mira la lluvia: si es menos de 10 mm, <b>sube 1 color</b>.</li><li><b>Decide tú primero</b>: color de cada día, peor día y precauciones.</li><li>Pulsa «Comprobar».</li></ol>
+  </div></div>
+  <h2>Decide tú primero</h2>
+  <div class="card y" style="margin-bottom:14px">
+    <h3>🧰 Chuleta de 3 pasos</h3>
+    <ol class="pasos">
+      <li><span>Cuenta: 🌡️ más de 30 °C, 💧 menos de 30 %, 🌬️ más de 30 km/h. → 0 verde · 1 amarillo · 2 naranja · 3 rojo.</span></li>
+      <li><span>🌧️ ¿Menos de 10 mm en 30 días? Sube <b>un color</b>. (El rojo no sube más.)</span></li>
+      <li><span>Ese es el color del día.</span></li>
+    </ol>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3>📋 Paso 1: el color de cada día</h3>
+      <div id="resumen"></div>
+    </div>
+    <div class="card n">
+      <h3>⚠️ Paso 2: ¿cuál es el peor día?</h3>
+      <div class="opts" id="optsPeor"></div>
+      <h3 style="margin-top:12px">🦺 Paso 3: precauciones para el peor día</h3>
+      <div class="checks" id="checks"></div>
+      <div id="errDec" class="err"></div>
+    </div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="prevision">← Previsión</button><button class="btn" id="comprobar">Comprobar ✔</button></div>
+</section>
+
+<!-- 6 COMPRUEBA -->
+<section id="comprueba">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (5 minutos)</div>
+    <ol><li>Mira el semáforo del peor día.</li><li>Revisa la tabla: qué condiciones se cumplen y cómo cambia la lluvia.</li><li>Compara con lo que decidiste.</li></ol>
+  </div></div>
+  <h2>Comprueba tu decisión</h2>
+  <div id="resultado"><p>Primero decide en la pestaña <b>5 · Decide</b> y pulsa «Comprobar».</p></div>
+  <div class="sig"><button class="btn sec" data-ir="decide">← Decide</button><button class="btn" data-ir="orden">Siguiente: parte de riesgo →</button></div>
+</section>
+
+<!-- 7 PARTE -->
+<section id="orden">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (5 minutos)</div>
+    <ol><li>Revisa el parte de riesgo creado con tus datos.</li><li>Añade un comentario si quieres.</li><li>Pasa a la Entrega: el parte se añade solo.</li></ol>
+  </div></div>
+  <h2>Parte de riesgo para la cuadrilla</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>💬 Comentario (opcional)</h3>
+      <textarea id="coment" rows="3" placeholder="Ej.: hay mucho pasto seco en la zona de trabajo"></textarea>
+      <p class="aviso" style="margin-top:10px">Un buen parte dice: <b>dato → decisión → acción</b>.</p>
+    </div>
+    <div class="card n">
+      <h3>📝 Tu parte</h3>
+      <pre class="orden" id="textoOrden">Primero completa los datos y la decisión.</pre>
+    </div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="comprueba">← Comprueba</button><button class="btn" data-ir="entrega">Siguiente: entrega →</button></div>
+</section>
+
+<!-- 8 ENTREGA -->
+<section id="entrega">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (10 minutos)</div>
+    <ol><li>Responde las preguntas.</li><li>Pulsa «Generar mi entrega»: verás tu <b>nota por apartados</b> y tu <b>medalla</b>.</li><li>Pulsa «Copiar» y pégalo en Classroom. Si no copia, pulsa «Descargar».</li></ol>
+  </div></div>
+  <h2>Entrega final</h2>
+  <div class="grid">
+    <div class="card">
+      <div class="fila">
+        <div><label for="eNombre">Nombre</label><input id="eNombre" placeholder="Nombre y apellido"></div>
+        <div><label for="eGrupo">Grupo</label><input id="eGrupo" placeholder="Ej.: 1.º ACMN"></div>
+      </div>
+      <label>1. ¿Quién hace cada paso del círculo 4.0?</label>
+      <div class="calc" id="circuloQ"></div>
+      <label>2. ¿De dónde sale cada dato?</label>
+      <div class="calc" id="fuenteQ"></div>
+      <label for="eP2">3. ¿Coincidieron tus colores con la regla? Si fallaste, ¿en qué día y por qué?</label>
+      <textarea id="eP2" rows="3" placeholder="Una o dos frases"></textarea>
+      <div class="fila">
+        <div><label for="eP3">4. Una ventaja para la EMPRESA forestal</label><input id="eP3" placeholder="Ej.: menos accidentes"></div>
+        <div><label for="eP4">5. Una ventaja para la GENTE del pueblo</label><input id="eP4" placeholder="Ej.: …"></div>
+      </div>
+      <label>6. ¿Cómo de seguro/a te sientes decidiendo el riesgo con datos?</label>
+      <div class="opts" id="eAuto">
+        <button class="opt" data-v="1">😟 Nada</button><button class="opt" data-v="2">😐 Poco</button><button class="opt" data-v="3">🙂 Bastante</button><button class="opt" data-v="4">😎 Mucho</button>
+      </div>
+      <div id="errEnt" class="err"></div>
+      <div class="sig" style="justify-content:flex-start"><button class="btn" id="generar">Generar mi entrega</button></div>
+    </div>
+    <div>
+      <div class="card n" id="cardRubrica" style="display:none;margin-bottom:14px">
+        <h3>🏅 Tu resultado</h3>
+        <div id="rubrica"></div>
+      </div>
+      <div class="card n">
+        <h3>📦 Tu entrega</h3>
+        <pre class="orden" id="textoEntrega">Responde y pulsa «Generar mi entrega».</pre>
+        <div class="sig" style="justify-content:flex-start"><button class="btn" id="copiar">📋 Copiar</button><button class="btn sec" id="descargar">⬇️ Descargar</button><button class="btn" id="enviar" style="display:none">📤 Enviar a mi profesor</button><span id="copiado" class="ok-t" style="align-self:center"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="sig"><button class="btn sec" data-ir="orden">← Parte de riesgo</button><button class="btn" data-ir="retos">¿Has terminado? Retos ★</button></div>
+</section>
+
+<!-- RETOS -->
+<section id="retos">
+  <div class="que"><div class="ico">🧭</div><div>
+    <div class="tit">Qué haces aquí (extra)</div>
+    <ol><li>Te salen 6 días distintos, uno detrás de otro.</li><li>Elige rápido el color del día. ¡Cuidado con las unidades del viento y con la lluvia!</li><li>Intenta sacar 6 de 6.</li></ol>
+  </div></div>
+  <h2>Retos: 6 días, 6 decisiones</h2>
+  <div class="card" id="retoBox"></div>
+  <div class="sig"><button class="btn sec" data-ir="entrega">← Entrega</button></div>
+</section>
+
+<footer>
+  Simulador didáctico y orientativo. La regla 30-30-30 y el criterio de la lluvia son criterios divulgativos de clase: el riesgo real depende también del combustible, del relieve y de las personas. Una previsión puede cambiar: hay que revisarla cada día. En la Región de Murcia mandan siempre las normas oficiales del Plan INFOMUR y las indicaciones de emergencias (112).<br>
+  Fuentes: lluvia medida por el SIAM-IMIDA (<a href="http://siam.imida.es" target="_blank" rel="noopener">siam.imida.es</a>); previsión de <a href="https://www.aemet.es" target="_blank" rel="noopener">AEMET</a>. Regla 30-30-30 y análisis de 196 grandes incendios (2007-2016) de la Fundación Civio, citados en <a href="https://www.xataka.com/magnet/espana-no-hay-verano-incendios-forestales-tampoco-que-no-se-hable-temible-regla-30-30-30" target="_blank" rel="noopener">Xataka</a> y <a href="https://www.elindependiente.com/sociedad/2026/07/30/regla-meteorologica-detras-incendios-forestales/amp/" target="_blank" rel="noopener">El Independiente</a> (2026). Caso de Los Gallardos: previsión publicada por <a href="https://www.elespanol.com/ciencia/meteorologia/20260710/calor-extremo-baja-humedad-fuertes-vientos-regla-propulsado-fuego-gallardos/1003744317180_0.html" target="_blank" rel="noopener">El Español</a> (10/07/2026). Los demás días de ejemplo son valores inventados para practicar.
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+'use strict';
+var LLUVIA_SECA=10; // mm en 30 días: por debajo, sube 1 color
+// Pega aquí la URL de tu Apps Script publicado (termina en /exec). Si se deja vacía, el botón «Enviar» no aparece.
+var ENDPOINT='';
+// Ubicaciones: el número de lista (1 a 25) decide la zona de cada alumno. Puedes cambiar los nombres.
+var LUGARES=['Jumilla','Yecla','Moratalla','Caravaca de la Cruz','Cehegín','Bullas','Calasparra','Cieza','Abarán','Blanca','Ricote','Archena','Fortuna','Abanilla','Mula','Pliego','Alhama de Murcia','Totana','Lorca','Puerto Lumbreras','Águilas','Mazarrón','Cartagena','Aledo','Fuente Álamo de Murcia'];
+var NIV=[
+  {t:'Verde · riesgo bajo',c:'s0',k:'verde'},
+  {t:'Amarillo · riesgo moderado',c:'s1',k:'amarillo'},
+  {t:'Naranja · riesgo alto',c:'s2',k:'naranja'},
+  {t:'Rojo · riesgo extremo',c:'s3',k:'rojo'}
+];
+var MED=[
+  {id:'agua',t:'Llevar agua o extintor al tajo',req:[0,1,2,3]},
+  {id:'112',t:'Avisar al 112 si se ve humo',req:[0,1,2,3]},
+  {id:'quemas',t:'No hacer quemas',req:[1,2,3]},
+  {id:'vigil',t:'Reforzar la vigilancia: alguien pendiente del humo',req:[2,3]},
+  {id:'maq',t:'Parar la maquinaria que hace chispas (desbrozadora, motosierra, radial)',req:[3]}
+];
+// Previsiones de ejemplo (3 días) con lluvia de 30 días
+var EJ=[
+  {n:'Semana tranquila de noviembre',ll:38,d:[[19,55,12,'kmh'],[18,60,10,'kmh'],[20,50,15,'kmh']]},
+  {n:'Ola de calor de agosto (casi sin lluvia)',ll:3,d:[[33,32,15,'kmh'],[36,25,9,'ms'],[30,30,20,'kmh']]},
+  {n:'Poniente de primavera',ll:22,d:[[24,40,45,'kmh'],[26,28,38,'kmh'],[22,45,20,'kmh']]}
+];
+var LLEJ=[{n:'Mes seco',v:3},{n:'Mes normal',v:18},{n:'Mes lluvioso',v:55}];
+// Retos (un día suelto, con lluvia de 30 días si se conoce)
+var DIAS=[
+  {n:'Noviembre, día tranquilo',t:19,h:55,v:12,u:'kmh',ll:38},
+  {n:'Septiembre caluroso sin viento',t:33,h:35,v:15,u:'kmh',ll:25},
+  {n:'Primavera con mucho viento',t:24,h:40,v:45,u:'kmh',ll:20},
+  {n:'Junio seco y caluroso',t:34,h:22,v:20,u:'kmh',ll:6},
+  {n:'Agosto, estación en m/s',t:36,h:25,v:9,u:'ms',ll:12},
+  {n:'Julio con poniente',t:39,h:15,v:42,u:'kmh',ll:2},
+  {n:'Octubre templado tras lluvias',t:22,h:50,v:10,u:'kmh',ll:60},
+  {n:'Día suave pero sin llover un mes',t:28,h:45,v:8,u:'kmh',ll:3},
+  {n:'Caso real: Los Gallardos (Almería), julio de 2026',t:40,h:20,v:50,u:'kmh',real:true}
+];
+var CUANDO=['mañana','pasado mañana','dentro de 3 días'];
+var st={lugar:null,nLista:null,dec:[null,null,null],peor:null,comprobado:false,ejemplo:null,quiz:{},auto:null,retos:null,res:null};
+var $=function(id){return document.getElementById(id)};
+var fmt=function(x,d){if(d===undefined)d=1;return Number(x).toLocaleString('es-ES',{minimumFractionDigits:0,maximumFractionDigits:d})};
+var num=function(v){if(v===null||v===undefined)return NaN;v=String(v).replace(',','.').trim();if(v==='')return NaN;return Number(v)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+
+// --- pestañas
+var tabs=document.querySelectorAll('#tabs button');
+function ir(t){
+  tabs.forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
+  document.querySelectorAll('main section').forEach(function(s){s.classList.toggle('on',s.id===t)});
+  $('scroller').scrollTop=0;
+  pintaLugar();
+  if(t==='decide')pintaDecide();
+  if(t==='orden')pintaOrden();
+  if(t==='entrega'){pintaOrden();if(!$('eNombre').value)$('eNombre').value=$('nombre').value;}
+  if(t==='retos'&&!reto.lista)nuevaRonda();
+}
+tabs.forEach(function(b){b.addEventListener('click',function(){ir(b.dataset.t)})});
+document.querySelectorAll('[data-ir]').forEach(function(b){b.addEventListener('click',function(){ir(b.dataset.ir)})});
+function marcaHecho(t){tabs.forEach(function(b){if(b.dataset.t===t)b.classList.add('hecho')})}
+
+// --- tabla de medidas por color
+var COLS=['var(--verde)','var(--ama)','var(--nar)','var(--rojo)'];
+var TXT=[
+  'Trabajo normal. Agua o extintor a mano. Avisa al 112 si ves humo.',
+  'Lo anterior y <b>nada de quemas</b>.',
+  'Lo anterior y <b>vigilancia reforzada</b>. Maquinaria con mucha precaución.',
+  'Lo anterior y <b>parar la maquinaria que hace chispas</b>. Cambia la tarea y sigue las indicaciones de emergencias.'
+];
+var tm='<tr><th>Color</th><th>Precauciones</th></tr>';
+NIV.forEach(function(n,i){tm+='<tr><td><span class="nv" style="background:'+COLS[i]+'"></span>'+cap(n.k)+'</td><td>'+TXT[i]+'</td></tr>'});
+$('tablaMedidas').innerHTML=tm;
+
+// --- quiz
+var QUIZ=[
+  {q:'¿Qué significa una humedad relativa del 15 %?',o:['Aire muy seco','Aire muy húmedo','Que va a llover'],c:0,e:'Un % bajo indica aire seco: la vegetación arde con facilidad.'},
+  {q:'El viento es de 10 m/s. ¿Cuánto es en km/h?',o:['10 km/h','36 km/h','3,6 km/h'],c:1,e:'10 × 3,6 = 36 km/h.'},
+  {q:'38 °C, humedad del 18 % y viento de 12 km/h. ¿Cuántas condiciones se cumplen?',o:['1','2','3'],c:1,e:'Se cumplen temperatura y humedad; el viento no llega a 30 km/h. Naranja.'},
+  {q:'La regla da amarillo, pero en 30 días solo han caído 4 mm. ¿Qué color usas?',o:['Amarillo','Naranja','Verde'],c:1,e:'Menos de 10 mm = vegetación muy seca: sube 1 color. Amarillo → naranja.'},
+  {q:'¿Para qué sirve la previsión de AEMET frente a los datos de ayer?',o:['Para saber qué puede pasar los próximos días','Para saber lo que ya pasó','Para medir la lluvia'],c:0,e:'La previsión es un dato probable: permite decidir antes de que pase.'}
+];
+var qh='';
+QUIZ.forEach(function(q,i){
+  qh+='<div class="q"><p><b>'+(i+1)+'. '+q.q+'</b></p><div class="opts">';
+  q.o.forEach(function(o,j){qh+='<button class="opt" data-q="'+i+'" data-o="'+j+'">'+o+'</button>'});
+  qh+='</div><div class="fb" id="fb'+i+'"></div></div>';
+});
+$('quiz').innerHTML=qh;
+document.querySelectorAll('#quiz .opt').forEach(function(b){b.addEventListener('click',function(){
+  var i=+b.dataset.q,j=+b.dataset.o,q=QUIZ[i];
+  document.querySelectorAll('#quiz .opt[data-q="'+i+'"]').forEach(function(x){x.classList.remove('ok','mal')});
+  if(j===q.c){b.classList.add('ok');$('fb'+i).innerHTML='<span class="ok-t">¡Correcto!</span> '+q.e;}
+  else{b.classList.add('mal');$('fb'+i).innerHTML='<span class="mal-t">Casi.</span> Vuelve a intentarlo.';}
+  st.quiz[i]=(j===q.c);
+  var ok=0;for(var k=0;k<QUIZ.length;k++)if(st.quiz[k])ok++;
+  $('quizRes').textContent='Aciertos: '+ok+' de '+QUIZ.length+(ok===QUIZ.length?' · ¡Listo para la misión! 🎉':'');
+  if(ok===QUIZ.length)marcaHecho('aprende');
+})});
+
+// --- fechas
+function fechaDia(i){var d=new Date();d.setDate(d.getDate()+i+1);return d}
+function etDia(i){
+  var d=fechaDia(i),s;
+  try{s=d.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'numeric'})}catch(e){s=d.getDate()+'/'+(d.getMonth()+1)}
+  return 'Día '+(i+1)+' · '+CUANDO[i]+' ('+s+')';
+}
+function fechaCorta(i){var d=fechaDia(i);return ('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear()}
+
+// --- formulario de los 3 días
+var fh='';
+for(var i=0;i<3;i++){
+  fh+='<div class="diaCard"><h3>📅 '+etDia(i)+'</h3><div class="fila3">'+
+    '<div><label for="t'+i+'">🌡️ Temperatura máxima (°C)</label><input id="t'+i+'" type="number" min="-15" max="50" step="0.1" inputmode="decimal" placeholder="Ej.: 31,5"></div>'+
+    '<div><label for="h'+i+'">💧 Humedad mínima (%)</label><input id="h'+i+'" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="Ej.: 25"></div>'+
+    '<div><label for="v'+i+'">🌬️ Viento más fuerte</label><div class="fila"><input id="v'+i+'" type="number" min="0" max="200" step="0.1" inputmode="decimal" placeholder="Ej.: 28"><select id="u'+i+'"><option value="kmh">km/h</option><option value="ms">m/s</option></select></div></div>'+
+    '</div><p id="conv'+i+'" class="aviso"></p></div>';
+}
+$('diasForm').innerHTML=fh;
+
+// --- ejemplos de lluvia y de previsión
+var lh='';LLEJ.forEach(function(x,i){lh+='<button class="opt" data-l="'+i+'">'+x.n+'<br><b>'+x.v+' mm</b></button>'});
+$('llEj').innerHTML=lh;
+document.querySelectorAll('#llEj .opt').forEach(function(b){b.addEventListener('click',function(){
+  var x=LLEJ[+b.dataset.l];$('ll').value=x.v;$('estacion').value='Ejemplo';st.llEjemplo=true;$('errLl').textContent='';pintaLluvia();resetDecision();
+})});
+var dh='';
+EJ.forEach(function(e,i){
+  dh+='<button class="dia" data-e="'+i+'"><b>'+e.n+'</b>';
+  e.d.forEach(function(d,k){dh+='Día '+(k+1)+': '+fmt(d[0])+' °C · '+fmt(d[1],0)+' % · '+fmt(d[2])+' '+(d[3]==='ms'?'m/s':'km/h')+'<br>'});
+  dh+='🌧️ Lluvia 30 días: '+e.ll+' mm</button>';
+});
+$('diasEj').innerHTML=dh;
+document.querySelectorAll('.dia').forEach(function(b){b.addEventListener('click',function(){
+  var e=EJ[+b.dataset.e];
+  e.d.forEach(function(d,k){$('t'+k).value=d[0];$('h'+k).value=d[1];$('v'+k).value=d[2];$('u'+k).value=d[3]});
+  $('ll').value=e.ll;$('estacion').value='Ejemplo';
+  st.ejemplo=e.n;
+  $('origen').innerHTML='Usando: <b>'+e.n+'</b> (incluye la lluvia: mira la pestaña 3).';
+  $('errDatos').textContent='';
+  pintaConv();pintaLluvia();resetDecision();
+})});
+for(var q=0;q<3;q++){['t','h','v','u'].forEach(function(p){
+  var id=p+q;
+  $(id).addEventListener('input',function(){
+    if(st.ejemplo){st.ejemplo=null;$('origen').textContent='Datos escritos por ti.';}
+    pintaConv();resetDecision();
+  });
+})}
+$('ll').addEventListener('input',function(){st.llEjemplo=false;pintaLluvia();resetDecision()});
+$('tarea').addEventListener('input',resetDecision);
+pintaLugar();
+$('sumar').addEventListener('click',function(){
+  var partes=$('llLista').value.replace(/,/g,'.').split(/[\s;]+/).filter(function(x){return x!==''});
+  var s=0,mal=false;partes.forEach(function(x){var n=Number(x);if(isNaN(n)||n<0)mal=true;else s+=n});
+  if(!partes.length||mal){$('errLl').textContent='Escribe solo números separados por espacios.';return}
+  $('errLl').textContent='';$('ll').value=Math.round(s*10)/10;st.llEjemplo=false;pintaLluvia();resetDecision();
+});
+
+function pintaLugar(){
+  var l=st.lugar;
+  document.querySelectorAll('.lugar').forEach(function(x){x.textContent=l||'tu ubicación'});
+  var b=l?'📍 Tu zona de trabajo: <b>'+esc(l)+'</b> (nº de lista '+st.nLista+'). Todos los datos son de <b>'+esc(l)+'</b> o de la estación más cercana.':'⚠️ Primero escribe tu <b>número de lista</b> en la pestaña <b>2 · Misión</b>.';
+  document.querySelectorAll('.bannerLugar').forEach(function(x){x.innerHTML=b});
+  $('lugarTxt').innerHTML=l?'<div class="semaforo s0" style="font-size:17px"><span class="luz" style="width:30px;height:30px"></span><span>📍 Tu zona: <b>'+esc(l)+'</b></span></div>':'';
+}
+$('nLista').addEventListener('input',function(){
+  var n=num(this.value);
+  if(!isNaN(n)&&n>=1&&n<=LUGARES.length&&n===Math.floor(n)){st.nLista=n;st.lugar=LUGARES[n-1]}else{st.nLista=null;st.lugar=null}
+  pintaLugar();resetDecision();
+});
+function lugarOK(){return st.lugar?'':'Primero escribe tu número de lista (de 1 a '+LUGARES.length+') en la pestaña 2 · Misión.'}
+function pintaLluvia(){
+  var v=num($('ll').value),h='';
+  if(!isNaN(v)&&v>=0){
+    if(v<LLUVIA_SECA)h='<div class="semaforo s3" style="font-size:17px"><span class="luz" style="width:30px;height:30px"></span><span>🏜️ '+fmt(v)+' mm: vegetación <b>MUY SECA</b>. Cada día <b>sube 1 color</b>.</span></div>';
+    else h='<div class="semaforo s0" style="font-size:17px"><span class="luz" style="width:30px;height:30px"></span><span>🌿 '+fmt(v)+' mm: la lluvia <b>no cambia</b> el color.</span></div>';
+  }
+  $('llEstado').innerHTML=h;
+}
+function pintaConv(){
+  for(var i=0;i<3;i++){
+    var v=num($('v'+i).value);
+    $('conv'+i).innerHTML=(!isNaN(v)&&$('u'+i).value==='ms')?('Conversión: '+fmt(v)+' m/s × 3,6 = <b>'+fmt(v*3.6)+' km/h</b>'):'';
+  }
+}
+function vk(i){var v=num($('v'+i).value);return $('u'+i).value==='ms'?v*3.6:v}
+function llOK(){
+  var l=num($('ll').value);
+  if(isNaN(l))return 'Falta la lluvia de los últimos 30 días. Si no has tenido lluvia, escribe 0.';
+  if(l<0||l>500)return 'La lluvia de 30 días debe estar entre 0 y 500 mm. Revisa el dato.';
+  return '';
+}
+function diasOK(){
+  for(var i=0;i<3;i++){
+    var t=num($('t'+i).value),h=num($('h'+i).value),v=num($('v'+i).value),p='Día '+(i+1)+': ';
+    if(isNaN(t))return p+'falta la temperatura máxima.';
+    if(t<-15||t>50)return p+'la temperatura debe estar entre −15 y 50 °C. Revisa el dato.';
+    if(isNaN(h))return p+'falta la humedad mínima.';
+    if(h<0||h>100)return p+'la humedad va de 0 a 100 %.';
+    if(isNaN(v))return p+'falta el viento.';
+    if(v<0||v>200)return p+'revisa el viento: no puede ser negativo ni tan alto.';
+  }
+  return '';
+}
+$('aPrevision').addEventListener('click',function(){
+  var e=lugarOK()||llOK();$('errLl').textContent=e;
+  if(!e){marcaHecho('lluvia');marcaHecho('mision');ir('prevision');}
+});
+$('aDecidir').addEventListener('click',function(){
+  var e=lugarOK()||diasOK()||llOK();$('errDatos').textContent=e;
+  if(!e){marcaHecho('prevision');ir('decide');}
+});
+
+// --- modelo
+function calcula(t,h,v,ll){
+  var c=[t>30,h<30,v>30];
+  var n=c.filter(Boolean).length;
+  var seca=(ll!==null&&ll!==undefined&&!isNaN(ll)&&ll<LLUVIA_SECA);
+  var nivel=Math.min(3,n+(seca&&n<3?1:0));
+  return {c:c,n:n,seca:seca,sube:seca&&n<3,nivel:nivel};
+}
+function datosDia(i){return {t:num($('t'+i).value),h:num($('h'+i).value),v:num($('v'+i).value),u:$('u'+i).value,vk:vk(i)}}
+function calcDia(i){var d=datosDia(i);return calcula(d.t,d.h,d.vk,num($('ll').value))}
+function tareaSel(){var s=$('tarea');var o=s.options[s.selectedIndex];return {t:o.textContent,maq:o.getAttribute('data-maq')==='1'}}
+function txtViento(d){return d.u==='ms'?fmt(d.v)+' m/s = '+fmt(d.vk)+' km/h':fmt(d.vk)+' km/h'}
+
+// --- decide
+var ch='';MED.forEach(function(m){ch+='<label><input type="checkbox" value="'+m.id+'">'+m.t+'</label>'});
+$('checks').innerHTML=ch;
+function resetDecision(){st.comprobado=false;$('resultado').innerHTML='<p>Primero decide en la pestaña <b>5 · Decide</b> y pulsa «Comprobar».</p>';}
+document.querySelectorAll('#checks input').forEach(function(c){c.addEventListener('change',resetDecision)});
+function pintaDecide(){
+  var e=diasOK()||llOK();
+  if(e){$('resumen').innerHTML='<p class="err">'+e+'</p><p>Vuelve a las pestañas <b>Lluvia</b> y <b>Previsión</b>.</p>';$('optsPeor').innerHTML='';return;}
+  var h='<p class="aviso">📍 <b>'+esc(st.lugar||'—')+'</b> · 🌧️ Lluvia 30 días: <b>'+fmt(num($('ll').value))+' mm</b> · Tarea: <b>'+esc(tareaSel().t)+'</b></p>';
+  for(var i=0;i<3;i++){
+    var d=datosDia(i);
+    h+='<div class="diaDec"><div class="d"><b>'+etDia(i)+'</b><br>🌡️ '+fmt(d.t)+' °C · 💧 '+fmt(d.h,0)+' % · 🌬️ '+txtViento(d)+'</div><div class="opts" data-dia="'+i+'">';
+    NIV.forEach(function(n,k){h+='<button class="opt'+(st.dec[i]===k?' on':'')+'" data-v="'+k+'"><span class="nv" style="background:'+COLS[k]+'"></span>'+cap(n.k)+'</button>'});
+    h+='</div></div>';
+  }
+  $('resumen').innerHTML=h;
+  var p='';for(var j=0;j<3;j++)p+='<button class="opt'+(st.peor===j?' on':'')+'" data-p="'+j+'">Día '+(j+1)+'<br><span class="aviso">'+CUANDO[j]+'</span></button>';
+  $('optsPeor').innerHTML=p;
+}
+$('resumen').addEventListener('click',function(ev){
+  var b=ev.target.closest?ev.target.closest('.opt'):null;if(!b)return;
+  var g=b.parentNode,i=+g.getAttribute('data-dia');
+  g.querySelectorAll('.opt').forEach(function(x){x.classList.remove('on')});
+  b.classList.add('on');st.dec[i]=+b.dataset.v;$('errDec').textContent='';resetDecision();
+});
+$('optsPeor').addEventListener('click',function(ev){
+  var b=ev.target.closest?ev.target.closest('.opt'):null;if(!b)return;
+  $('optsPeor').querySelectorAll('.opt').forEach(function(x){x.classList.remove('on')});
+  b.classList.add('on');st.peor=+b.dataset.p;$('errDec').textContent='';resetDecision();
+});
+
+$('comprobar').addEventListener('click',function(){
+  var e=diasOK()||llOK();if(e){$('errDec').textContent=e;return;}
+  for(var i=0;i<3;i++)if(st.dec[i]===null){$('errDec').textContent='Elige el color del Día '+(i+1)+'.';return;}
+  if(st.peor===null){$('errDec').textContent='Elige cuál es el peor día.';return;}
+  var rs=[],lv=[];
+  for(var k=0;k<3;k++){var r=calcDia(k);rs.push(r);lv.push(r.nivel)}
+  var maxL=Math.max.apply(null,lv);
+  var okCol=0;for(var a=0;a<3;a++)if(st.dec[a]===lv[a])okCol++;
+  var peorOk=lv[st.peor]===maxL;
+  var marcadas=[];document.querySelectorAll('#checks input:checked').forEach(function(c){marcadas.push(c.value)});
+  var falta=MED.filter(function(m){return m.req.indexOf(maxL)>=0&&marcadas.indexOf(m.id)<0});
+  var precPts=falta.length===0?2:(falta.length===1?1:0);
+  var pts=okCol+(peorOk?1:0)+precPts;
+  st.res={rs:rs,lv:lv,maxL:maxL,okCol:okCol,peorOk:peorOk,falta:falta,precPts:precPts,pts:pts,marcadas:marcadas};
+  st.comprobado=true;
+  var n=NIV[maxL],peorReal=lv.indexOf(maxL);
+  var ok=function(b){return b?'<span class="ok-t">✔</span>':'<span class="mal-t">✘</span>'};
+  var hh='<div class="semaforo '+n.c+'"><span class="luz"></span><span>Peor día: Día '+(peorReal+1)+' · '+n.t+'</span></div>';
+  hh+='<div class="card" style="margin-bottom:14px"><h3>🧮 La regla con tus datos</h3><div class="scroll"><table>';
+  hh+='<tr><th>Día</th><th>🌡️ +30 °C</th><th>💧 −30 %</th><th>🌬️ +30 km/h</th><th>Suma</th><th>🌧️ Lluvia</th><th>Color final</th><th>Tu color</th></tr>';
+  for(var m=0;m<3;m++){
+    var d=datosDia(m),r=rs[m];
+    hh+='<tr><td><b>Día '+(m+1)+'</b></td>'+
+      '<td>'+fmt(d.t)+' °C '+ok(r.c[0])+'</td>'+
+      '<td>'+fmt(d.h,0)+' % '+ok(r.c[1])+'</td>'+
+      '<td>'+(d.u==='ms'?fmt(d.v)+' m/s = ':'')+fmt(d.vk)+' km/h '+ok(r.c[2])+'</td>'+
+      '<td>'+r.n+' de 3</td>'+
+      '<td>'+(r.sube?'<b>sube 1 color</b> (menos de '+LLUVIA_SECA+' mm)':(r.seca?'muy seca (ya es rojo)':'no cambia'))+'</td>'+
+      '<td><span class="nv" style="background:'+COLS[r.nivel]+'"></span><b>'+cap(NIV[r.nivel].k)+'</b></td>'+
+      '<td>'+cap(NIV[st.dec[m]].k)+' '+ok(st.dec[m]===r.nivel)+'</td></tr>';
+  }
+  hh+='</table></div>';
+  var notas=[];
+  var anyViento=rs.some(function(r){return r.c[2]});
+  if(anyViento)notas.push('🌬️ <b>Hay viento fuerte</b> algún día: es el factor más decisivo en los grandes incendios.');
+  if(rs.some(function(r){return r.sube}))notas.push('🌧️ La poca lluvia ha <b>subido el color</b> de algún día. Sin la lluvia, saldría menos riesgo del real.');
+  var ta=tareaSel();
+  if(maxL===3&&ta.maq)notas.push('👷 El día de riesgo rojo <b>no se puede hacer «'+esc(ta.t)+'»</b>: usa maquinaria que hace chispas. Cambia a tarea manual o vigilancia.');
+  else if(maxL===2&&ta.maq)notas.push('👷 «'+esc(ta.t)+'» usa maquinaria: ese día trabaja con mucha precaución, con agua o extintor al lado y alguien vigilando.');
+  if(notas.length)hh+='<div style="margin-top:10px">'+notas.map(function(x){return '<p>'+x+'</p>'}).join('')+'</div>';
+  hh+='</div>';
+  hh+='<div class="grid"><div class="card '+(okCol===3?'v':'n')+'"><h3>'+(okCol===3?'✔ ¡Los 3 colores bien!':'✘ Colores acertados: '+okCol+' de 3')+'</h3>';
+  if(okCol<3)hh+='<p>Cuenta otra vez con la tabla de arriba. ¿Pasaste el viento a km/h? ¿Sumaste 1 color por la lluvia?</p>';
+  hh+='<h3 style="margin-top:10px">'+(peorOk?'✔ Peor día bien elegido':'✘ El peor día era el Día '+(peorReal+1))+'</h3></div>';
+  hh+='<div class="card '+(precPts===2?'v':'n')+'"><h3>🦺 Precauciones para el peor día ('+n.k+')</h3>';
+  if(!falta.length)hh+='<p class="ok-t">✔ Has marcado todas las necesarias.</p>';
+  else hh+='<p class="mal-t">✘ Te faltan:</p><ul>'+falta.map(function(m){return '<li>'+m.t+'</li>'}).join('')+'</ul>';
+  hh+='<p class="puntos">Puntos de esta decisión: '+pts+' de 6</p></div></div>';
+  $('resultado').innerHTML=hh;
+  marcaHecho('decide');marcaHecho('comprueba');
+  ir('comprueba');
+});
+
+// --- parte de riesgo
+function pintaOrden(){
+  if(!st.comprobado){$('textoOrden').textContent='Primero completa los datos y pulsa «Comprobar» en la pestaña Decide.';return;}
+  var R=st.res,ta=tareaSel(),ll=num($('ll').value);
+  var t='PARTE DE RIESGO DE INCENDIO · PREVISIÓN 3 DÍAS\n';
+  t+='Técnico/a: '+($('nombre').value||'—')+' · Ubicación: '+(st.lugar||'—')+' (nº de lista '+(st.nLista||'—')+')\n';
+  t+='Lluvia últimos 30 días (IMIDA'+($('estacion').value?', '+$('estacion').value:'')+'): '+fmt(ll)+' mm'+(R.rs[0].seca?' → vegetación MUY SECA (+1 color)':'')+'\n';
+  t+='Previsión AEMET ('+(st.lugar||'—')+')'+(st.ejemplo?' ['+st.ejemplo+']':'')+':\n\n';
+  for(var i=0;i<3;i++){
+    var d=datosDia(i),r=R.rs[i];
+    t+='DÍA '+(i+1)+' ('+fechaCorta(i)+'): '+fmt(d.t)+' °C · '+fmt(d.h,0)+' % · '+txtViento(d)+'\n';
+    t+='  Regla 30-30-30: '+r.n+' de 3'+(r.sube?' + 1 por poca lluvia':'')+' → '+NIV[r.nivel].k.toUpperCase()+' (yo decidí: '+NIV[st.dec[i]].k+')\n';
+    var acc;
+    if(r.nivel===3&&ta.maq)acc='cambiar «'+ta.t+'» por una tarea manual o de vigilancia';
+    else if(r.nivel===2&&ta.maq)acc=ta.t+' con mucha precaución';
+    else acc=ta.t;
+    t+='  Tarea: '+acc+'\n';
+  }
+  t+='\nPEOR DÍA: Día '+(st.peor+1)+' (yo) · Día '+(R.lv.indexOf(R.maxL)+1)+' (regla) · nivel '+NIV[R.maxL].k.toUpperCase()+'\n';
+  t+='PRECAUCIONES PARA EL PEOR DÍA:\n';
+  MED.forEach(function(m){if(m.req.indexOf(R.maxL)>=0)t+='  - '+m.t+'\n'});
+  t+='Seguir siempre las normas del Plan INFOMUR y las indicaciones de emergencias. Mirar la previsión cada mañana: puede cambiar.\n';
+  if($('coment').value.trim())t+='\nComentario: '+$('coment').value.trim()+'\n';
+  $('textoOrden').textContent=t;
+  marcaHecho('orden');
+}
+$('coment').addEventListener('input',pintaOrden);
+
+// --- entrega: preguntas desplegables
+var PREG=[
+  {g:'circuloQ',id:'c0',p:'📡 Medir',c:'Las estaciones (IMIDA y AEMET)',o:['Las estaciones (IMIDA y AEMET)','El simulador','Yo']},
+  {g:'circuloQ',id:'c1',p:'🖥️ Analizar',c:'El simulador',o:['Las estaciones (IMIDA y AEMET)','El simulador','Yo']},
+  {g:'circuloQ',id:'c2',p:'🧠 Decidir',c:'Yo',o:['Las estaciones (IMIDA y AEMET)','El simulador','Yo']},
+  {g:'fuenteQ',id:'f0',p:'🌧️ Lluvia de 30 días',c:'IMIDA (dato medido, pasado)',o:['IMIDA (dato medido, pasado)','AEMET (previsión)']},
+  {g:'fuenteQ',id:'f1',p:'🌡️💧🌬️ Próximos 3 días',c:'AEMET (previsión)',o:['IMIDA (dato medido, pasado)','AEMET (previsión)']}
+];
+var grupos={circuloQ:'',fuenteQ:''};
+PREG.forEach(function(x){
+  var s='<div class="l" style="align-items:center;flex-wrap:wrap"><span style="min-width:150px"><b>'+x.p+'</b></span><select id="'+x.id+'" style="flex:1 1 200px;width:auto"><option value="">Elige…</option>';
+  x.o.forEach(function(o){s+='<option>'+o+'</option>'});
+  grupos[x.g]+=s+'</select></div>';
+});
+$('circuloQ').innerHTML=grupos.circuloQ;$('fuenteQ').innerHTML=grupos.fuenteQ;
+document.querySelectorAll('#eAuto .opt').forEach(function(b){b.addEventListener('click',function(){
+  document.querySelectorAll('#eAuto .opt').forEach(function(x){x.classList.remove('on')});b.classList.add('on');st.auto=+b.dataset.v;
+})});
+var AUTO=['','Nada seguro/a','Poco seguro/a','Bastante seguro/a','Muy seguro/a'];
+
+// --- rúbrica (autocorrección)
+var CRIT=[
+  {k:'Datos',i:'📡',t:['','Faltan datos. Revisa las pestañas 3 y 4.','Datos incompletos.','Datos completos, pero de ejemplo. La próxima vez usa los reales de IMIDA y AEMET.','Datos reales y completos. ¡Bien!']},
+  {k:'Colores',i:'🧮',t:['','Repasa la regla: cuenta las condiciones y suma 1 color si llovió menos de 10 mm.','Acertaste 1 día. Revisa el paso de m/s a km/h y la lluvia.','Casi perfecto: fallaste un día. Mira la tabla de «Comprueba».','Los 3 colores bien. ¡Muy bien!']},
+  {k:'Seguridad',i:'🦺',t:['','Elige el día con el color más alto y marca todas las precauciones de ese color.','Te falta acertar el peor día o varias precauciones.','Casi: te falta una precaución o el peor día.','Peor día y precauciones perfectos.']},
+  {k:'Explicas',i:'✍️',t:['','Responde las 3 preguntas con tus palabras.','Solo has respondido una pregunta bien. Escribe más.','Te falta una respuesta o es muy corta.','Las 3 respuestas completas. ¡Bien!']},
+  {k:'Digitalización',i:'🔁',t:['','Repasa el círculo 4.0 y de dónde sale cada dato.','Acertaste pocas. Repasa: IMIDA = pasado, AEMET = previsión.','Casi todas bien. Repasa la que fallaste.','Todo bien: sabes quién hace cada paso y de dónde sale cada dato.']}
+];
+function medalla(tot){
+  if(tot>=18)return {m:'🥇',t:'Técnico/a de guardia EXPERTO/A'};
+  if(tot>=14)return {m:'🥈',t:'Técnico/a de guardia'};
+  if(tot>=10)return {m:'🥉',t:'Aprendiz de guardia'};
+  return {m:'🌱',t:'En prácticas: repasa y vuelve a intentarlo'};
+}
+function barra(n){var s='';for(var i=1;i<=4;i++)s+=i<=n?'★':'☆';return s}
+
+$('generar').addEventListener('click',function(){
+  var nom=$('eNombre').value.trim();
+  if(!nom){$('errEnt').textContent='Escribe tu nombre.';return;}
+  var falta=false,okP=0,respTxt='';
+  PREG.forEach(function(x){var v=$(x.id).value;if(!v)falta=true;if(v===x.c)okP++;respTxt+='  '+x.p.replace(/^\S+\s/,'')+': '+(v||'—')+(v===x.c?' ✔':' ✘')+'\n'});
+  if(falta){$('errEnt').textContent='Completa las preguntas 1 y 2 (todas las listas).';return;}
+  $('errEnt').textContent='';
+  pintaOrden();
+  var R=st.res;
+  var p2=$('eP2').value.trim(),p3=$('eP3').value.trim(),p4=$('eP4').value.trim();
+  var nRaz=(p2.length>=15?1:0)+(p3.length>=5?1:0)+(p4.length>=5?1:0);
+  var r1=st.comprobado?(st.ejemplo||st.llEjemplo?3:4):1;
+  var r2=st.comprobado?R.okCol+1:1;
+  var r3=st.comprobado?1+(R.peorOk?1:0)+R.precPts:1;
+  var r4=nRaz+1;
+  var r5=okP>=5?4:(okP===4?3:(okP===3?2:1));
+  var niv=[r1,r2,r3,r4,r5],tot=r1+r2+r3+r4+r5,med=medalla(tot);
+  var qOk=0;for(var k=0;k<QUIZ.length;k++)if(st.quiz[k])qOk++;
+  // tarjeta de resultado
+  var rh='<div class="medalla"><div class="m">'+med.m+'</div><div class="tx">'+med.t+'</div><div class="puntos">'+tot+' de 20 puntos</div></div>';
+  rh+='<div class="scroll"><table><tr><th>Apartado</th><th>★</th><th>Qué hacer para mejorar</th></tr>';
+  CRIT.forEach(function(c,i){rh+='<tr><td>'+c.i+' '+c.k+'</td><td class="barra">'+barra(niv[i])+'</td><td>'+c.t[niv[i]]+'</td></tr>'});
+  rh+='</table></div>';
+  if(!st.comprobado)rh+='<p class="mal-t">Falta la decisión: vuelve a «5 · Decide» y pulsa «Comprobar».</p>';
+  $('rubrica').innerHTML=rh;$('cardRubrica').style.display='block';
+  // texto de entrega
+  var t='ENTREGA · ¿HABRÁ RIESGO DE INCENDIO? (PREVISIÓN 3 DÍAS) · UT2\n';
+  t+='Nombre: '+nom+' · Grupo: '+($('eGrupo').value.trim()||'—')+'\n';
+  t+='=================================\n';
+  t+=st.comprobado?$('textoOrden').textContent:'(Sin parte de riesgo: no se completó la decisión.)\n';
+  t+='=================================\n';
+  t+='PREGUNTAS\n1-2. Círculo 4.0 y fuentes ('+okP+'/5):\n'+respTxt;
+  t+='3. ¿Coincidieron los colores con la regla?: '+(p2||'—')+'\n';
+  t+='4. Ventaja para la empresa forestal: '+(p3||'—')+'\n';
+  t+='5. Ventaja para la gente del pueblo: '+(p4||'—')+'\n';
+  t+='6. Seguridad decidiendo con datos: '+(st.auto?AUTO[st.auto]:'—')+'\n';
+  t+='---------------------------------\n';
+  t+='AUTOCORRECCIÓN (1 a 4 ★ por apartado)\n';
+  CRIT.forEach(function(c,i){t+='  '+c.k+': '+niv[i]+'/4\n'});
+  t+='TOTAL: '+tot+'/20 · '+med.m+' '+med.t+'\n';
+  t+='Guía rápida: '+qOk+'/'+QUIZ.length;
+  if(st.retos)t+=' · Retos: '+st.retos.ok+'/'+st.retos.total;
+  t+='\n---------------------------------\n';
+  // bloque legible por máquina
+  var cod=['nombre='+nom.replace(/[|=]/g,' '),'nlista='+(st.nLista||'-'),'ubicacion='+(st.lugar||'-'),'grupo='+($('eGrupo').value.trim()||'-').replace(/[|=]/g,' '),'fuente='+(st.ejemplo||st.llEjemplo?'ejemplo':'real'),'lluvia30='+$('ll').value];
+  if(st.comprobado){
+    for(var i=0;i<3;i++){var d=datosDia(i);cod.push('d'+(i+1)+'='+[d.t,d.h,Math.round(d.vk*10)/10,NIV[st.dec[i]].k,NIV[R.lv[i]].k].join(';'))}
+    cod.push('peor='+(st.peor+1),'peorRegla='+(R.lv.indexOf(R.maxL)+1),'faltanMed='+(R.falta.map(function(m){return m.id}).join(',')||'ninguna'));
+  }
+  cod.push('r1='+r1,'r2='+r2,'r3='+r3,'r4='+r4,'r5='+r5,'total='+tot,'quiz='+qOk);
+  t+='[DATOS-CORRECCION]\n'+cod.join('|')+'\n[FIN]\n';
+  $('textoEntrega').textContent=t;
+  marcaHecho('entrega');
+});
+if(ENDPOINT)$('enviar').style.display='';
+$('enviar').addEventListener('click',function(){
+  var t=$('textoEntrega').textContent;
+  if(t.indexOf('[DATOS-CORRECCION]')<0){avisoCopia('Primero pulsa «Generar mi entrega».');return}
+  avisoCopia('Enviando…');
+  try{
+    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:t})
+      .then(function(){avisoCopia('¡Enviado! ✔ Pega también la entrega en Classroom.')},function(){avisoCopia('No se pudo enviar. Usa «Copiar» y pégalo en Classroom.')});
+  }catch(e){avisoCopia('No se pudo enviar. Usa «Copiar» y pégalo en Classroom.')}
+});
+function avisoCopia(m){$('copiado').textContent=m;setTimeout(function(){$('copiado').textContent=''},4000)}
+$('copiar').addEventListener('click',function(){
+  var t=$('textoEntrega').textContent;
+  function manual(){
+    var r=document.createRange();r.selectNodeContents($('textoEntrega'));var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+    var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    if(ok)s.removeAllRanges();
+    avisoCopia(ok?'¡Copiado! Pégalo en Classroom.':'Texto seleccionado: pulsa Ctrl+C para copiarlo.');
+  }
+  try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(function(){avisoCopia('¡Copiado! Pégalo en Classroom.')},manual)}else manual()}catch(e){manual()}
+});
+$('descargar').addEventListener('click',function(){
+  try{
+    var t=$('textoEntrega').textContent;
+    var nom=($('eNombre').value.trim()||'alumno').replace(/[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ_-]+/g,'_');
+    var blob=new Blob(['\uFEFF'+t],{type:'text/plain;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='entrega_riesgo_'+nom+'.txt';
+    document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+  }catch(e){avisoCopia('No se puede descargar aquí: usa «Copiar».')}
+});
+
+// --- retos
+var reto={lista:null,i:0,ok:0,resp:false};
+function baraja(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=a[i];a[i]=a[j];a[j]=x}return a}
+function nuevaRonda(){reto.lista=baraja(DIAS).slice(0,6);reto.i=0;reto.ok=0;reto.resp=false;pintaReto();}
+function pintaReto(){
+  var b=$('retoBox');
+  if(reto.i>=reto.lista.length){
+    if(!st.retos||reto.ok>st.retos.ok)st.retos={ok:reto.ok,total:reto.lista.length};
+    b.innerHTML='<h3>🏁 Resultado: '+reto.ok+' de '+reto.lista.length+'</h3><p>'+(reto.ok===reto.lista.length?'¡Perfecto! Ya decides como un técnico de guardia.':(reto.ok>=4?'¡Muy bien! Repasa los que fallaste.':'Repasa la guía rápida y vuelve a intentarlo.'))+'</p><p class="aviso">Tu mejor resultado se añade a la entrega: vuelve a «8 · Entrega» y pulsa otra vez «Generar mi entrega».</p><div class="sig" style="justify-content:flex-start"><button class="btn" id="otra">🔁 Otra ronda</button></div>';
+    $('otra').addEventListener('click',nuevaRonda);return;
+  }
+  var d=reto.lista[reto.i],vkm=d.u==='ms'?d.v*3.6:d.v,r=calcula(d.t,d.h,vkm,d.real?null:d.ll);
+  var h='<p class="aviso">Día '+(reto.i+1)+' de '+reto.lista.length+' · Aciertos: '+reto.ok+'</p>';
+  h+='<div class="tarjeta"><b>'+d.n+'</b><div class="grid3" style="margin-top:8px"><div>🌡️ Temperatura<br><span class="dato">'+fmt(d.t)+' °C</span></div><div>💧 Humedad<br><span class="dato">'+fmt(d.h,0)+' %</span></div><div>🌬️ Viento<br><span class="dato">'+fmt(d.v)+' '+(d.u==='ms'?'m/s':'km/h')+'</span></div></div>';
+  h+='<p style="margin-bottom:0">🌧️ Lluvia 30 días: <b>'+(d.real?'sin dato':fmt(d.ll)+' mm')+'</b></p></div>';
+  h+='<div class="opts" style="margin-top:10px">';
+  NIV.forEach(function(n,i){h+='<button class="opt" data-r="'+i+'"><span class="nv" style="background:'+COLS[i]+'"></span>'+cap(n.k)+'</button>'});
+  h+='</div><div id="retoFb"></div>';
+  b.innerHTML=h;reto.resp=false;
+  b.querySelectorAll('[data-r]').forEach(function(x){x.addEventListener('click',function(){
+    if(reto.resp)return;reto.resp=true;
+    var v=+x.dataset.r,ok=v===r.nivel;if(ok)reto.ok++;
+    x.classList.add(ok?'ok':'mal');
+    b.querySelectorAll('[data-r]').forEach(function(y){if(+y.dataset.r===r.nivel)y.classList.add('ok')});
+    var det='temperatura '+(r.c[0]?'✔':'✘')+', humedad '+(r.c[1]?'✔':'✘')+', viento '+(d.u==='ms'?fmt(d.v)+' m/s = '+fmt(vkm)+' km/h ':'')+(r.c[2]?'✔':'✘')+' → '+r.n+' de 3';
+    if(r.sube)det+=' + 1 por poca lluvia';
+    $('retoFb').innerHTML='<p>'+(ok?'<span class="ok-t">✔ ¡Bien!</span> ':'<span class="mal-t">✘ No.</span> ')+det+' → <b>'+NIV[r.nivel].k+'</b>.</p><div class="sig" style="justify-content:flex-start"><button class="btn" id="sigReto">Siguiente día →</button></div>';
+    $('sigReto').addEventListener('click',function(){reto.i++;pintaReto()});
+  })});
+}
+})();
+</script>
+</body>
+</html>
